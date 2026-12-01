@@ -13,10 +13,9 @@ INSERT INTO `universidades` (`idUniversidad`, `nombre`, `email`, `password`, `ce
 (10, 'Universidad del Centro Educativo Latinoamericano', 'info@ucel.edu.ar',  '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', '+54 341 449-9292', 'activo')
 ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`), `estado` = 'activo';
 
-INSERT INTO `sedes` (`idSede`, `idUniversidad`, `idCiudad`, `nombre`, `descripcion`, `email`, `web`, `telefono`, `estado`) VALUES
-(16, 9,  1, 'UCA - Campus Rosario (Av. Pellegrini)',        'Derecho, Ciencias Económicas, Psicología e Ingeniería', 'rosario@uca.edu.ar', 'https://uca.edu.ar',  '+54 341 436-8000', 'activo'),
-(17, 10, 1, 'UCEL - Sede Central Rosario (Av. Pellegrini)', 'Facultad de Ciencias Económicas, Sistemas y Química',   'info@ucel.edu.ar',   'https://ucel.edu.ar', '+54 341 449-9292', 'activo')
-ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`), `descripcion` = VALUES(`descripcion`), `estado` = 'activo';
+INSERT IGNORE INTO `sedes` (`idSede`, `idUniversidad`, `idCiudad`, `nombre`, `email`, `web`, `telefono`, `estado`) VALUES
+(16, 9,  1, 'UCA - Campus Rosario (Av. Pellegrini)',        'rosario@uca.edu.ar', 'https://uca.edu.ar',  '+54 341 436-8000', 'activo'),
+(17, 10, 1, 'UCEL - Sede Central Rosario (Av. Pellegrini)', 'info@ucel.edu.ar',   'https://ucel.edu.ar', '+54 341 449-9292', 'activo');
 
 INSERT IGNORE INTO `oferta_academica` (`idCarrera`, `idSede`, `fechaImplementacion`, `descripcion`, `email`, `web`, `telefono`) VALUES
 (2, 16, '2005-03-01', 'Ingeniería en Sistemas e Informática - UCA Campus Rosario',      'ingenieria.rosario@uca.edu.ar', 'https://uca.edu.ar',  '+54 341 436-8001'),
