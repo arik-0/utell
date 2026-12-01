@@ -67,7 +67,78 @@
           <span class="type-dot type-dot-experiencia"></span>
           <span>Experiencias</span>
         </button>
+        <button
+          class="chip-btn filter-toggle-chip"
+          :class="{ active: showAdvancedFilters || activeFiltersCount > 0 }"
+          @click="showAdvancedFilters = !showAdvancedFilters"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span>Filtros</span>
+          <span v-if="activeFiltersCount > 0" class="filter-count-pill">{{ activeFiltersCount }}</span>
+        </button>
       </div>
+
+      <!-- Expandable Advanced Filters Panel -->
+      <transition name="slide-fade">
+        <div v-if="showAdvancedFilters" class="advanced-filters-panel">
+          <div class="filters-grid">
+            <div class="filter-field">
+              <label>Universidad</label>
+              <select v-model="selectedUniversidad" @change="selectedSede = ''" class="filter-select">
+                <option value="">Todas las universidades</option>
+                <option v-for="uni in universidadOptions" :key="uni.id" :value="uni.id">
+                  {{ uni.nombre }}
+                </option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Sede</label>
+              <select v-model="selectedSede" class="filter-select">
+                <option value="">Todas las sedes</option>
+                <option v-for="sede in sedeOptions" :key="sede.id" :value="sede.id">
+                  {{ sede.nombre }}
+                </option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Carrera</label>
+              <select v-model="selectedCarrera" class="filter-select">
+                <option value="">Todas las carreras</option>
+                <option v-for="car in carreraOptions" :key="car.id" :value="car.id">
+                  {{ car.nombre }}
+                </option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Ordenar por</label>
+              <select v-model="sortBy" class="filter-select">
+                <option value="relevancia">Afinidad / Relevancia</option>
+                <option value="recientes">Más recientes</option>
+                <option value="likes">Más valoradas (Likes)</option>
+                <option value="comentarios">Más comentadas</option>
+                <option value="puntaje">Mejor puntaje</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filters-footer">
+            <span class="filters-summary">
+              Mostrando <strong>{{ filteredPosts.length }}</strong> de <strong>{{ posts.length }}</strong> publicaciones
+            </span>
+            <button
+              v-if="activeFiltersCount > 0 || searchQuery.trim() || filterType !== 'todos'"
+              type="button"
+              class="clear-filters-btn"
+              @click="resetFilters"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+        </div>
+      </transition>
     </header>
 
     <!-- Feed Content -->
@@ -94,8 +165,10 @@
       <div v-else-if="filteredPosts.length === 0" class="empty-state-wrap">
         <EmptyState
           :icon="activeTab === 'tured' ? 'users' : 'post'"
-          :title="activeTab === 'tured' ? 'Tu red está vacía' : 'Sin publicaciones'"
-          :subtitle="activeTab === 'tured' ? 'Conecta con otros estudiantes para ver sus consultas y experiencias en este espacio.' : 'No encontramos publicaciones para mostrar en este momento.'"
+          :title="hasActiveFilters && posts.length > 0 ? 'Sin coincidencias para estos filtros' : (activeTab === 'tured' ? 'Tu red está vacía' : 'Sin publicaciones')"
+          :subtitle="hasActiveFilters && posts.length > 0 ? 'Prueba ampliando la universidad, sede, carrera o limpiando la búsqueda.' : (activeTab === 'tured' ? 'Conecta con otros estudiantes para ver sus consultas y experiencias en este espacio.' : 'No encontramos publicaciones para mostrar en este momento.')"
+          :buttonText="hasActiveFilters && posts.length > 0 ? 'Limpiar filtros' : ''"
+          @action="resetFilters"
         />
       </div>
 
@@ -210,6 +283,115 @@ const showSearch  = ref(false)
 const searchQuery = ref('')
 const isScrolled  = ref(false)
 
+const showAdvancedFilters = ref(false)
+const selectedUniversidad = ref('')
+const selectedSede        = ref('')
+const selectedCarrera     = ref('')
+const sortBy              = ref('relevancia')
+
+const catalogUnis     = ref([])
+const catalogSedes    = ref([])
+const catalogCarreras = ref([])
+
+const fetchCatalogFilters = async () => {
+  try {
+    const [rUni, rSede, rCar] = await Promise.allSettled([
+      api.get('/universidades'),
+      api.get('/sedes'),
+      api.get('/carreras')
+    ])
+    if (rUni.status === 'fulfilled' && Array.isArray(rUni.value.data)) {
+      catalogUnis.value = rUni.value.data
+    }
+    if (rSede.status === 'fulfilled' && Array.isArray(rSede.value.data)) {
+      catalogSedes.value = rSede.value.data
+    }
+    if (rCar.status === 'fulfilled' && Array.isArray(rCar.value.data)) {
+      catalogCarreras.value = rCar.value.data
+    }
+  } catch (_) {}
+}
+
+const universidadOptions = computed(() => {
+  if (catalogUnis.value.length > 0) {
+    return catalogUnis.value
+      .filter(u => !u.estado || u.estado === 'activo')
+      .map(u => ({ id: String(u.idUniversidad), nombre: u.nombre }))
+  }
+  const map = new Map()
+  posts.value.forEach(p => {
+    if (p.idUniversidad && p.nombreUniversidad) {
+      map.set(String(p.idUniversidad), p.nombreUniversidad)
+    }
+  })
+  return Array.from(map, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
+const sedeOptions = computed(() => {
+  let base = catalogSedes.value
+  if (base.length > 0) {
+    if (selectedUniversidad.value) {
+      base = base.filter(s => String(s.idUniversidad) === String(selectedUniversidad.value))
+    }
+    return base
+      .filter(s => !s.estado || s.estado === 'activo')
+      .map(s => ({
+        id: String(s.idSede),
+        nombre: !selectedUniversidad.value && s.nombreUniversidad ? `${s.nombre} (${s.nombreUniversidad})` : s.nombre
+      }))
+  }
+  const map = new Map()
+  posts.value.forEach(p => {
+    if (p.idSede && p.nombreSede && (!selectedUniversidad.value || String(p.idUniversidad) === String(selectedUniversidad.value))) {
+      map.set(String(p.idSede), p.nombreSede)
+    }
+  })
+  return Array.from(map, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
+const carreraOptions = computed(() => {
+  if (catalogCarreras.value.length > 0) {
+    return catalogCarreras.value.map(c => ({ id: String(c.idCarrera), nombre: c.nombre }))
+  }
+  const map = new Map()
+  posts.value.forEach(p => {
+    if (p.idCarrera && p.nombreCarrera) {
+      map.set(String(p.idCarrera), p.nombreCarrera)
+    }
+  })
+  return Array.from(map, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
+const activeFiltersCount = computed(() => {
+  let count = 0
+  if (selectedUniversidad.value) count++
+  if (selectedSede.value) count++
+  if (selectedCarrera.value) count++
+  if (sortBy.value !== 'relevancia') count++
+  return count
+})
+
+const hasActiveFilters = computed(() => {
+  return activeFiltersCount.value > 0 || filterType.value !== 'todos' || searchQuery.value.trim() !== ''
+})
+
+const resetFilters = () => {
+  filterType.value          = 'todos'
+  searchQuery.value         = ''
+  selectedUniversidad.value = ''
+  selectedSede.value        = ''
+  selectedCarrera.value     = ''
+  sortBy.value              = 'relevancia'
+}
+
+const getPostAvgScore = (p) => {
+  const vals = [p.puntuacionAcademica, p.puntuacionClima, p.puntuacionInfraestructura]
+    .map(v => Number(v))
+    .filter(v => !isNaN(v) && v > 0)
+  if (vals.length === 0) return 0
+  return vals.reduce((acc, v) => acc + v, 0) / vals.length
+}
+
 const handleScroll = () => {
   isScrolled.value = (window.scrollY || document.documentElement.scrollTop || 0) > 8
 }
@@ -255,23 +437,46 @@ const switchTab = (tab) => {
 const filteredPosts = computed(() => {
   let list = posts.value
 
-  // Filter by Type
   if (filterType.value !== 'todos') {
     list = list.filter(p => p.tipoPublicacion === filterType.value)
   }
 
-  // Filter by Search Query
-  if (!searchQuery.value.trim()) return list
-  const q = searchQuery.value.toLowerCase()
-  return list.filter(p => 
-    (p.titulo && p.titulo.toLowerCase().includes(q)) ||
-    (p.texto && p.texto.toLowerCase().includes(q)) ||
-    (p.nombre && p.nombre.toLowerCase().includes(q)) ||
-    (p.apellido && p.apellido.toLowerCase().includes(q)) ||
-    (p.nombreUniversidad && p.nombreUniversidad.toLowerCase().includes(q)) ||
-    (p.nombreSede && p.nombreSede.toLowerCase().includes(q)) ||
-    (p.nombreCarrera && p.nombreCarrera.toLowerCase().includes(q))
-  )
+  if (selectedUniversidad.value) {
+    list = list.filter(p => String(p.idUniversidad || '') === String(selectedUniversidad.value))
+  }
+
+  if (selectedSede.value) {
+    list = list.filter(p => String(p.idSede || '') === String(selectedSede.value))
+  }
+
+  if (selectedCarrera.value) {
+    list = list.filter(p => String(p.idCarrera || '') === String(selectedCarrera.value))
+  }
+
+  if (searchQuery.value.trim()) {
+    const q = searchQuery.value.toLowerCase()
+    list = list.filter(p =>
+      (p.titulo && p.titulo.toLowerCase().includes(q)) ||
+      (p.texto && p.texto.toLowerCase().includes(q)) ||
+      (p.nombre && p.nombre.toLowerCase().includes(q)) ||
+      (p.apellido && p.apellido.toLowerCase().includes(q)) ||
+      (p.nombreUniversidad && p.nombreUniversidad.toLowerCase().includes(q)) ||
+      (p.nombreSede && p.nombreSede.toLowerCase().includes(q)) ||
+      (p.nombreCarrera && p.nombreCarrera.toLowerCase().includes(q))
+    )
+  }
+
+  const result = [...list]
+  if (sortBy.value === 'recientes') {
+    result.sort((a, b) => `${b.fecha || ''} ${b.hora || ''}`.localeCompare(`${a.fecha || ''} ${a.hora || ''}`))
+  } else if (sortBy.value === 'likes') {
+    result.sort((a, b) => Number(b.likes || 0) - Number(a.likes || 0))
+  } else if (sortBy.value === 'comentarios') {
+    result.sort((a, b) => Number(b.cantidadRespuestas || 0) - Number(a.cantidadRespuestas || 0))
+  } else if (sortBy.value === 'puntaje') {
+    result.sort((a, b) => getPostAvgScore(b) - getPostAvgScore(a))
+  }
+  return result
 })
 
 const goToPost = (id) => {
@@ -327,6 +532,7 @@ const sharePost = async (post) => {
 
 onMounted(() => {
   fetchFeed()
+  fetchCatalogFilters()
   window.addEventListener('scroll', handleScroll, { passive: true })
 })
 
@@ -750,5 +956,105 @@ onUnmounted(() => {
 .share-btn {
   margin-left: auto;
   padding: 6px 9px;
+}
+
+/* ─── Advanced Filters Panel ─── */
+.filter-toggle-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.filter-count-pill {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 0 6px;
+  line-height: 1.5;
+}
+
+.advanced-filters-panel {
+  margin: 0 16px 12px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .filters-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-field label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.filter-select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-strong);
+  font-size: 12.5px;
+  font-family: var(--font-body);
+  outline: none;
+  cursor: pointer;
+}
+
+.filter-select:focus {
+  border-color: var(--primary);
+}
+
+.filters-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.filters-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.clear-filters-btn {
+  background: none;
+  border: 1px solid var(--border-light);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.clear-filters-btn:hover {
+  background: var(--primary-ghost);
+  border-color: var(--primary);
 }
 </style>

@@ -543,6 +543,12 @@
           <button class="btn btn-secondary btn-sm" @click="fetchLogs">
             Refrescar Log
           </button>
+          <button class="btn btn-secondary btn-sm" @click="exportAuditoriaCsv" title="Exportar auditoría filtrada a CSV">
+            ⬇ CSV
+          </button>
+          <button class="btn btn-primary btn-sm" @click="exportAuditoriaPdf" title="Imprimir / Guardar reporte de auditoría en PDF">
+            🖨️ PDF
+          </button>
         </div>
 
         <div v-if="filteredLogs.length === 0" class="empty-state-wrap">
@@ -946,7 +952,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { useToastStore } from '../store/toast'
-import { getProfilePic } from '../utils'
+import { getProfilePic, exportToCsv, exportReportToPrintPdf } from '../utils'
 import api from '../api'
 import EmptyState from '../components/EmptyState.vue'
 
@@ -1476,6 +1482,7 @@ const CATALOGO_CONFIG = {
       { key: 'nombre', label: 'Nombre', required: true, placeholder: 'Ej. Universidad Nacional de Rosario' },
       { key: 'email', label: 'Email', type: 'email', required: false, placeholder: 'contacto@universidad.edu.ar' },
       { key: 'celular', label: 'Teléfono / Celular', required: false },
+      { key: 'password', label: 'Contraseña Institucional (opcional, mín. 6 caracteres)', type: 'password', required: false, placeholder: 'Dejar vacío para mantener o autogenerar' },
       { key: 'estado', label: 'Estado', type: 'select', required: true, default: 'activo', options: () => [{ value: 'activo', label: 'Activo' }, { value: 'inactivo', label: 'Inactivo' }] }
     ]
   },
@@ -1633,6 +1640,53 @@ const eliminarCatalogo = async (row) => {
     await fetchLogs()
   } catch (e) {
     toastStore.error(e?.response?.data?.mensaje || `No se pudo eliminar ${cfg.singular}.`)
+  }
+}
+
+// ─── Exportación de Auditoría T06 (CSV + PDF) ─────────────────────────────────
+const exportAuditoriaCsv = () => {
+  const fechaSlug = new Date().toISOString().slice(0, 10)
+  const headers = ['ID', 'Fecha y Hora', 'Acción', 'Usuario Actor', 'Tabla', 'Valor Original', 'Valor Nuevo', 'Detalles', 'IP']
+  const rows = filteredLogs.value.map(l => [
+    l.idLog,
+    l.fechaHora || '',
+    l.accion || '',
+    l.nombre ? `${l.nombre} ${l.apellido || ''} (#${l.idUsuario})` : `Sistema (#${l.idUsuario || 0})`,
+    l.tablaAfectada || 'general',
+    l.valorOriginal || '',
+    l.valorNuevo || '',
+    l.detalles || '',
+    l.ip || ''
+  ])
+  const fname = `utell_auditoria_t06_${fechaSlug}.csv`
+  exportToCsv(fname, headers, rows)
+  toastStore.success(`Auditoría exportada (${rows.length} registros): ${fname}`)
+}
+
+const exportAuditoriaPdf = () => {
+  const headers = ['ID', 'Fecha y Hora', 'Acción', 'Actor', 'Tabla', 'Original → Nuevo', 'Detalle / IP']
+  const rows = filteredLogs.value.map(l => [
+    `#${l.idLog}`,
+    l.fechaHora || '',
+    l.accion || '',
+    l.nombre ? `${l.nombre} ${l.apellido || ''}` : 'Sistema',
+    l.tablaAfectada || 'general',
+    `${l.valorOriginal || '—'} → ${l.valorNuevo || '—'}`,
+    `${l.detalles || '—'} (${l.ip || '127.0.0.1'})`
+  ])
+  const ok = exportReportToPrintPdf({
+    title: 'Registro de Auditoría Transversal y Forense (T06)',
+    subtitle: `Filtro activo: ${filterLogCategoria.value} • Total de eventos listados: ${rows.length}`,
+    meta: [`Responsable: ${authStore.user?.nombre || ''} ${authStore.user?.apellido || ''}`.trim()],
+    kpis: [
+      { label: 'Eventos Exportados', value: rows.length },
+      { label: 'Categoría', value: filterLogCategoria.value.toUpperCase() }
+    ],
+    tableHeaders: headers,
+    tableRows: rows
+  })
+  if (!ok) {
+    toastStore.warning('Habilita las ventanas emergentes para generar el PDF de auditoría.')
   }
 }
 

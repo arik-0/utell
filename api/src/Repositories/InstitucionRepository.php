@@ -32,21 +32,44 @@ class InstitucionRepository {
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function crearUniversidad(string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null): int {
+    public function buscarUniversidadPorNombre(string $nombre): ?array {
+        $stmt = $this->db->prepare("SELECT idUniversidad, nombre, email, celular, estado FROM universidades WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) LIMIT 1");
+        $stmt->execute([':nombre' => trim($nombre)]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function existeEmailUniversidad(string $email): bool {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM universidades WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email))");
+        $stmt->execute([':email' => trim($email)]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    public function crearUniversidad(
+        string $nombre,
+        ?string $email,
+        ?string $celular,
+        string $estado = 'activo',
+        ?int $idActor = null,
+        ?string $password = null
+    ): int {
         $nombreLimpio = trim($nombre);
         $emailLimpio  = trim((string)$email);
         if ($emailLimpio === '') {
             $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nombreLimpio)) ?: 'uni';
             $emailLimpio = "{$slug}_" . time() . "@utell.edu.ar";
         }
-        $hashDefault = password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
+        $pwdLimpio = $password !== null ? trim($password) : '';
+        $hashFinal = strlen($pwdLimpio) >= 6
+            ? password_hash($pwdLimpio, PASSWORD_BCRYPT)
+            : password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
         $sql = "INSERT INTO universidades (nombre, email, password, celular, estado)
                 VALUES (:nombre, :email, :pass, :celular, :estado)";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             ':nombre'  => $nombreLimpio,
             ':email'   => $emailLimpio,
-            ':pass'    => $hashDefault,
+            ':pass'    => $hashFinal,
             ':celular' => $celular ?: null,
             ':estado'  => $estado ?: 'activo',
         ]);
@@ -57,27 +80,57 @@ class InstitucionRepository {
         return $id;
     }
 
-    public function actualizarUniversidad(int $id, string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null): bool {
+    public function actualizarUniversidad(
+        int $id,
+        string $nombre,
+        ?string $email,
+        ?string $celular,
+        string $estado = 'activo',
+        ?int $idActor = null,
+        ?string $password = null
+    ): bool {
         $old = $this->obtenerRegistroPorPk('universidades', 'idUniversidad', $id);
         if (!$old) {
             return false;
         }
         $emailFinal = trim((string)$email) !== '' ? trim((string)$email) : $old['email'];
-        $sql = "UPDATE universidades
-                SET nombre = :nombre, email = :email, celular = :celular, estado = :estado
-                WHERE idUniversidad = :id";
+        $pwdLimpio  = $password !== null ? trim($password) : '';
+
+        if (strlen($pwdLimpio) >= 6) {
+            $sql = "UPDATE universidades
+                    SET nombre = :nombre, email = :email, celular = :celular, estado = :estado, password = :pass
+                    WHERE idUniversidad = :id";
+            $params = [
+                ':nombre'  => trim($nombre),
+                ':email'   => $emailFinal,
+                ':celular' => $celular ?: null,
+                ':estado'  => $estado ?: 'activo',
+                ':pass'    => password_hash($pwdLimpio, PASSWORD_BCRYPT),
+                ':id'      => $id,
+            ];
+        } else {
+            $sql = "UPDATE universidades
+                    SET nombre = :nombre, email = :email, celular = :celular, estado = :estado
+                    WHERE idUniversidad = :id";
+            $params = [
+                ':nombre'  => trim($nombre),
+                ':email'   => $emailFinal,
+                ':celular' => $celular ?: null,
+                ':estado'  => $estado ?: 'activo',
+                ':id'      => $id,
+            ];
+        }
         $stmt = $this->db->prepare($sql);
-        $ok = $stmt->execute([
-            ':nombre'  => trim($nombre),
-            ':email'   => $emailFinal,
-            ':celular' => $celular ?: null,
-            ':estado'  => $estado ?: 'activo',
-            ':id'      => $id,
-        ]);
+        $ok = $stmt->execute($params);
         if ($ok) {
             unset($old['password']);
             $this->auditar($idActor, 'MODIFICAR_UNIVERSIDAD', "Universidad #{$id} ('{$nombre}') actualizada", 'universidades', $old, [
-                'idUniversidad' => $id, 'nombre' => trim($nombre), 'email' => $emailFinal, 'celular' => $celular, 'estado' => $estado
+                'idUniversidad'    => $id,
+                'nombre'           => trim($nombre),
+                'email'            => $emailFinal,
+                'celular'          => $celular,
+                'estado'           => $estado,
+                'claveActualizada' => strlen($pwdLimpio) >= 6,
             ]);
         }
         return $ok;

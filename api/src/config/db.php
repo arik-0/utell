@@ -75,7 +75,7 @@ class db {
         }
         self::$esquemaListo = true;
 
-        $lockFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'utell_schema_v2_' . md5($cacheKey) . '.stamp';
+        $lockFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'utell_schema_v3_' . md5($cacheKey) . '.stamp';
         if (is_file($lockFile) && (time() - (int)@filemtime($lockFile)) < 86400) {
             return;
         }
@@ -104,10 +104,19 @@ class db {
                 try { $pdo->exec("ALTER TABLE `publicaciones` ADD COLUMN `estado` VARCHAR(20) NOT NULL DEFAULT 'activo'"); } catch (Exception $e) {}
             }
 
-            // Columna estadoCuenta en usuarios
+            // Columna estadoCuenta y verificación de email en usuarios
             $usrCols = $pdo->query("SHOW COLUMNS FROM `usuarios`")->fetchAll(PDO::FETCH_COLUMN);
             if (!in_array('estadoCuenta', $usrCols, true)) {
                 try { $pdo->exec("ALTER TABLE `usuarios` ADD COLUMN `estadoCuenta` VARCHAR(30) NOT NULL DEFAULT 'activo'"); } catch (Exception $e) {}
+            }
+            if (!in_array('emailVerificado', $usrCols, true)) {
+                try { $pdo->exec("ALTER TABLE `usuarios` ADD COLUMN `emailVerificado` TINYINT(1) NOT NULL DEFAULT 1"); } catch (Exception $e) {}
+            }
+            if (!in_array('codigoVerificacion', $usrCols, true)) {
+                try { $pdo->exec("ALTER TABLE `usuarios` ADD COLUMN `codigoVerificacion` VARCHAR(12) NULL DEFAULT NULL"); } catch (Exception $e) {}
+            }
+            if (!in_array('verificacionExpira', $usrCols, true)) {
+                try { $pdo->exec("ALTER TABLE `usuarios` ADD COLUMN `verificacionExpira` DATETIME NULL DEFAULT NULL"); } catch (Exception $e) {}
             }
 
             // Tablas auxiliares de pertenencia y auditoría si faltasen en entornos previos

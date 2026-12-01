@@ -39,15 +39,16 @@ $app->post('/universidades', function(Request $request, Response $response) {
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para gestionar universidades.', 403);
     }
-    $nombre  = trim((string)($request->getParam('nombre') ?? ''));
-    $email   = $request->getParam('email');
-    $celular = $request->getParam('celular');
-    $estado  = trim((string)($request->getParam('estado') ?? 'activo'));
+    $nombre   = trim((string)($request->getParam('nombre') ?? ''));
+    $email    = $request->getParam('email');
+    $celular  = $request->getParam('celular');
+    $estado   = trim((string)($request->getParam('estado') ?? 'activo'));
+    $password = $request->getParam('password');
     if ($nombre === '') {
         return errorResponse($response, 'El nombre de la universidad es obligatorio.', 400);
     }
     try {
-        $id = InstitucionService::getInstance()->crearUniversidad($nombre, $email, $celular, $estado, getAuthUserId($request));
+        $id = InstitucionService::getInstance()->crearUniversidad($nombre, $email, $celular, $estado, getAuthUserId($request), $password !== null ? (string)$password : null);
         return jsonResponse($response, ['success' => true, 'idUniversidad' => $id, 'mensaje' => 'Universidad creada exitosamente.'], 201);
     } catch (Exception $e) {
         return errorResponse($response, 'No se pudo crear la universidad (verifique si el email ya existe).', 400, $e);
@@ -58,16 +59,17 @@ $app->put('/universidades/{id:[0-9]+}', function(Request $request, Response $res
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar universidades.', 403);
     }
-    $id      = (int)$args['id'];
-    $nombre  = trim((string)($request->getParam('nombre') ?? ''));
-    $email   = $request->getParam('email');
-    $celular = $request->getParam('celular');
-    $estado  = trim((string)($request->getParam('estado') ?? 'activo'));
+    $id       = (int)$args['id'];
+    $nombre   = trim((string)($request->getParam('nombre') ?? ''));
+    $email    = $request->getParam('email');
+    $celular  = $request->getParam('celular');
+    $estado   = trim((string)($request->getParam('estado') ?? 'activo'));
+    $password = $request->getParam('password');
     if ($nombre === '') {
         return errorResponse($response, 'El nombre de la universidad es obligatorio.', 400);
     }
     try {
-        $ok = InstitucionService::getInstance()->actualizarUniversidad($id, $nombre, $email, $celular, $estado, getAuthUserId($request));
+        $ok = InstitucionService::getInstance()->actualizarUniversidad($id, $nombre, $email, $celular, $estado, getAuthUserId($request), $password !== null ? (string)$password : null);
         if ($ok) {
             return jsonResponse($response, ['success' => true, 'mensaje' => 'Universidad actualizada.']);
         }

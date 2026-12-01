@@ -352,6 +352,38 @@ class UsuarioRepository {
         return $stmt->rowCount() > 0;
     }
 
+    public function guardarCodigoVerificacion(int $idUsuario, string $codigo, string $expira): void {
+        try {
+            $stmt = $this->db->prepare("
+                UPDATE usuarios
+                SET emailVerificado = 0, codigoVerificacion = :codigo, verificacionExpira = :expira
+                WHERE idUsuario = :id
+            ");
+            $stmt->execute([
+                ':codigo' => $codigo,
+                ':expira' => $expira,
+                ':id'     => $idUsuario,
+            ]);
+        } catch (Exception $e) {
+            error_log("guardarCodigoVerificacion: " . $e->getMessage());
+        }
+    }
+
+    public function marcarEmailVerificado(int $idUsuario): bool {
+        try {
+            $stmt = $this->db->prepare("
+                UPDATE usuarios
+                SET emailVerificado = 1, codigoVerificacion = NULL, verificacionExpira = NULL
+                WHERE idUsuario = :id
+            ");
+            $stmt->execute([':id' => $idUsuario]);
+            return true;
+        } catch (Exception $e) {
+            error_log("marcarEmailVerificado: " . $e->getMessage());
+            return false;
+        }
+    }
+
     private function hidratar(array $fila): Usuario {
         return new Usuario(
             $fila['nombre'],

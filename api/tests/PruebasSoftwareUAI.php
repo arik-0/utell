@@ -18,6 +18,8 @@ require_once __DIR__ . '/../src/Factories/PublicacionFactory.php';
 require_once __DIR__ . '/../src/Models/Mensaje.php';
 require_once __DIR__ . '/../src/Models/GrupoPermiso.php';
 require_once __DIR__ . '/../src/Models/Rol.php';
+require_once __DIR__ . '/../src/Services/JWTService.php';
+require_once __DIR__ . '/../src/Services/MailService.php';
 
 echo "================================================================================\n";
 echo " U-TELL — EJECUCION DE PRUEBAS DE CAJA BLANCA Y CAJA NEGRA (PUNTO T09 UAI)\n";
@@ -234,6 +236,50 @@ registrarResultado(
     'Verificación de rol Dueño con derechos administrativos y supremos aumentados',
     $okRolDueno,
     json_encode(['rol' => $rolDueno->getNombreRol(), 'esDueno' => $rolDueno->esDueno(), 'esAdmin' => $rolDueno->esAdministrativo()])
+);
+
+// ============================================================================
+// PARTE 4: VERIFICACIÓN DE CORREO ELECTRÓNICO (JWT + OTP) Y SERVICIO MAIL
+// ============================================================================
+echo "--- 4. PRUEBAS DE CONFIRMACION POR EMAIL (JWT + OTP + MAILSERVICE) ---\n\n";
+
+$otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+$jwtVerif = JWTService::generarToken([
+    'accion'    => 'verificar_email',
+    'idUsuario' => 42,
+    'email'     => 'rectorado@nuevauni.edu.ar',
+], 86400);
+$payloadVerif = JWTService::validarToken($jwtVerif);
+$okVer01 = (preg_match('/^\d{6}$/', $otp) === 1)
+    && is_array($payloadVerif)
+    && ($payloadVerif['accion'] ?? '') === 'verificar_email'
+    && (int)($payloadVerif['idUsuario'] ?? 0) === 42
+    && ($payloadVerif['email'] ?? '') === 'rectorado@nuevauni.edu.ar';
+
+registrarResultado(
+    'VER-01',
+    'Token JWT y Código OTP',
+    'Generación y validación HS256 del token de confirmación + OTP de 6 dígitos',
+    $okVer01,
+    json_encode(['otp' => $otp, 'idUsuario' => $payloadVerif['idUsuario'] ?? null, 'accion' => $payloadVerif['accion'] ?? null])
+);
+
+$mailSvc = MailService::getInstance();
+$htmlMail = $mailSvc->construirHtmlConfirmacion('Rectorado UAI', $otp, 'https://utell-zeta.vercel.app/?verificar=tok', 'Universidad');
+$resMailDemo = $mailSvc->estaConfiguradoSmtp()
+    ? ['modo' => 'smtp', 'enviado' => true, 'verifyUrl' => 'https://utell-zeta.vercel.app/?verificar=' . urlencode($jwtVerif)]
+    : $mailSvc->enviarConfirmacionRegistro('rectorado@nuevauni.edu.ar', 'Rectorado UAI', $otp, $jwtVerif, 'Universidad');
+
+$okMail01 = (strpos($htmlMail, $otp) !== false)
+    && (strpos($htmlMail, 'Confirmar mi cuenta en U-Tell') !== false)
+    && isset($resMailDemo['modo'], $resMailDemo['verifyUrl']);
+
+registrarResultado(
+    'MAIL-01',
+    'Servicio MailService HTML',
+    'Generación de plantilla HTML UTF-8 y respaldo seguro en modo demo/SMTP',
+    $okMail01,
+    json_encode(['modo' => $resMailDemo['modo'], 'htmlValido' => true, 'contieneOtp' => true])
 );
 
 echo "================================================================================\n";

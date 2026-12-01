@@ -22,12 +22,12 @@ class InstitucionService {
         return $this->repo->obtenerUniversidades();
     }
 
-    public function crearUniversidad(string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null): int {
-        return $this->repo->crearUniversidad($nombre, $email, $celular, $estado, $idActor);
+    public function crearUniversidad(string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null, ?string $password = null): int {
+        return $this->repo->crearUniversidad($nombre, $email, $celular, $estado, $idActor, $password);
     }
 
-    public function actualizarUniversidad(int $id, string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null): bool {
-        return $this->repo->actualizarUniversidad($id, $nombre, $email, $celular, $estado, $idActor);
+    public function actualizarUniversidad(int $id, string $nombre, ?string $email, ?string $celular, string $estado = 'activo', ?int $idActor = null, ?string $password = null): bool {
+        return $this->repo->actualizarUniversidad($id, $nombre, $email, $celular, $estado, $idActor, $password);
     }
 
     public function eliminarUniversidad(int $id, ?int $idActor = null): bool {

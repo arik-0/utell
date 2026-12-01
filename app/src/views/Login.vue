@@ -91,16 +91,70 @@
         <span class="divider-line"></span>
       </div>
 
-      <button class="btn btn-google" @click="handleGoogleLogin" :disabled="isLoadingGoogle">
-        <img src="/img/Vector.svg" alt="Google" class="google-icon" width="20" height="20" />
-        <span>{{ isLoadingGoogle ? 'Conectando...' : 'Continuar con Google' }}</span>
-      </button>
+      <div class="google-gsi-wrap">
+        <div
+          ref="googleBtnContainer"
+          class="google-gsi-slot"
+          v-show="!isLoadingGoogle && isGoogleBtnRendered"
+        ></div>
+        <button
+          v-if="isLoadingGoogle || !isGoogleBtnRendered"
+          type="button"
+          class="btn btn-google"
+          @click="handleGoogleLogin"
+          :disabled="isLoadingGoogle"
+        >
+          <img src="/img/Vector.svg" alt="Google" class="google-icon" width="20" height="20" />
+          <span>{{ isLoadingGoogle ? 'Conectando...' : 'Continuar con Google' }}</span>
+        </button>
+      </div>
 
           <p class="register-prompt">
             ¿No tienes cuenta?
             <router-link to="/register" class="register-link">Crear cuenta</router-link>
           </p>
         </div>
+      </div>
+    </div>
+
+    <!-- Modal Confirmar Correo Electrónico -->
+    <div v-if="showVerifyModal" class="recover-modal-backdrop" @click.self="showVerifyModal = false">
+      <div class="recover-modal-card">
+        <h3 class="recover-title">Confirmar Correo Electrónico</h3>
+        <p class="recover-sub">
+          Tu cuenta <strong>{{ verifyEmail }}</strong> está pendiente de verificación. Ingresa el código de 6 dígitos o solicita un reenvío.
+        </p>
+
+        <div v-if="verifyDemoCode" class="verify-demo-alert">
+          <span>Código generado (Modo Demo):</span>
+          <strong>{{ verifyDemoCode }}</strong>
+        </div>
+
+        <form @submit.prevent="submitVerifyEmail" class="recover-form">
+          <div class="field-group">
+            <label class="field-label">Código de confirmación (6 dígitos)</label>
+            <div class="input-wrap">
+              <input
+                type="text"
+                v-model="verifyCode"
+                maxlength="6"
+                inputmode="numeric"
+                placeholder="Ej: 123456"
+                required
+                style="padding-left:14px; font-family:monospace; letter-spacing:4px; font-weight:700;"
+              />
+            </div>
+          </div>
+
+          <div class="recover-actions">
+            <button type="button" class="btn btn-google" style="margin-bottom:0;" :disabled="isResendingVerify" @click="resendVerifyEmail">
+              {{ isResendingVerify ? 'Reenviando...' : 'Reenviar código' }}
+            </button>
+            <button type="submit" class="btn btn-primary" style="margin-bottom:0;" :disabled="isVerifyingEmail">
+              {{ isVerifyingEmail ? 'Verificando...' : 'Verificar Cuenta' }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -146,13 +200,14 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { useToastStore } from '../store/toast'
 import { useThemeStore } from '../store/theme'
 import api from '../api'
 
 const router     = useRouter()
+const route      = useRoute()
 const authStore  = useAuthStore()
 const toastStore = useToastStore()
 const themeStore = useThemeStore()
@@ -170,6 +225,49 @@ const recoverEmail     = ref('')
 const recoverFNac      = ref('')
 const recoverNewPass   = ref('')
 const isRecovering     = ref(false)
+
+const showVerifyModal   = ref(false)
+const verifyEmail       = ref('')
+const verifyCode        = ref('')
+const verifyDemoCode    = ref('')
+const isVerifyingEmail  = ref(false)
+const isResendingVerify = ref(false)
+
+const submitVerifyEmail = async () => {
+  if (!verifyEmail.value || !verifyCode.value.trim()) {
+    toastStore.warning('Ingresa el código de verificación.')
+    return
+  }
+  isVerifyingEmail.value = true
+  try {
+    const res = await api.post('/verificar-email', {
+      email: verifyEmail.value,
+      codigo: verifyCode.value.trim()
+    })
+    toastStore.success(res.data?.mensaje || '¡Cuenta confirmada! Ya puedes iniciar sesión.')
+    email.value = verifyEmail.value
+    showVerifyModal.value = false
+    errorMessage.value = ''
+  } catch (err) {
+    toastStore.error(err?.response?.data?.mensaje || err?.response?.data?.error || 'Código inválido o vencido.')
+  } finally {
+    isVerifyingEmail.value = false
+  }
+}
+
+const resendVerifyEmail = async () => {
+  if (!verifyEmail.value) return
+  isResendingVerify.value = true
+  try {
+    const res = await api.post('/reenviar-verificacion', { email: verifyEmail.value })
+    verifyDemoCode.value = res.data?.codigoDemo || ''
+    toastStore.info(res.data?.mensaje || 'Código reenviado.')
+  } catch (err) {
+    toastStore.error(err?.response?.data?.mensaje || 'No se pudo reenviar el código.')
+  } finally {
+    isResendingVerify.value = false
+  }
+}
 
 const handleForgotPassword = () => {
   recoverEmail.value   = email.value || ''
@@ -218,7 +316,15 @@ const handleLogin = async () => {
     }
   } catch (error) {
     errorMessage.value = error.message || 'Credenciales incorrectas o error en el servidor.'
-    toastStore.error(errorMessage.value)
+    if (error?.requiereVerificacion) {
+      verifyEmail.value    = error.email || email.value
+      verifyCode.value     = ''
+      verifyDemoCode.value = ''
+      showVerifyModal.value = true
+      toastStore.warning(errorMessage.value, 4500)
+    } else {
+      toastStore.error(errorMessage.value)
+    }
   } finally {
     isLoading.value = false
   }
@@ -226,7 +332,10 @@ const handleLogin = async () => {
 
 // ─── Google OAuth ─────────────────────────────────────────────────────────────
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+const googleBtnContainer = ref(null)
+const isGoogleBtnRendered = ref(false)
 let gsiScriptEl = null
+let gsiPollTimer = null
 
 const handleGoogleCallback = async (response) => {
   isLoadingGoogle.value = true
@@ -258,6 +367,20 @@ const initGoogleGsi = () => {
       auto_select: false,
       cancel_on_tap_outside: true
     })
+    if (googleBtnContainer.value) {
+      googleBtnContainer.value.innerHTML = ''
+      const width = Math.min(360, Math.max(240, googleBtnContainer.value.offsetWidth || 320))
+      window.google.accounts.id.renderButton(googleBtnContainer.value, {
+        type: 'standard',
+        theme: themeStore.isDark ? 'filled_black' : 'outline',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'rectangular',
+        logo_alignment: 'left',
+        width
+      })
+      isGoogleBtnRendered.value = true
+    }
     return true
   }
   return false
@@ -278,18 +401,47 @@ const handleGoogleLogin = () => {
   window.google.accounts.id.prompt()
 }
 
-onMounted(() => {
+onMounted(async () => {
+  if (route.query.email) {
+    email.value = String(route.query.email)
+  }
+  if (route.query.verificar) {
+    try {
+      const res = await api.post('/verificar-email', { token: String(route.query.verificar) })
+      if (res.data?.email) {
+        email.value = res.data.email
+      }
+      toastStore.success(res.data?.mensaje || '¡Correo confirmado exitosamente!', 4500)
+    } catch (err) {
+      toastStore.error(err?.response?.data?.mensaje || 'El enlace de confirmación no es válido o expiró.', 4500)
+    } finally {
+      router.replace({ path: '/' })
+    }
+  }
+
   if (!initGoogleGsi() && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID') {
     gsiScriptEl = document.querySelector('script[src*="accounts.google.com/gsi/client"]')
     if (gsiScriptEl) {
       gsiScriptEl.addEventListener('load', initGoogleGsi, { once: true })
     }
+    let attempts = 0
+    gsiPollTimer = setInterval(() => {
+      attempts++
+      if (initGoogleGsi() || attempts >= 20) {
+        clearInterval(gsiPollTimer)
+        gsiPollTimer = null
+      }
+    }, 250)
   }
 })
 
 onUnmounted(() => {
   if (gsiScriptEl) {
     gsiScriptEl.removeEventListener('load', initGoogleGsi)
+  }
+  if (gsiPollTimer) {
+    clearInterval(gsiPollTimer)
+    gsiPollTimer = null
   }
 })
 
@@ -598,12 +750,26 @@ onUnmounted(() => {
 }
 
 /* ─── Google Button ─── */
+.google-gsi-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 22px;
+  min-height: 44px;
+}
+
+.google-gsi-slot {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .btn-google {
   background: var(--bg-card);
   color: var(--text-body);
   border: 1.5px solid var(--border-light);
   box-shadow: var(--shadow-xs);
-  margin-bottom: 28px;
+  margin-bottom: 0;
 }
 
 .btn-google:hover { border-color: var(--text-muted); }
@@ -833,6 +999,27 @@ onUnmounted(() => {
   .top-section {
     padding: 32px 24px;
   }
+}
+
+.verify-demo-alert {
+  background: #FFF7ED;
+  border: 1px dashed #FB923C;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: #9A3412;
+}
+
+.verify-demo-alert strong {
+  font-family: monospace;
+  font-size: 20px;
+  letter-spacing: 4px;
+  color: #C2410C;
 }
 </style>
 

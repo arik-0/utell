@@ -94,7 +94,12 @@ export const useAuthStore = defineStore('auth', {
         this._setUser(user)
         return true
       } catch (err) {
-        throw new Error(this._extractErrorMessage(err))
+        const errObj = new Error(this._extractErrorMessage(err))
+        if (err?.response?.data?.requiereVerificacion) {
+          errObj.requiereVerificacion = true
+          errObj.email = err.response.data.email || email
+        }
+        throw errObj
       }
     },
 

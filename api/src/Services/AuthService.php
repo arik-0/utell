@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/../Repositories/UsuarioRepository.php';
 require_once __DIR__ . '/../Repositories/AuditoriaRepository.php';
+require_once __DIR__ . '/../Repositories/InstitucionRepository.php';
 require_once __DIR__ . '/SeguridadService.php';
 require_once __DIR__ . '/JWTService.php';
+require_once __DIR__ . '/MailService.php';
 
 class AuthService {
     private static $instance = null;
@@ -101,6 +103,10 @@ class AuthService {
 
             $requiereRehash = false;
             if ($this->verificarCredencial($password, (string)$user->password, $requiereRehash)) {
+                if (isset($user->emailVerificado) && (int)$user->emailVerificado === 0) {
+                    throw new DomainException('EMAIL_NO_VERIFICADO|Tu cuenta aún no fue confirmada. Ingresa el código enviado a tu correo electrónico.');
+                }
+
                 if ($requiereRehash) {
                     $newHash = password_hash($password, PASSWORD_DEFAULT);
                     $this->usuarioRepo->actualizarPasswordHash((int)$user->idUsuario, $newHash);
@@ -163,6 +169,9 @@ class AuthService {
             if (isset($user->estadoCuenta) && in_array($user->estadoCuenta, ['bloqueado', 'inactivo'], true)) {
                 throw new DomainException('Esta cuenta no se encuentra habilitada para iniciar sesión.');
             }
+            if (isset($user->emailVerificado) && (int)$user->emailVerificado === 0) {
+                $this->usuarioRepo->marcarEmailVerificado((int)$user->idUsuario);
+            }
             $user = $this->enriquecerSesionUsuario($user);
             $auditoria->registrar((int)$user->idUsuario, 'LOGIN_GOOGLE', "Inicio de sesión OAuth ({$user->email})", 'usuarios');
             return [$user];
@@ -190,21 +199,40 @@ class AuthService {
             'idRol'         => 2,
         ], 3);
 
+        $this->usuarioRepo->marcarEmailVerificado($newId);
         $user = $this->usuarioRepo->buscarPorIdRaw($newId);
-        $user->permisos = SeguridadService::getInstance()->obtenerPermisosUsuario((int)$user->idUsuario);
-        $user->token    = JWTService::generarToken([
-            'idUsuario'  => (int)$user->idUsuario,
-            'email'      => $user->email,
-            'tipoPerfil' => $user->tipoPerfil ?? 'Estudiante',
-            'idRol'      => (int)($user->idRol ?? 2),
-        ]);
+        $user = $this->enriquecerSesionUsuario($user);
         $auditoria->registrar($newId, 'REGISTRO_GOOGLE', "Alta OAuth ({$email})", 'usuarios');
-        unset($user->password);
         return [$user];
     }
 
-    // ─── Classic registration ──────────────────────────────────────────────────
-    public function registro(array $datos): bool {
+    private function despacharCodigoVerificacion(int $idUsuario, string $email, string $nombre, string $tipoPerfil): array {
+        $codigo   = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $expira   = date('Y-m-d H:i:s', time() + 86400);
+        $tokenJwt = JWTService::generarToken([
+            'accion'    => 'verificar_email',
+            'idUsuario' => $idUsuario,
+            'email'     => $email,
+        ], 86400);
+
+        $this->usuarioRepo->guardarCodigoVerificacion($idUsuario, $codigo, $expira);
+
+        $resMail = MailService::getInstance()->enviarConfirmacionRegistro(
+            $email,
+            $nombre,
+            $codigo,
+            $tokenJwt,
+            $tipoPerfil
+        );
+
+        return [
+            'codigo'  => $codigo,
+            'resMail' => $resMail,
+        ];
+    }
+
+    // ─── Classic registration (+ institutional onboarding + email confirmation) ─
+    public function registro(array $datos): array {
         $email = trim((string)($datos['email'] ?? ''));
         if ($this->usuarioRepo->existeEmail($email)) {
             throw new DomainException('Ya existe una cuenta registrada con ese correo electrónico.');
@@ -216,13 +244,41 @@ class AuthService {
             $datos['ciudad']    ?? 'Rosario'
         );
 
-        $idUni = !empty($datos['idUniversidad']) ? (int)$datos['idUniversidad'] : null;
-        $idCar = !empty($datos['idCarrera'])     ? (int)$datos['idCarrera']     : null;
+        $idUni = !empty($datos['idUniversidad']) && is_numeric($datos['idUniversidad'])
+            ? (int)$datos['idUniversidad']
+            : null;
+        $idCar = !empty($datos['idCarrera']) && is_numeric($datos['idCarrera'])
+            ? (int)$datos['idCarrera']
+            : null;
 
         $tipoPerfil = trim((string)($datos['tipoPerfil'] ?? 'Estudiante'));
         $perfilesPublicos = ['Aspirante', 'Postulante', 'Estudiante', 'Graduado', 'Docente', 'Universidad', 'Institución', 'Empresa'];
         if (empty($datos['esAdminCreador']) && !in_array($tipoPerfil, $perfilesPublicos, true)) {
             $tipoPerfil = 'Estudiante';
+        }
+
+        $nombreNuevaUni = trim((string)($datos['nombreNuevaUniversidad'] ?? ''));
+        $telefonoUni    = trim((string)($datos['telefonoUniversidad'] ?? ($datos['celular'] ?? '')));
+        if (in_array($tipoPerfil, ['Universidad', 'Institución'], true) && $idUni === null && $nombreNuevaUni !== '') {
+            $instRepo  = new InstitucionRepository();
+            $existente = $instRepo->buscarUniversidadPorNombre($nombreNuevaUni);
+            if ($existente) {
+                $idUni = (int)$existente['idUniversidad'];
+            } else {
+                $emailUni = $email;
+                if ($instRepo->existeEmailUniversidad($emailUni)) {
+                    $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nombreNuevaUni)) ?: 'institucion';
+                    $emailUni = "{$slug}_" . time() . '@utell.edu.ar';
+                }
+                $idUni = $instRepo->crearUniversidad(
+                    $nombreNuevaUni,
+                    $emailUni,
+                    $telefonoUni !== '' ? $telefonoUni : null,
+                    'activo',
+                    null,
+                    (string)$datos['password']
+                );
+            }
         }
 
         $mapaRol = [
@@ -271,10 +327,188 @@ class AuthService {
         ], $idGrupo);
 
         if ($idUsuario <= 0) {
-            return false;
+            return ['success' => false];
         }
 
-        (new AuditoriaRepository())->registrar($idUsuario, 'REGISTRO', "Alta de usuario ({$email})", 'usuarios');
-        return true;
+        $auditoria = new AuditoriaRepository();
+        $auditoria->registrar(
+            $idUsuario,
+            'REGISTRO',
+            "Alta de usuario ({$email}, perfil {$tipoPerfil})",
+            'usuarios',
+            null,
+            null,
+            json_encode(['idUsuario' => $idUsuario, 'tipoPerfil' => $tipoPerfil, 'idUniversidad' => $idUni], JSON_UNESCAPED_UNICODE)
+        );
+
+        if (!empty($datos['esAdminCreador'])) {
+            return [
+                'success'              => true,
+                'idUsuario'            => $idUsuario,
+                'idUniversidad'        => $idUni,
+                'email'                => $email,
+                'requiereVerificacion' => false,
+                'emailEnviado'         => false,
+                'modoEnvio'            => 'admin',
+                'codigoDemo'           => null,
+            ];
+        }
+
+        $despacho = $this->despacharCodigoVerificacion(
+            $idUsuario,
+            $email,
+            trim((string)$datos['nombre']),
+            $tipoPerfil
+        );
+        $resMail = $despacho['resMail'];
+
+        $auditoria->registrar(
+            $idUsuario,
+            'ENVIAR_EMAIL_CONFIRMACION',
+            "Confirmación de correo despachada para {$email} (modo: {$resMail['modo']})",
+            'usuarios',
+            null,
+            json_encode(['emailVerificado' => 0]),
+            json_encode(['modoEnvio' => $resMail['modo'], 'enviado' => $resMail['enviado']], JSON_UNESCAPED_UNICODE)
+        );
+
+        return [
+            'success'              => true,
+            'idUsuario'            => $idUsuario,
+            'idUniversidad'        => $idUni,
+            'email'                => $email,
+            'requiereVerificacion' => true,
+            'emailEnviado'         => $resMail['enviado'],
+            'modoEnvio'            => $resMail['modo'],
+            'codigoDemo'           => $resMail['modo'] === 'demo' ? $despacho['codigo'] : null,
+        ];
+    }
+
+    /**
+     * Confirma el correo electrónico mediante código OTP de 6 dígitos o token JWT de enlace.
+     */
+    public function verificarEmail(?string $email, ?string $codigo, ?string $token = null): array {
+        $tokenLimpio  = trim((string)$token);
+        $emailLimpio  = trim((string)$email);
+        $codigoLimpio = trim((string)$codigo);
+
+        if ($tokenLimpio !== '') {
+            $payload = JWTService::validarToken($tokenLimpio);
+            if (!is_array($payload) || ($payload['accion'] ?? '') !== 'verificar_email') {
+                throw new DomainException('El enlace de verificación es inválido o ha expirado.');
+            }
+            $idUsuario = (int)($payload['idUsuario'] ?? 0);
+            $user = $idUsuario > 0
+                ? $this->usuarioRepo->buscarPorIdRaw($idUsuario)
+                : $this->usuarioRepo->buscarPorEmailRaw((string)($payload['email'] ?? ''));
+
+            if (!$user) {
+                throw new DomainException('No se encontró la cuenta asociada al enlace.');
+            }
+        } else {
+            if ($emailLimpio === '' || $codigoLimpio === '') {
+                throw new InvalidArgumentException('Debes ingresar tu correo electrónico y el código de 6 dígitos.');
+            }
+            $user = $this->usuarioRepo->buscarPorEmailRaw($emailLimpio);
+            if (!$user) {
+                throw new DomainException('No existe ninguna cuenta registrada con ese correo electrónico.');
+            }
+            if (isset($user->emailVerificado) && (int)$user->emailVerificado === 1) {
+                return [
+                    'success' => true,
+                    'email'   => $user->email,
+                    'mensaje' => 'Tu cuenta ya se encontraba verificada. Puedes iniciar sesión.',
+                ];
+            }
+            $guardado = (string)($user->codigoVerificacion ?? '');
+            if ($guardado === '' || !hash_equals($guardado, $codigoLimpio)) {
+                throw new DomainException('El código de confirmación ingresado no es válido.');
+            }
+            if (!empty($user->verificacionExpira) && strtotime((string)$user->verificacionExpira) < time()) {
+                throw new DomainException('El código de confirmación expiró. Solicita un reenvío.');
+            }
+        }
+
+        if (isset($user->emailVerificado) && (int)$user->emailVerificado === 1) {
+            return [
+                'success' => true,
+                'email'   => $user->email,
+                'mensaje' => 'Tu cuenta ya se encontraba verificada. Puedes iniciar sesión.',
+            ];
+        }
+
+        $idUsuario = (int)$user->idUsuario;
+        $this->usuarioRepo->marcarEmailVerificado($idUsuario);
+
+        (new AuditoriaRepository())->registrar(
+            $idUsuario,
+            'EMAIL_VERIFICADO',
+            "Correo electrónico confirmado para {$user->email}",
+            'usuarios',
+            null,
+            json_encode(['emailVerificado' => 0]),
+            json_encode(['emailVerificado' => 1])
+        );
+
+        return [
+            'success' => true,
+            'email'   => $user->email,
+            'mensaje' => '¡Correo confirmado exitosamente! Ya puedes iniciar sesión en U-Tell.',
+        ];
+    }
+
+    /**
+     * Regenera y reenvía el código de confirmación de email para una cuenta pendiente.
+     */
+    public function reenviarVerificacion(string $email): array {
+        $emailLimpio = trim($email);
+        if ($emailLimpio === '') {
+            throw new InvalidArgumentException('Debes indicar el correo electrónico.');
+        }
+
+        $user = $this->usuarioRepo->buscarPorEmailRaw($emailLimpio);
+        if (!$user) {
+            throw new DomainException('No existe ninguna cuenta registrada con ese correo electrónico.');
+        }
+
+        if (isset($user->emailVerificado) && (int)$user->emailVerificado === 1) {
+            return [
+                'success'      => true,
+                'yaVerificado' => true,
+                'email'        => $user->email,
+                'mensaje'      => 'Esta cuenta ya se encuentra verificada. Puedes iniciar sesión directamente.',
+            ];
+        }
+
+        $idUsuario = (int)$user->idUsuario;
+        $despacho  = $this->despacharCodigoVerificacion(
+            $idUsuario,
+            $user->email,
+            (string)$user->nombre,
+            (string)($user->tipoPerfil ?? 'Estudiante')
+        );
+        $resMail = $despacho['resMail'];
+
+        (new AuditoriaRepository())->registrar(
+            $idUsuario,
+            'REENVIAR_EMAIL_CONFIRMACION',
+            "Reenvío de código de verificación para {$user->email} (modo: {$resMail['modo']})",
+            'usuarios',
+            null,
+            null,
+            json_encode(['modoEnvio' => $resMail['modo'], 'enviado' => $resMail['enviado']], JSON_UNESCAPED_UNICODE)
+        );
+
+        return [
+            'success'      => true,
+            'yaVerificado' => false,
+            'email'        => $user->email,
+            'emailEnviado' => $resMail['enviado'],
+            'modoEnvio'    => $resMail['modo'],
+            'codigoDemo'   => $resMail['modo'] === 'demo' ? $despacho['codigo'] : null,
+            'mensaje'      => $resMail['enviado']
+                ? 'Te enviamos un nuevo código de confirmación a tu correo.'
+                : 'Se generó un nuevo código de verificación en modo demo.',
+        ];
     }
 }

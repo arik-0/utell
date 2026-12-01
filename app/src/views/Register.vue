@@ -16,14 +16,15 @@
     
     <div class="bottom-card">
       <div class="header-row">
-        <button v-if="step > 1" @click="step--" class="back-btn" aria-label="Volver">
+        <button v-if="step > 1 && step < 4" @click="step--" class="back-btn" aria-label="Volver">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           <span>Volver</span>
         </button>
-        <router-link v-else to="/" class="back-btn">
+        <router-link v-else-if="step === 1" to="/" class="back-btn">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           <span>Inicio</span>
         </router-link>
+        <span v-else class="back-btn" style="cursor:default;">Verificación</span>
         
         <!-- Step Indicator Pill -->
         <div class="step-progress">
@@ -32,35 +33,108 @@
           <div class="step-dot" :class="{ active: step >= 2, current: step === 2 }"></div>
           <div class="step-line" :class="{ active: step >= 3 }"></div>
           <div class="step-dot" :class="{ active: step >= 3, current: step === 3 }"></div>
+          <div class="step-line" :class="{ active: step >= 4 }"></div>
+          <div class="step-dot" :class="{ active: step >= 4, current: step === 4 }"></div>
         </div>
       </div>
 
       <div class="step-header">
         <h2 class="step-title">
-          {{ step === 1 ? 'Datos Básicos' : (step === 2 ? 'Perfil Académico' : 'Tu Ubicación') }}
+          {{ step === 1 ? 'Datos Básicos' : (step === 2 ? 'Perfil Académico' : (step === 3 ? 'Tu Ubicación' : 'Confirmar Correo')) }}
         </h2>
         <p class="step-desc">
-          {{ step === 1 ? 'Ingresa tus datos personales y credenciales' : (step === 2 ? 'Personaliza tu rol en la comunidad universitaria' : 'Selecciona tu ubicación geográfica') }}
+          {{ step === 1
+            ? (accountMode === 'universidad' ? 'Crea la cuenta oficial de tu institución universitaria' : 'Ingresa tus datos personales y credenciales')
+            : (step === 2 ? 'Personaliza tu rol en la comunidad universitaria' : (step === 3 ? 'Selecciona tu ubicación geográfica' : 'Activa tu acceso ingresando el código de 6 dígitos')) }}
         </p>
       </div>
 
-      <form @submit.prevent="step === 3 ? handleRegister() : nextStep()" class="register-form">
+      <div v-if="step === 4" class="register-form">
+        <div class="step-content">
+          <div class="verify-banner">
+            <strong>¡Cuenta creada para {{ verificacionInfo.email }}!</strong>
+            <p v-if="verificacionInfo.emailEnviado">
+              Te enviamos un correo electrónico con el código de verificación de 6 dígitos y un enlace de activación.
+            </p>
+            <p v-else>
+              Ingresa el código de verificación de 6 dígitos para confirmar tu correo e iniciar sesión.
+            </p>
+          </div>
+
+          <div v-if="verificacionInfo.codigoDemo" class="demo-code-box">
+            <span>Código de confirmación (Modo Demo sin SMTP configurado):</span>
+            <strong>{{ verificacionInfo.codigoDemo }}</strong>
+          </div>
+
+          <form @submit.prevent="confirmarCodigoRegistro" class="step-content">
+            <div class="input-field">
+              <label class="field-label">Código de verificación (6 dígitos)</label>
+              <input
+                type="text"
+                v-model="codigoVerificacion"
+                maxlength="6"
+                inputmode="numeric"
+                placeholder="Ej: 123456"
+                class="form-input code-input"
+                required
+              />
+            </div>
+
+            <p v-if="errorMessage" class="error-msg">{{ errorMessage }}</p>
+
+            <button type="submit" class="btn btn-primary submit-btn" :disabled="isVerifying">
+              <span v-if="isVerifying" class="btn-spinner"></span>
+              <span v-else>Confirmar Cuenta</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-secondary-outline"
+              :disabled="isResending"
+              @click="reenviarCodigoRegistro"
+            >
+              {{ isResending ? 'Reenviando...' : 'Reenviar código de confirmación' }}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <form v-else @submit.prevent="step === 3 ? handleRegister() : nextStep()" class="register-form">
         <transition name="fade" mode="out-in">
           <!-- Step 1: Basic Info -->
           <div v-if="step === 1" key="step1" class="step-content">
-            <div class="input-field">
-              <label class="field-label">Nombre</label>
-              <input type="text" v-model="form.nombre" placeholder="Tu nombre" class="form-input" required />
+            <div class="account-mode-switch">
+              <button
+                type="button"
+                class="mode-pill"
+                :class="{ active: accountMode === 'comunidad' }"
+                @click="setAccountMode('comunidad')"
+              >
+                🎓 Comunidad
+              </button>
+              <button
+                type="button"
+                class="mode-pill"
+                :class="{ active: accountMode === 'universidad' }"
+                @click="setAccountMode('universidad')"
+              >
+                🏛️ Cuenta Universidad
+              </button>
             </div>
 
             <div class="input-field">
-              <label class="field-label">Apellido</label>
-              <input type="text" v-model="form.apellido" placeholder="Tu apellido" class="form-input" required />
+              <label class="field-label">{{ accountMode === 'universidad' ? 'Nombre del Responsable / Rectorado' : 'Nombre' }}</label>
+              <input type="text" v-model="form.nombre" :placeholder="accountMode === 'universidad' ? 'Ej: Rectorado / Secretaría Académica' : 'Tu nombre'" class="form-input" required />
             </div>
 
             <div class="input-field">
-              <label class="field-label">Correo Electrónico</label>
-              <input type="email" v-model="form.email" placeholder="nombre@universidad.edu" class="form-input" required />
+              <label class="field-label">{{ accountMode === 'universidad' ? 'Apellido o Área Institucional' : 'Apellido' }}</label>
+              <input type="text" v-model="form.apellido" :placeholder="accountMode === 'universidad' ? 'Ej: Bienestar Universitario' : 'Tu apellido'" class="form-input" required />
+            </div>
+
+            <div class="input-field">
+              <label class="field-label">{{ accountMode === 'universidad' ? 'Correo Institucional' : 'Correo Electrónico' }}</label>
+              <input type="email" v-model="form.email" :placeholder="accountMode === 'universidad' ? 'contacto@universidad.edu.ar' : 'nombre@universidad.edu'" class="form-input" required />
             </div>
 
             <div class="input-field">
@@ -114,8 +188,33 @@
                 <label class="field-label">Universidad</label>
                 <select v-model="form.idUniversidad" class="form-input select-control" required>
                   <option value="" disabled>Selecciona tu Universidad</option>
+                  <option v-if="form.tipoPerfil === 'Universidad'" value="__nueva__">
+                    + Registrar nueva universidad (no figura en la lista)
+                  </option>
                   <option v-for="uni in universidades" :key="uni.idUniversidad" :value="uni.idUniversidad">{{ uni.nombre }}</option>
                 </select>
+              </div>
+
+              <div v-if="form.tipoPerfil === 'Universidad' && form.idUniversidad === '__nueva__'" class="new-uni-fields">
+                <div class="input-field">
+                  <label class="field-label">Nombre Oficial de la Universidad</label>
+                  <input
+                    type="text"
+                    v-model="form.nombreNuevaUniversidad"
+                    placeholder="Ej: Universidad del Litoral Norte"
+                    class="form-input"
+                    required
+                  />
+                </div>
+                <div class="input-field">
+                  <label class="field-label">Teléfono Institucional (opcional)</label>
+                  <input
+                    type="tel"
+                    v-model="form.telefonoUniversidad"
+                    placeholder="Ej: +54 341 ..."
+                    class="form-input"
+                  />
+                </div>
               </div>
 
               <div v-if="['Estudiante', 'Graduado', 'Docente'].includes(form.tipoPerfil)" class="input-field">
@@ -187,6 +286,16 @@ const step = ref(1)
 const isLoading = ref(false)
 const errorMessage = ref('')
 const showPassword = ref(false)
+const accountMode = ref('comunidad')
+const codigoVerificacion = ref('')
+const isVerifying = ref(false)
+const isResending = ref(false)
+const verificacionInfo = ref({
+  email: '',
+  emailEnviado: false,
+  modoEnvio: 'demo',
+  codigoDemo: ''
+})
 
 const countries = ref([])
 const states = ref([])
@@ -216,8 +325,23 @@ const form = ref({
   provincia: '',
   ciudad: '',
   idUniversidad: '',
-  idCarrera: ''
+  idCarrera: '',
+  nombreNuevaUniversidad: '',
+  telefonoUniversidad: ''
 })
+
+const setAccountMode = (mode) => {
+  accountMode.value = mode
+  if (mode === 'universidad') {
+    form.value.tipoPerfil = 'Universidad'
+    form.value.idCarrera  = ''
+  } else if (form.value.tipoPerfil === 'Universidad') {
+    form.value.tipoPerfil = 'Estudiante'
+    if (form.value.idUniversidad === '__nueva__') {
+      form.value.idUniversidad = ''
+    }
+  }
+}
 
 // Fallback data for quick local selection
 const defaultLocations = {
@@ -410,6 +534,14 @@ const validateStep = (currentStep) => {
       errorMessage.value = 'Por favor selecciona tu tipo de perfil.'
       return false
     }
+    if (form.value.tipoPerfil === 'Universidad' && !form.value.idUniversidad) {
+      errorMessage.value = 'Selecciona una universidad o elige registrar una nueva.'
+      return false
+    }
+    if (form.value.tipoPerfil === 'Universidad' && form.value.idUniversidad === '__nueva__' && !form.value.nombreNuevaUniversidad.trim()) {
+      errorMessage.value = 'Ingresa el nombre oficial de la universidad.'
+      return false
+    }
   }
   return true
 }
@@ -436,6 +568,7 @@ const handleRegister = async () => {
   try {
     const formData = new FormData()
     for (const key in form.value) {
+      if (key === 'idUniversidad' && form.value[key] === '__nueva__') continue
       if (form.value[key] !== null && form.value[key] !== undefined) {
         formData.append(key, form.value[key])
       }
@@ -459,8 +592,21 @@ const handleRegister = async () => {
       throw new Error(data)
     }
 
+    if (data && data.requiereVerificacion) {
+      verificacionInfo.value = {
+        email: data.email || form.value.email,
+        emailEnviado: Boolean(data.emailEnviado),
+        modoEnvio: data.modoEnvio || 'demo',
+        codigoDemo: data.codigoDemo || ''
+      }
+      codigoVerificacion.value = ''
+      step.value = 4
+      toastStore.info(data.mensaje || 'Revisa tu correo electrónico para confirmar tu cuenta.', 4500)
+      return
+    }
+
     toastStore.success('¡Cuenta creada con éxito! Ya puedes iniciar sesión.', 4000)
-    router.push('/')
+    router.push({ path: '/', query: { email: form.value.email } })
   } catch (error) { 
     const apiMsg = error.response?.data?.error?.text
       || error.response?.data?.mensaje
@@ -473,6 +619,50 @@ const handleRegister = async () => {
     toastStore.error(errorMessage.value)
   } finally { 
     isLoading.value = false 
+  }
+}
+
+const confirmarCodigoRegistro = async () => {
+  errorMessage.value = ''
+  if (!codigoVerificacion.value.trim()) {
+    errorMessage.value = 'Ingresa el código de confirmación.'
+    return
+  }
+  isVerifying.value = true
+  try {
+    const res = await api.post('/verificar-email', {
+      email: verificacionInfo.value.email,
+      codigo: codigoVerificacion.value.trim()
+    })
+    toastStore.success(res.data?.mensaje || '¡Cuenta confirmada con éxito!', 4000)
+    router.push({ path: '/', query: { email: verificacionInfo.value.email } })
+  } catch (error) {
+    errorMessage.value = error?.response?.data?.mensaje || error?.response?.data?.error || 'Código inválido o vencido.'
+    toastStore.error(errorMessage.value)
+  } finally {
+    isVerifying.value = false
+  }
+}
+
+const reenviarCodigoRegistro = async () => {
+  errorMessage.value = ''
+  isResending.value = true
+  try {
+    const res = await api.post('/reenviar-verificacion', { email: verificacionInfo.value.email })
+    if (res.data?.yaVerificado) {
+      toastStore.success(res.data.mensaje)
+      router.push({ path: '/', query: { email: verificacionInfo.value.email } })
+      return
+    }
+    verificacionInfo.value.emailEnviado = Boolean(res.data?.emailEnviado)
+    verificacionInfo.value.modoEnvio = res.data?.modoEnvio || 'demo'
+    verificacionInfo.value.codigoDemo = res.data?.codigoDemo || ''
+    toastStore.info(res.data?.mensaje || 'Código reenviado.')
+  } catch (error) {
+    errorMessage.value = error?.response?.data?.mensaje || 'No se pudo reenviar el código.'
+    toastStore.error(errorMessage.value)
+  } finally {
+    isResending.value = false
   }
 }
 </script>
@@ -799,6 +989,101 @@ const handleRegister = async () => {
     padding: 36px 32px;
     background: var(--bg-card);
   }
+}
+
+.account-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.mode-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--duration-fast);
+}
+
+.mode-pill.active {
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.new-uni-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.verify-banner {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-body);
+}
+
+.verify-banner p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.demo-code-box {
+  background: #FFF7ED;
+  border: 1px dashed #FB923C;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #9A3412;
+}
+
+.demo-code-box strong {
+  font-family: monospace;
+  font-size: 24px;
+  letter-spacing: 5px;
+  color: #C2410C;
+}
+
+.code-input {
+  text-align: center;
+  font-family: monospace;
+  font-size: 20px;
+  letter-spacing: 5px;
+  font-weight: 700;
+}
+
+.btn-secondary-outline {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-light);
+  color: var(--text-strong);
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-secondary-outline:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 </style>
 

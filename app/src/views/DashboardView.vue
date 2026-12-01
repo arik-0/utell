@@ -104,6 +104,12 @@
           </div>
 
           <div class="header-user-actions">
+            <button class="btn btn-secondary btn-sm" @click="exportCurrentDashboardCsv" title="Exportar tabla a CSV (Excel)">
+              ⬇ Exportar CSV
+            </button>
+            <button class="btn btn-primary btn-sm" @click="exportCurrentDashboardPdf" title="Generar informe imprimible / PDF">
+              🖨️ Exportar PDF
+            </button>
             <div class="user-pill">
               <span class="user-dot"></span>
               <span class="user-name">{{ authStore.user.nombre }} {{ authStore.user.apellido }}</span>
@@ -649,7 +655,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { useToastStore } from '../store/toast'
-import { getProfilePic, parsePostContent } from '../utils'
+import { getProfilePic, parsePostContent, exportToCsv, exportReportToPrintPdf } from '../utils'
 import api from '../api'
 import Chart from 'chart.js/auto'
 
@@ -825,6 +831,123 @@ const getSemaphoreText = (score) => {
 const getSemaphoreLabel = (estado) => {
   if (!estado || estado === 'SIN_DATOS') return 'Sin datos'
   return estado
+}
+
+// ─── EXPORTACIÓN DE INFORMES BI (CSV + PDF) ───────────────────────────────────
+const buildDashboardExportPayload = () => {
+  const fechaSlug = new Date().toISOString().slice(0, 10)
+  const actor = `${authStore.user?.nombre || ''} ${authStore.user?.apellido || ''}`.trim()
+
+  if (currentLevel.value === 1) {
+    const rows = filteredUniversities.value.map(u => [
+      u.universidad,
+      u.email || '',
+      u.total_sedes,
+      u.total_carreras,
+      u.total_publicaciones,
+      u.promedio_academico || '—',
+      u.promedio_clima || '—',
+      u.promedio_infraestructura || '—',
+      u.promedio_general || 'Sin datos',
+      getSemaphoreLabel(u.estado_semaforo)
+    ])
+    return {
+      filename: `utell_bi_nivel1_global_${fechaSlug}.csv`,
+      title: 'Informe BI Nivel 1: Panorama Global de Universidades',
+      subtitle: 'Comparativa multidimensional de rigor académico, clima estudiantil e infraestructura',
+      meta: [`Usuario: ${actor}`],
+      kpis: [
+        { label: 'Universidades', value: globalKpis.value?.total_universidades || 0 },
+        { label: 'Sedes', value: globalKpis.value?.total_sedes || 0 },
+        { label: 'Carreras', value: globalKpis.value?.total_carreras || 0 },
+        { label: 'Publicaciones', value: globalKpis.value?.total_publicaciones || 0 },
+        { label: 'Satisfacción Global', value: `${globalKpis.value?.score_satisfaccion_global || '0.00'} / 5.00` }
+      ],
+      chartDataUrl: globalChartCanvas.value ? globalChartCanvas.value.toDataURL('image/png') : null,
+      chartTitle: 'Comparativa Multidimensional por Universidad',
+      tableHeaders: ['Universidad', 'Email', 'Sedes', 'Carreras', 'Publicaciones', 'Académico', 'Clima', 'Infraestructura', 'Promedio', 'Semáforo'],
+      tableRows: rows
+    }
+  }
+
+  if (currentLevel.value === 2) {
+    const uni = selectedUni.value || {}
+    const items = level2Data.value?.sedes_carreras || []
+    const rows = items.map(sc => [
+      sc.sede,
+      sc.carrera,
+      `${sc.ciudad || ''}, ${sc.provincia || ''}`,
+      sc.total_publicaciones,
+      sc.promedio_academico || '—',
+      sc.promedio_clima || '—',
+      sc.promedio_infraestructura || '—',
+      sc.promedio_carrera || 'Sin datos',
+      getSemaphoreLabel(sc.estado_semaforo)
+    ])
+    return {
+      filename: `utell_bi_nivel2_${(uni.universidad || 'universidad').replace(/[^a-zA-Z0-9]+/g, '_')}_${fechaSlug}.csv`,
+      title: `Informe BI Nivel 2: ${uni.universidad || 'Universidad'}`,
+      subtitle: 'Desglose de sedes territoriales y oferta académica',
+      meta: [`Usuario: ${actor}`, `Email Institucional: ${uni.email || '—'}`],
+      kpis: [
+        { label: 'Sedes Activas', value: level2Data.value?.sedes?.length || 0 },
+        { label: 'Carreras Ofertadas', value: items.length },
+        { label: 'Académico', value: uni.promedio_academico || 'Sin datos' },
+        { label: 'Clima', value: uni.promedio_clima || 'Sin datos' },
+        { label: 'Promedio Institucional', value: uni.promedio_general ? `${uni.promedio_general} / 5.00` : 'Sin datos' }
+      ],
+      chartDataUrl: level2ChartCanvas.value ? level2ChartCanvas.value.toDataURL('image/png') : null,
+      chartTitle: 'Distribución de Carreras por Estado del Semáforo',
+      tableHeaders: ['Sede', 'Carrera', 'Ubicación', 'Publicaciones', 'Académico', 'Clima', 'Infraestructura', 'Score', 'Semáforo'],
+      tableRows: rows
+    }
+  }
+
+  const ctx = level3Data.value?.contexto || {}
+  const pubs = level3Data.value?.publicaciones || []
+  const rows = pubs.map(p => [
+    p.fecha || '',
+    p.tipoPublicacion || '',
+    `${p.autor_nombre || ''} ${p.autor_apellido || ''}`.trim(),
+    p.titulo || '(Sin título)',
+    p.puntuacionAcademica || '—',
+    p.puntuacionClima || '—',
+    p.puntuacionInfraestructura || '—',
+    p.promedio_experiencia || '—',
+    p.likes || 0,
+    p.respuestas?.length || 0
+  ])
+  return {
+    filename: `utell_bi_nivel3_${(ctx.carrera || 'carrera').replace(/[^a-zA-Z0-9]+/g, '_')}_${fechaSlug}.csv`,
+    title: `Informe BI Nivel 3: ${ctx.carrera || 'Carrera'} — ${ctx.sede || 'Sede'}`,
+    subtitle: `${ctx.universidad || ''} (${ctx.ciudad || ''}, ${ctx.provincia || ''})`,
+    meta: [`Usuario: ${actor}`],
+    kpis: [
+      { label: 'Score Carrera', value: ctx.promedio_general ? `${ctx.promedio_general} / 5.00` : 'Sin datos' },
+      { label: 'Semáforo', value: getSemaphoreLabel(ctx.estado_semaforo) },
+      { label: 'Académico', value: ctx.promedio_academico || '—' },
+      { label: 'Clima', value: ctx.promedio_clima || '—' },
+      { label: 'Publicaciones', value: pubs.length }
+    ],
+    chartDataUrl: level3ChartCanvas.value ? level3ChartCanvas.value.toDataURL('image/png') : null,
+    chartTitle: 'Puntuaciones Promedio por Dimensión',
+    tableHeaders: ['Fecha', 'Tipo', 'Autor', 'Título', 'Académico', 'Clima', 'Infraestructura', 'Promedio', 'Likes', 'Respuestas'],
+    tableRows: rows
+  }
+}
+
+const exportCurrentDashboardCsv = () => {
+  const rep = buildDashboardExportPayload()
+  exportToCsv(rep.filename, rep.tableHeaders, rep.tableRows)
+  toastStore.success(`Informe exportado: ${rep.filename}`)
+}
+
+const exportCurrentDashboardPdf = () => {
+  const rep = buildDashboardExportPayload()
+  const opened = exportReportToPrintPdf(rep)
+  if (!opened) {
+    toastStore.warning('Habilita las ventanas emergentes para generar el PDF del informe.')
+  }
 }
 
 // ─── CHART.JS RENDERING ──────────────────────────────────────────────────────

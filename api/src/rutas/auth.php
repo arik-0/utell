@@ -23,7 +23,16 @@ $loginHandler = function(Request $request, Response $response) {
         }
         return errorResponse($response, 'Email o contraseña incorrectos.', 401);
     } catch (DomainException $e) {
-        return errorResponse($response, $e->getMessage(), 403);
+        $msg = $e->getMessage();
+        if (strpos($msg, 'EMAIL_NO_VERIFICADO|') === 0) {
+            return jsonResponse($response, [
+                'error'                => true,
+                'requiereVerificacion' => true,
+                'email'                => $email,
+                'mensaje'              => substr($msg, strlen('EMAIL_NO_VERIFICADO|')),
+            ], 403);
+        }
+        return errorResponse($response, $msg, 403);
     } catch (Exception $e) {
         return errorResponse($response, 'Error interno al procesar el inicio de sesión.', 500, $e);
     }
@@ -39,7 +48,7 @@ $googleLoginHandler = function(Request $request, Response $response) {
         return errorResponse($response, 'Token de Google no recibido.', 400);
     }
 
-    $clientId = getenv('GOOGLE_CLIENT_ID');
+    $clientId = getenv('GOOGLE_CLIENT_ID') ?: ($_SERVER['GOOGLE_CLIENT_ID'] ?? '1006778619711-0i6f58gnnfdpgh6r8mjl2i1gf2tlsnv1.apps.googleusercontent.com');
     if (empty($clientId)) {
         return errorResponse($response, 'Login con Google no está configurado en el servidor.', 501);
     }
@@ -91,7 +100,16 @@ $googleLoginHandler = function(Request $request, Response $response) {
 
         return jsonResponse($response, $usuario);
     } catch (DomainException $e) {
-        return errorResponse($response, $e->getMessage(), 403);
+        $msg = $e->getMessage();
+        if (strpos($msg, 'EMAIL_NO_VERIFICADO|') === 0) {
+            return jsonResponse($response, [
+                'error'                => true,
+                'requiereVerificacion' => true,
+                'email'                => $decoded['email'] ?? '',
+                'mensaje'              => substr($msg, strlen('EMAIL_NO_VERIFICADO|')),
+            ], 403);
+        }
+        return errorResponse($response, $msg, 403);
     } catch (Exception $e) {
         return errorResponse($response, 'No fue posible verificar la credencial de Google.', 401, $e);
     }
@@ -137,10 +155,12 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
         'pais'           => $request->getParam('pais'),
         'provincia'      => $request->getParam('provincia'),
         'ciudad'         => $request->getParam('ciudad'),
-        'idUniversidad'  => $request->getParam('idUniversidad') ?? null,
-        'idCarrera'      => $request->getParam('idCarrera')     ?? null,
-        'esAdminCreador' => $esAdminCreador,
-        'esDuenoCreador' => $esDuenoCreador,
+        'idUniversidad'          => $request->getParam('idUniversidad') ?? null,
+        'idCarrera'              => $request->getParam('idCarrera')     ?? null,
+        'nombreNuevaUniversidad' => $request->getParam('nombreNuevaUniversidad') ?? '',
+        'telefonoUniversidad'    => $request->getParam('telefonoUniversidad')    ?? '',
+        'esAdminCreador'         => $esAdminCreador,
+        'esDuenoCreador'         => $esDuenoCreador,
     ];
 
     if (empty(trim((string)$datos['nombre'])) || empty(trim((string)$datos['email'])) || empty($datos['password'])) {
@@ -151,9 +171,26 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
     }
 
     try {
-        $exito = AuthService::getInstance()->registro($datos);
-        if ($exito) {
-            return jsonResponse($response, ['mensaje' => 'Nuevo usuario guardado.'], 201);
+        $res = AuthService::getInstance()->registro($datos);
+        if (!empty($res['success'])) {
+            $payload = [
+                'mensaje'              => !empty($res['requiereVerificacion'])
+                    ? (!empty($res['emailEnviado'])
+                        ? 'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta.'
+                        : 'Cuenta creada. Ingresa el código de confirmación para activar tu acceso.')
+                    : 'Nuevo usuario guardado.',
+                'requiereVerificacion' => !empty($res['requiereVerificacion']),
+                'email'                => $res['email'] ?? $datos['email'],
+                'emailEnviado'         => !empty($res['emailEnviado']),
+                'modoEnvio'            => $res['modoEnvio'] ?? 'admin',
+            ];
+            if (!empty($res['codigoDemo'])) {
+                $payload['codigoDemo'] = $res['codigoDemo'];
+            }
+            if (!empty($res['idUniversidad'])) {
+                $payload['idUniversidad'] = $res['idUniversidad'];
+            }
+            return jsonResponse($response, $payload, 201);
         }
         return errorResponse($response, 'No se pudo completar el registro del usuario.', 500);
     } catch (DomainException $e) {
@@ -162,6 +199,52 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
         return errorResponse($response, 'Error interno al registrar el usuario.', 500, $e);
     }
 });
+
+// ─── POST/GET /verificar-email (y alias /auth/verificar-email) ────────────────
+$verificarEmailHandler = function(Request $request, Response $response) {
+    $email  = $request->getParam('email')  ?? $request->getQueryParam('email');
+    $codigo = $request->getParam('codigo') ?? $request->getQueryParam('codigo');
+    $token  = $request->getParam('token')  ?? $request->getQueryParam('token');
+
+    try {
+        $res = AuthService::getInstance()->verificarEmail(
+            $email !== null ? (string)$email : null,
+            $codigo !== null ? (string)$codigo : null,
+            $token !== null ? (string)$token : null
+        );
+        return jsonResponse($response, $res);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error interno al verificar el correo electrónico.', 500, $e);
+    }
+};
+$app->post('/verificar-email', $verificarEmailHandler);
+$app->post('/auth/verificar-email', $verificarEmailHandler);
+$app->get('/verificar-email', $verificarEmailHandler);
+
+// ─── POST /reenviar-verificacion (y alias /auth/reenviar-verificacion) ────────
+$reenviarVerificacionHandler = function(Request $request, Response $response) {
+    $email = trim((string)($request->getParam('email') ?? ''));
+    if ($email === '') {
+        return errorResponse($response, 'Debes ingresar tu correo electrónico.', 400);
+    }
+
+    try {
+        $res = AuthService::getInstance()->reenviarVerificacion($email);
+        return jsonResponse($response, $res);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 404);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error interno al reenviar el código de verificación.', 500, $e);
+    }
+};
+$app->post('/reenviar-verificacion', $reenviarVerificacionHandler);
+$app->post('/auth/reenviar-verificacion', $reenviarVerificacionHandler);
 
 // ─── POST /logout (y alias /auth/logout) — Auditoría Login-Logout (Punto T06) ──
 $logoutHandler = function(Request $request, Response $response) {

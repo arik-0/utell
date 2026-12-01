@@ -223,3 +223,170 @@ export function toggleTheme() {
   return next
 }
 
+/**
+ * Escapes HTML special characters to prevent XSS in generated print/PDF reports.
+ * @param {any} value
+ * @returns {string}
+ */
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return ''
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * Exports tabular data to a UTF-8 BOM CSV file (Excel compatible, RFC 4180).
+ * @param {string} filename
+ * @param {string[]} headers
+ * @param {Array<Array<any>>} rows
+ */
+export function exportToCsv(filename, headers = [], rows = []) {
+  const escapeCell = (val) => {
+    if (val === null || val === undefined) return '""'
+    const str = String(val).replace(/\r\n/g, ' ').replace(/[\r\n]/g, ' ')
+    return `"${str.replace(/"/g, '""')}"`
+  }
+
+  const csvLines = [
+    headers.map(escapeCell).join(','),
+    ...rows.map(row => row.map(escapeCell).join(','))
+  ]
+
+  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename.endsWith('.csv') ? filename : `${filename}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+/**
+ * Generates a print-ready A4 HTML report with KPIs, optional Chart.js PNG and table,
+ * triggering window.print() so the user can save directly as PDF.
+ * @param {object} report
+ * @returns {boolean}
+ */
+export function exportReportToPrintPdf({
+  title = 'Informe U-Tell',
+  subtitle = '',
+  meta = [],
+  kpis = [],
+  chartDataUrl = null,
+  chartTitle = '',
+  tableHeaders = [],
+  tableRows = []
+} = {}) {
+  const win = window.open('', '_blank', 'width=1120,height=780')
+  if (!win) return false
+
+  const kpisHtml = kpis.length
+    ? `<div class="kpis-grid">${kpis.map(k => `
+        <div class="kpi-box">
+          <div class="kpi-lbl">${escapeHtml(k.label)}</div>
+          <div class="kpi-val">${escapeHtml(k.value)}</div>
+        </div>
+      `).join('')}</div>`
+    : ''
+
+  const chartHtml = chartDataUrl
+    ? `<div class="chart-box">
+         ${chartTitle ? `<div class="section-hdr">${escapeHtml(chartTitle)}</div>` : ''}
+         <img src="${chartDataUrl}" alt="Gráfico del informe" />
+       </div>`
+    : ''
+
+  const metaHtml = meta.length
+    ? `<div class="meta-row">${meta.map(m => `<span>${escapeHtml(m)}</span>`).join(' • ')}</div>`
+    : ''
+
+  const formatCell = (cell) => {
+    const raw = cell === null || cell === undefined || cell === '' ? '—' : String(cell)
+    const upper = raw.trim().toUpperCase()
+    if (upper === 'VERDE') return `<span class="sem sem-verde">VERDE</span>`
+    if (upper === 'AMARILLO') return `<span class="sem sem-amarillo">AMARILLO</span>`
+    if (upper === 'ROJO') return `<span class="sem sem-rojo">ROJO</span>`
+    if (upper === 'SIN DATOS' || upper === 'SIN_DATOS') return `<span class="sem sem-gris">Sin datos</span>`
+    return escapeHtml(raw)
+  }
+
+  const tableHtml = tableHeaders.length
+    ? `<table>
+         <thead><tr>${tableHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+         <tbody>${tableRows.map(r => `<tr>${r.map(c => `<td>${formatCell(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+       </table>`
+    : ''
+
+  const fechaGen = new Date().toLocaleString('es-AR')
+
+  win.document.open()
+  win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #0F172A; margin: 0; padding: 12px; font-size: 11px; }
+    .rep-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #E55A2B; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand-tag { display: inline-block; background: #E55A2B; color: #fff; font-weight: 800; font-size: 10px; padding: 3px 8px; border-radius: 4px; letter-spacing: .5px; margin-bottom: 4px; }
+    h1 { margin: 0; font-size: 18px; color: #0F172A; }
+    .sub { margin: 3px 0 0; font-size: 11.5px; color: #475569; }
+    .meta-row { font-size: 10px; color: #475569; text-align: right; line-height: 1.5; }
+    .kpis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .kpi-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px; background: #F8FAFC; }
+    .kpi-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #64748B; }
+    .kpi-val { font-size: 15px; font-weight: 800; color: #0F172A; margin-top: 2px; }
+    .chart-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; margin-bottom: 14px; text-align: center; page-break-inside: avoid; }
+    .section-hdr { font-size: 12px; font-weight: 700; text-align: left; margin-bottom: 8px; color: #1E293B; }
+    .chart-box img { max-width: 100%; max-height: 210px; object-fit: contain; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    thead { display: table-header-group; }
+    th { background: #1E293B; color: #FFFFFF; text-align: left; padding: 6px 7px; font-weight: 700; border: 1px solid #1E293B; }
+    td { padding: 5px 7px; border: 1px solid #CBD5E1; vertical-align: top; word-break: break-word; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    .sem { display: inline-block; padding: 2px 6px; border-radius: 999px; font-weight: 700; font-size: 9px; }
+    .sem-verde { background: #D1FAE5; color: #065F46; }
+    .sem-amarillo { background: #FEF3C7; color: #92400E; }
+    .sem-rojo { background: #FEE2E2; color: #991B1B; }
+    .sem-gris { background: #F1F5F9; color: #64748B; }
+    .rep-foot { margin-top: 10px; font-size: 9.5px; color: #64748B; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="rep-head">
+    <div>
+      <span class="brand-tag">U-TELL • REPORTE EXPORTABLE</span>
+      <h1>${escapeHtml(title)}</h1>
+      ${subtitle ? `<p class="sub">${escapeHtml(subtitle)}</p>` : ''}
+    </div>
+    <div>
+      ${metaHtml}
+      <div class="meta-row">Emitido: ${escapeHtml(fechaGen)}</div>
+    </div>
+  </div>
+  ${kpisHtml}
+  ${chartHtml}
+  ${tableHtml}
+  <div class="rep-foot">Documento generado desde U-Tell — UAI Rosario</div>
+</body>
+</html>`)
+  win.document.close()
+
+  setTimeout(() => {
+    try {
+      win.focus()
+      win.print()
+    } catch (_) {}
+  }, 250)
+
+  return true
+}
+
