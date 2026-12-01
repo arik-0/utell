@@ -410,7 +410,7 @@ onMounted(fetchWall)
 
 /* Header */
 .wall-header {
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-light);
@@ -806,7 +806,7 @@ onMounted(fetchWall)
   color: var(--text-secondary);
 }
 
-.action-btn.liked { background: #FEF2F2; color: #EF4444; }
+.action-btn.liked { background: var(--error-bg); color: var(--error); }
 
 /* Sedes List */
 .sedes-list {

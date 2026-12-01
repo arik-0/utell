@@ -476,10 +476,10 @@ onMounted(() => {
   justify-content: space-between;
   padding: 10px 16px;
   padding-top: max(10px, env(safe-area-inset-top));
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  border-bottom: 1px solid var(--border-light);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -698,8 +698,8 @@ onMounted(() => {
 .action-btn:active { transform: scale(0.92); }
 
 .action-btn.liked {
-  background-color: #FEF2F2;
-  color: #EF4444;
+  background-color: var(--error-bg);
+  color: var(--error);
 }
 
 .heart-icon { transition: transform 0.22s var(--ease-spring); }
@@ -843,10 +843,10 @@ onMounted(() => {
   transform: translateX(-50%);
   width: 100%;
   max-width: 680px;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(226, 232, 240, 0.8);
+  border-top: 1px solid var(--border-light);
   padding: 10px 16px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 30;
@@ -909,8 +909,8 @@ onMounted(() => {
 .send-btn:active:not(:disabled) { transform: scale(0.92); }
 .send-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
-.danger-action-btn { color: #DC2626; background: #FEF2F2; }
-.danger-action-btn:hover { background: #FEE2E2; color: #B91C1C; }
+.danger-action-btn { color: var(--error); background: var(--error-bg); }
+.danger-action-btn:hover { background: rgba(239, 68, 68, 0.24); color: #DC2626; }
 .primary-action-btn { background: var(--primary); color: #FFFFFF; }
 .primary-action-btn:hover { opacity: 0.92; color: #FFFFFF; }
 

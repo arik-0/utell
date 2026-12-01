@@ -114,6 +114,11 @@
   --border-light: #243247;
   --border-subtle: #1E293B;
 
+  /* Dark Status Backgrounds */
+  --success-bg: rgba(16, 185, 129, 0.16);
+  --error-bg: rgba(239, 68, 68, 0.16);
+  --warning-bg: rgba(245, 158, 11, 0.16);
+
   /* Refined Dark Shadows */
   --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);

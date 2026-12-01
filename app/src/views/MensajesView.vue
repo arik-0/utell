@@ -776,7 +776,7 @@ onUnmounted(() => {
 
 /* CHAT VIEW STYLES */
 .chat-header {
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-light);
@@ -977,7 +977,7 @@ onUnmounted(() => {
 
 /* Chat Input Bar */
 .chat-input-bar {
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid var(--border-light);

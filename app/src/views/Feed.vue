@@ -552,7 +552,7 @@ onUnmounted(() => {
 
 /* Header */
 .feed-header {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--bg-glass);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   position: sticky;
@@ -564,8 +564,8 @@ onUnmounted(() => {
 }
 
 .feed-header.is-scrolled {
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-sm);
   border-bottom-color: var(--border-light);
 }
 
@@ -941,8 +941,8 @@ onUnmounted(() => {
 }
 
 .action-btn.liked {
-  background-color: #FEF2F2;
-  color: #EF4444;
+  background-color: var(--error-bg);
+  color: var(--error);
 }
 
 .heart-icon {

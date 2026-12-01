@@ -348,7 +348,7 @@ const submitPost = async () => {
 
 /* Header */
 .create-header {
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-light);
@@ -559,8 +559,8 @@ const submitPost = async () => {
 .form-textarea::placeholder { color: var(--text-muted); }
 
 .error-banner {
-  background: #FEF2F2;
-  color: #DC2626;
+  background: var(--error-bg);
+  color: var(--error);
   border: 1px solid rgba(220, 38, 38, 0.2);
   border-radius: var(--radius-md);
   padding: 10px 14px;
