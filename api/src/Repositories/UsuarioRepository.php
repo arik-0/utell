@@ -148,7 +148,7 @@ class UsuarioRepository {
     }
 
     /**
-     * Baja lógica de la cuenta (CU2 / Sección 10 — preservación de integridad histórica).
+     * Baja lógica de la cuenta.
      */
     public function eliminar(int $idUsuario): bool {
         $stmt = $this->db->prepare("UPDATE usuarios SET estadoCuenta = 'inactivo' WHERE idUsuario = :id");
@@ -210,6 +210,10 @@ class UsuarioRepository {
 
             $this->db->prepare("INSERT IGNORE INTO usuarios (idUsuario, nombre, apellido, fNac, email, password, fotoPerfil, celular, tipoPerfil, descripcion, trayectoria, idCiudad, idUniversidad, idCarrera, idRol)
                                 VALUES (98, 'Rectorado', 'UAI', '1980-01-01', 'rectorado@uai.edu.ar', :p, 'https://images.unsplash.com/photo-1562774053-701939374585?w=200', '+54 11 4342-7788', 'Universidad', 'Autoridad Institucional UAI', 'Rectorado UAI', 5, 8, 2, 6)")
+                     ->execute([':p' => $hash]);
+
+            $this->db->prepare("INSERT IGNORE INTO usuarios (idUsuario, nombre, apellido, fNac, email, password, fotoPerfil, celular, tipoPerfil, descripcion, trayectoria, idCiudad, idUniversidad, idCarrera, idRol)
+                                VALUES (13, 'Carlos', 'Ferreyra', '1982-07-15', 'docente@uai.edu.ar', :p, 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&auto=format&fit=crop&q=80', '+54 341 555-0113', 'Docente', 'Docente titular en Ingeniería de Software y Bases de Datos.', 'UAI Sede Rosario (Localización Roca).', 1, 8, 2, 5)")
                      ->execute([':p' => $hash]);
         } catch (Exception $e) {}
     }

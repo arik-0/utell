@@ -25,7 +25,7 @@ class AuditoriaRepository {
     }
 
     /**
-     * Registra un evento de trazabilidad en `log_auditoria` (Punto T06 / RNF06).
+     * Registra un evento de trazabilidad en `log_auditoria`.
      * Incluye soporte para estado original (`valorOriginal`) y transformaciones (`valorNuevo`).
      */
     public function registrar(

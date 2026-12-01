@@ -127,7 +127,7 @@ class MensajeRepository {
         );
         $updateStmt->execute([':contacto' => $idContacto, ':usuario' => $idUsuario]);
 
-        // 2. Obtener el historial visible para este usuario (respetando borrado unilateral CU13)
+        // 2. Obtener el historial visible para este usuario
         $sql = "SELECT idMensajeDirecto, idEmisor, idReceptor, fechaMensaje, horaMensaje, textoMensaje, leido
                 FROM mensajedirecto
                 WHERE (idEmisor = :id1 AND idReceptor = :id2 AND COALESCE(ocultoEmisor, 0) = 0)
@@ -165,7 +165,7 @@ class MensajeRepository {
     }
 
     /**
-     * Borrado unilateral de un mensaje ("Eliminar para mí" — CU13 / Sección 14.5).
+     * Borrado unilateral de un mensaje.
      */
     public function ocultarMensaje(int $idMensaje, int $idUsuario): bool {
         $this->asegurarColumnasVisibilidad();

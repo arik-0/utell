@@ -7,7 +7,7 @@ use Firebase\JWT\JWK;
 require_once __DIR__ . '/../Services/AuthService.php';
 require_once __DIR__ . '/../Services/JWTService.php';
 
-// ─── POST /login (y alias /auth/login) ────────────────────────────────────────
+// POST /login (y alias /auth/login)
 $loginHandler = function(Request $request, Response $response) {
     $email    = trim((string)($request->getParam('email') ?? ''));
     $password = (string)($request->getParam('password') ?? '');
@@ -40,7 +40,7 @@ $loginHandler = function(Request $request, Response $response) {
 $app->post('/login', $loginHandler);
 $app->post('/auth/login', $loginHandler);
 
-// ─── POST /login/google (y alias /auth/google) ────────────────────────────────
+// POST /login/google (y alias /auth/google)
 $googleLoginHandler = function(Request $request, Response $response) {
     $credential = (string)($request->getParam('credential') ?? '');
 
@@ -117,7 +117,7 @@ $googleLoginHandler = function(Request $request, Response $response) {
 $app->post('/login/google', $googleLoginHandler);
 $app->post('/auth/google', $googleLoginHandler);
 
-// ─── POST /usuarios/nuevo ─────────────────────────────────────────────────────
+// POST /usuarios/nuevo
 $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
     $esAdminCreador = false;
     $esDuenoCreador = false;
@@ -200,7 +200,7 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
     }
 });
 
-// ─── POST/GET /verificar-email (y alias /auth/verificar-email) ────────────────
+// POST/GET /verificar-email (y alias /auth/verificar-email)
 $verificarEmailHandler = function(Request $request, Response $response) {
     $email  = $request->getParam('email')  ?? $request->getQueryParam('email');
     $codigo = $request->getParam('codigo') ?? $request->getQueryParam('codigo');
@@ -225,7 +225,7 @@ $app->post('/verificar-email', $verificarEmailHandler);
 $app->post('/auth/verificar-email', $verificarEmailHandler);
 $app->get('/verificar-email', $verificarEmailHandler);
 
-// ─── POST /reenviar-verificacion (y alias /auth/reenviar-verificacion) ────────
+// POST /reenviar-verificacion (y alias /auth/reenviar-verificacion)
 $reenviarVerificacionHandler = function(Request $request, Response $response) {
     $email = trim((string)($request->getParam('email') ?? ''));
     if ($email === '') {
@@ -246,7 +246,7 @@ $reenviarVerificacionHandler = function(Request $request, Response $response) {
 $app->post('/reenviar-verificacion', $reenviarVerificacionHandler);
 $app->post('/auth/reenviar-verificacion', $reenviarVerificacionHandler);
 
-// ─── POST /logout (y alias /auth/logout) — Auditoría Login-Logout (Punto T06) ──
+// POST /logout (y alias /auth/logout) — Auditoría Login-Logout
 $logoutHandler = function(Request $request, Response $response) {
     $idUsuario = (int)($request->getParam('idUsuario') ?? 0);
     $email     = trim((string)($request->getParam('email') ?? ''));
@@ -270,7 +270,7 @@ $logoutHandler = function(Request $request, Response $response) {
 $app->post('/logout', $logoutHandler);
 $app->post('/auth/logout', $logoutHandler);
 
-// ─── POST /recuperar-clave — Recuperación de contraseña (Puntos T02 y T03) ────
+// POST /recuperar-clave — Recuperación de contraseña
 $recuperarClaveHandler = function(Request $request, Response $response) {
     $email      = trim((string)($request->getParam('email') ?? ''));
     $fNac       = trim((string)($request->getParam('fNac') ?? ''));

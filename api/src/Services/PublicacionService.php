@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../Repositories/PublicacionRepository.php';
 require_once __DIR__ . '/../Repositories/AuditoriaRepository.php';
+require_once __DIR__ . '/../Repositories/UsuarioRepository.php';
 require_once __DIR__ . '/../Strategies/IFeedStrategy.php';
 require_once __DIR__ . '/../Strategies/ParaTiFeedStrategy.php';
 require_once __DIR__ . '/../Strategies/TuRedFeedStrategy.php';
@@ -56,6 +57,21 @@ class PublicacionService {
      * Patrón Factory Method: Normaliza y valida la publicación antes de persistir
      */
     public function crear(array $datos): bool {
+        $tipoSolicitado = trim((string)($datos['tipoPublicacion'] ?? 'Consulta'));
+        $idAutor = (int)($datos['idUsuario'] ?? 0);
+        if ($tipoSolicitado === 'Experiencia' && $idAutor > 0) {
+            $autor = (new UsuarioRepository())->buscarPorIdRaw($idAutor);
+            if ($autor) {
+                $perfil = trim((string)($autor->tipoPerfil ?? ''));
+                $idRol  = (int)($autor->idRol ?? 0);
+                if ($idRol === 6 || in_array($perfil, ['Aspirante', 'Postulante', 'Universidad', 'Institución'], true)) {
+                    throw new DomainException(
+                        'Las reseñas de Experiencia están reservadas a estudiantes, graduados y docentes verificados. Con tu perfil actual puedes publicar Consultas.'
+                    );
+                }
+            }
+        }
+
         $datosValidados = PublicacionFactory::crear($datos);
         $idPub = $this->publicacionRepository->crear($datosValidados);
         if ($idPub > 0) {

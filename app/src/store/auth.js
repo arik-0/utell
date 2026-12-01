@@ -41,6 +41,26 @@ export const useAuthStore = defineStore('auth', {
         || ['Dueño', 'Administrador', 'Moderador'].includes(perfil)
         || perms.includes('OWNER_FULL')
         || perms.includes('ADMIN_FULL')
+    },
+    isAdmin(state) {
+      if (!state.user) return false
+      const rol = Number(state.user.idRol || 0)
+      const perfil = state.user.tipoPerfil || ''
+      const perms = Array.isArray(state.user.permisos) ? state.user.permisos : []
+      return Boolean(state.user.esDueno)
+        || [1, 7].includes(rol)
+        || ['Dueño', 'Administrador'].includes(perfil)
+        || perms.includes('OWNER_FULL')
+        || perms.includes('ADMIN_FULL')
+    },
+    canCreateExperiencia(state) {
+      if (!state.user) return false
+      const rol = Number(state.user.idRol || 0)
+      const perfil = (state.user.tipoPerfil || '').trim()
+      if (rol === 6 || ['Aspirante', 'Postulante', 'Universidad', 'Institución'].includes(perfil)) {
+        return false
+      }
+      return true
     }
   },
 

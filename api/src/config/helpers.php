@@ -14,7 +14,7 @@ if (!function_exists('jsonResponse')) {
 if (!function_exists('errorResponse')) {
     /**
      * Devuelve un error JSON estandarizado compatible con el frontend (`error.text` y `mensaje`),
-     * ocultando detalles internos de SQL/servidor ante fallos 5xx (RNF08).
+     * ocultando detalles internos de SQL/servidor ante fallos 5xx.
      */
     function errorResponse(Response $response, string $mensajePublico, int $status = 400, ?Throwable $ex = null): Response {
         if ($ex !== null) {

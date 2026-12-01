@@ -75,9 +75,9 @@
               <span class="demo-role-badge badge-mod">Moderador</span>
               <code>moderador@uai.edu.ar</code>
             </div>
-            <div class="demo-account-item" @click="setDemoAccount('lucia.albarracin@uai.edu.ar')">
+            <div class="demo-account-item" @click="setDemoAccount('docente@uai.edu.ar')">
               <span class="demo-role-badge badge-doc">Docente</span>
-              <code>lucia.albarracin@uai.edu.ar</code>
+              <code>docente@uai.edu.ar</code>
             </div>
           </div>
         </div>

@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U-Tell — Presentación de Defensa Final (IS + TD)</title>
+  <style>
+    :root {
+      --navy-950: #070C17;
+      --navy-900: #0F172A;
+      --navy-800: #1E293B;
+      --navy-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748B;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50: #F8FAFC;
+      --orange-600: #C2410C;
+      --orange-500: #E55A2B;
+      --orange-400: #FF6B35;
+      --orange-100: #FFEDD5;
+      --orange-50: #FFF7ED;
+      --emerald-600: #059669;
+      --emerald-100: #D1FAE5;
+      --amber-600: #D97706;
+      --amber-100: #FEF3C7;
+      --rose-600: #E11D48;
+      --rose-100: #FFE4E6;
+      --blue-600: #2563EB;
+      --blue-100: #DBEAFE;
+      --violet-600: #7C3AED;
+      --violet-100: #EDE9FE;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--navy-950);
+      color: var(--navy-900);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Top HUD ─── */
+    .hud-top {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      background: rgba(11, 18, 32, 0.94);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      color: #F8FAFC;
+      gap: 12px;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .hud-brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #FFFFFF;
+      padding: 2px;
+      object-fit: contain;
+    }
+
+    .hud-brand span.sub {
+      font-weight: 500;
+      font-size: 12px;
+      color: #94A3B8;
+      margin-left: 6px;
+    }
+
+    .exam-switcher {
+      display: inline-flex;
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .exam-btn {
+      border: none;
+      background: transparent;
+      color: #CBD5E1;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .exam-btn:hover { color: #FFFFFF; }
+
+    .exam-btn.active {
+      background: linear-gradient(135deg, var(--orange-500), var(--orange-400));
+      color: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(229, 90, 43, 0.45);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #F8FAFC;
+      cursor: pointer;
+    }
+
+    .timer-pill.running { border-color: var(--orange-400); color: #FDBA74; }
+    .timer-pill.warning { border-color: #F43F5E; color: #FDA4AF; }
+
+    .hud-btn {
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #E2E8F0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover, .hud-btn.active {
+      background: #334155;
+      border-color: var(--orange-400);
+      color: #FFFFFF;
+    }
+
+    /* ─── Stage Viewport ─── */
+    .viewport {
+      position: fixed;
+      top: 52px;
+      bottom: 44px;
+      left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 20px;
+      background: radial-gradient(circle at 20% 20%, #172542 0%, #070C17 70%);
+    }
+
+    .stage {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      background: #FFFFFF;
+      border-radius: 18px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      padding: 40px 48px 36px;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide.dark-slide {
+      background: linear-gradient(145deg, #091326 0%, #0F2347 62%, #1D355E 100%);
+      color: #F8FAFC;
+    }
+
+    /* Slide Header */
+    .slide-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--slate-200);
+    }
+
+    .dark-slide .slide-head {
+      border-bottom-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--orange-500);
+      margin-bottom: 4px;
+    }
+
+    .dark-slide .kicker { color: #FDBA74; }
+
+    .slide-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--navy-900);
+    }
+
+    .dark-slide .slide-title { color: #FFFFFF; }
+
+    .slide-tag {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--orange-50);
+      color: var(--orange-600);
+      border: 1px solid #FDBA74;
+    }
+
+    .slide-tag.tag-blue {
+      background: var(--blue-100);
+      color: #1D4ED8;
+      border-color: #93C5FD;
+    }
+
+    .slide-tag.tag-dark {
+      background: rgba(255, 107, 53, 0.18);
+      color: #FDBA74;
+      border-color: rgba(251, 146, 60, 0.45);
+    }
+
+    /* Layouts */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: 100%; }
+    .grid-2-asym { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; height: 100%; }
+    .grid-2-asym-r { display: grid; grid-template-columns: 0.88fr 1.12fr; gap: 22px; height: 100%; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+    /* Cards */
+    .card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-white {
+      background: #FFFFFF;
+      border: 1.5px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-accent {
+      background: linear-gradient(135deg, #FFF7ED 0%, #FFFFFF 100%);
+      border: 1.5px solid #FDBA74;
+    }
+
+    .card-navy {
+      background: linear-gradient(145deg, #0F172A 0%, #1E293B 100%);
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card h3 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-navy h3 { color: #FFFFFF; }
+    .card p, .card li { font-size: 14px; line-height: 1.48; color: var(--navy-700); }
+    .card-navy p, .card-navy li { font-size: 14px; line-height: 1.48; color: #CBD5E1; }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    ul.clean li { position: relative; padding-left: 16px; }
+    ul.clean li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: var(--orange-500);
+      font-weight: 900;
+    }
+
+    .card-navy ul.clean li::before { color: #FB923C; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: rgba(15, 23, 42, 0.07);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #B45309;
+      font-weight: 600;
+    }
+
+    .card-navy code, .dark-slide code {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FDBA74;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--slate-200);
+      color: var(--navy-800);
+    }
+    .badge.orange { background: var(--orange-100); color: var(--orange-600); }
+    .badge.green { background: var(--emerald-100); color: var(--emerald-600); }
+    .badge.amber { background: var(--amber-100); color: var(--amber-600); }
+    .badge.rose { background: var(--rose-100); color: var(--rose-600); }
+    .badge.blue { background: var(--blue-100); color: var(--blue-600); }
+    .badge.violet { background: var(--violet-100); color: var(--violet-600); }
+
+    /* Tables */
+    table.tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #FFFFFF;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+    }
+    table.tbl th {
+      background: var(--navy-900);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    table.tbl td {
+      padding: 7px 11px;
+      border-bottom: 1px solid var(--slate-200);
+      color: var(--navy-800);
+      vertical-align: top;
+      line-height: 1.38;
+    }
+    table.tbl tr:last-child td { border-bottom: none; }
+    table.tbl tr:nth-child(even) td { background: var(--slate-50); }
+
+    /* KPI stat boxes */
+    .kpi-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-top: 4px solid var(--orange-500);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--navy-900);
+      line-height: 1.1;
+    }
+    .kpi-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate-600);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Terminal box */
+    .terminal {
+      background: #0B1220;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      line-height: 1.48;
+      color: #E2E8F0;
+      overflow: hidden;
+    }
+    .terminal .t-pass { color: #34D399; font-weight: 700; }
+    .terminal .t-dim { color: #94A3B8; }
+    .terminal .t-head { color: #FDBA74; font-weight: 700; }
+
+    /* Cover Slide */
+    .cover-wrap {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .cover-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 20px 10px 12px;
+      border-radius: 999px;
+      margin-bottom: 22px;
+    }
+    .cover-brand img {
+      width: 44px; height: 44px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      padding: 5px;
+      object-fit: contain;
+    }
+    .cover-brand strong { font-size: 20px; letter-spacing: -0.02em; }
+    .cover-brand span { font-size: 13px; color: #CBD5E1; }
+    .cover-h1 {
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+    .cover-h1 em {
+      font-style: normal;
+      color: var(--orange-400);
+    }
+    .cover-sub {
+      font-size: 18px;
+      color: #CBD5E1;
+      line-height: 1.45;
+      margin-bottom: 24px;
+      max-width: 650px;
+    }
+    .cover-mode-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .mode-pick {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #F8FAFC;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+    .mode-pick:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
+    .mode-pick.active {
+      background: rgba(229, 90, 43, 0.18);
+      border-color: var(--orange-400);
+      box-shadow: 0 8px 24px rgba(229, 90, 43, 0.25);
+    }
+    .mode-pick .mp-kicker { font-size: 11px; font-weight: 800; color: #FDBA74; text-transform: uppercase; letter-spacing: 0.06em; }
+    .mode-pick .mp-title { font-size: 15.5px; font-weight: 800; margin: 4px 0; }
+    .mode-pick .mp-desc { font-size: 12px; color: #CBD5E1; line-height: 1.35; }
+
+    .cover-meta {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      padding-bottom: 9px;
+      font-size: 13.5px;
+    }
+    .meta-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .meta-row span.lbl { color: #94A3B8; font-weight: 600; }
+    .meta-row strong { color: #FFFFFF; text-align: right; }
+
+    /* Slide Footer */
+    .slide-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--slate-500);
+      border-top: 1px solid var(--slate-200);
+    }
+    .dark-slide .slide-foot {
+      color: #94A3B8;
+      border-top-color: rgba(148, 163, 184, 0.16);
+    }
+
+    /* Bottom Controls */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 44px;
+      background: rgba(11, 18, 32, 0.96);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      color: #CBD5E1;
+      font-size: 12.5px;
+    }
+
+    .progress-track {
+      position: fixed;
+      bottom: 44px; left: 0; right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 101;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange-500), var(--orange-400));
+      transition: width 0.25s ease;
+    }
+
+    .nav-controls { display: flex; align-items: center; gap: 8px; }
+    .nav-btn {
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #F8FAFC;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--orange-500); border-color: var(--orange-500); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-weight: 700; min-width: 64px; text-align: center; color: #FFFFFF; }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      right: 20px;
+      bottom: 58px;
+      width: 440px;
+      max-width: calc(100vw - 40px);
+      background: rgba(15, 23, 42, 0.97);
+      border: 1.5px solid var(--orange-400);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: #F8FAFC;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      z-index: 150;
+      display: none;
+    }
+    .notes-drawer.open { display: block; }
+    .notes-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #FDBA74;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .notes-body { font-size: 13.5px; line-height: 1.52; color: #E2E8F0; }
+
+    /* Grid Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 52px 0 44px 0;
+      background: rgba(7, 12, 23, 0.95);
+      z-index: 160;
+      padding: 24px 32px;
+      overflow-y: auto;
+      display: none;
+    }
+    .overview-modal.open { display: block; }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+      max-width: 1260px;
+      margin: 14px auto 0;
+    }
+    .ov-card {
+      background: #1E293B;
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 14px;
+      color: #F8FAFC;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .ov-card:hover, .ov-card.current {
+      border-color: var(--orange-400);
+      background: #26354D;
+    }
+    .ov-num { font-family: var(--font-mono); font-size: 11px; color: #FDBA74; font-weight: 800; }
+    .ov-title { font-size: 14px; font-weight: 700; margin-top: 4px; line-height: 1.3; }
+
+    /* SVG helpers */
+    svg.diagram { width: 100%; height: auto; display: block; }
+
+    /* Print / Export to PDF */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body { overflow: visible; background: #FFFFFF; }
+      .hud-top, .hud-bottom, .progress-track, .notes-drawer, .overview-modal { display: none !important; }
+      .viewport { position: static; padding: 0; background: none; display: block; }
+      .stage { width: 100%; height: auto; transform: none !important; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px;
+        height: 720px;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide.exam-hidden { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <img src="data:image/png;base64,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" alt="U-Tell" />
+      <span>U-TELL</span>
+      <span class="sub">Defensa Final • UAI Rosario (Roca)</span>
+    </div>
+
+    <div class="exam-switcher" role="group" aria-label="Modo de examen">
+      <button type="button" class="exam-btn active" id="btnModeIS" data-mode="is">
+        Ingeniería de Software (Iteración 1)
+      </button>
+      <button type="button" class="exam-btn" id="btnModeTD" data-mode="td">
+        Trabajo de Diploma (Iteración 1 + 2)
+      </button>
+    </div>
+
+    <div class="hud-actions">
+      <button type="button" class="timer-pill" id="btnTimer" title="Iniciar/Pausar cronómetro 10 min (Tecla T)">
+        ⏱ <span id="timerText">10:00</span>
+      </button>
+      <button type="button" class="hud-btn" id="btnNotes" title="Notas del orador (Tecla N)">📝 Notas</button>
+      <button type="button" class="hud-btn" id="btnOverview" title="Mapa de diapositivas (Tecla G)">⊞ Índice</button>
+      <button type="button" class="hud-btn" id="btnFullscreen" title="Pantalla completa (Tecla F)">⛶</button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="viewport" id="viewport">
+    <div class="stage" id="stage">
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 1: PORTADA
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide dark-slide active" data-exam="both" data-title="Portada y Selección de Examen" data-note="Arrancá seguro: elegí arriba el examen que estás rindiendo (IS = Iteración 1; TD = Iteración 1+2). Presentate: soy Arik Yelin y presento U-Tell para la localización Roca.">
+        <div class="cover-wrap">
+          <div>
+            <div class="cover-brand">
+              <img src="data:image/png;base64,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" alt="Logo U-Tell" />
+              <div>
+                <strong>U-TELL (UT)</strong><br />
+                <span>Plataforma de Orientación y Experiencia Universitaria</span>
+              </div>
+            </div>
+
+            <h1 class="cover-h1">
+              Defensa de Proyecto:<br />
+              <em data-is="Ingeniería de Software (Iteración 1)" data-td="Trabajo de Diploma (Iteraciones 1 + 2)">Ingeniería de Software (Iteración 1)</em>
+            </h1>
+
+            <p class="cover-sub" data-is="Enfoque en Iteración 1 (CORE Publicaciones), Arquitectura N-Capas, Patrones GoF, Seguridad RBAC, Métricas UCP, Riesgos, Tablero BI y Pruebas T09." data-td="Enfoque integral: Iteración 1 + Iteración 2 (Mensajería Privada), Auditoría Forense T06, Resguardo SQL+SHA-256 (T07), Reportes BI y Seguridad RBAC.">
+              Enfoque en Iteración 1 (CORE Publicaciones), Arquitectura N-Capas, Patrones GoF, Seguridad RBAC, Métricas UCP, Riesgos, Tablero BI y Pruebas T09.
+            </p>
+
+            <div class="cover-mode-cards">
+              <button type="button" class="mode-pick active" id="coverPickIS">
+                <div class="mp-kicker">Examen 1 • Tecla [1]</div>
+                <div class="mp-title">Ingeniería de Software</div>
+                <div class="mp-desc">12 diapositivas • Iteración 1 (CORE 1), N-Capas, GoF, Seguridad, UCP, Riesgos, BI y Pruebas T09.</div>
+              </button>
+              <button type="button" class="mode-pick" id="coverPickTD">
+                <div class="mp-kicker">Examen 2 • Tecla [2]</div>
+                <div class="mp-title">Trabajo de Diploma</div>
+                <div class="mp-desc">15 diapositivas • Iteración 1 + 2 (Mensajería), Auditoría T06, Resguardo T07, BI y Seguridad.</div>
+              </button>
+            </div>
+          </div>
+
+          <aside class="cover-meta">
+            <div class="meta-row"><span class="lbl">Universidad</span><strong>UAI — Fac. Tecnología Informática</strong></div>
+            <div class="meta-row"><span class="lbl">Carrera</span><strong>Ing. en Sistemas Informáticos</strong></div>
+            <div class="meta-row"><span class="lbl">Sede / Localización</span><strong>Rosario — Localización Roca</strong></div>
+            <div class="meta-row"><span class="lbl">Profesor Titular</span><strong>Ing. Pablo Audoglio</strong></div>
+            <div class="meta-row"><span class="lbl">Alumno</span><strong>Arik Yelin</strong></div>
+            <div class="meta-row"><span class="lbl">Ciclo / Versión</span><strong>2026 • Sistema Productivo</strong></div>
+            <div class="meta-row">
+              <span class="lbl">Atajos rápidos</span>
+              <strong>←/→ Navegar • T Timer • N Notas • G Índice</strong>
+            </div>
+          </aside>
+        </div>
+        <div class="slide-foot">
+          <span>U-Tell • Trabajo Final Integrador</span>
+          <span class="foot-num">1 / 12</span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 2: PROBLEMA, MOTIVACIÓN, OBJETIVOS Y ALCANCE (G00-G02)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Problema, Objetivos y Alcance (G00–G02)" data-note="Minuto 0:30. Explicá la motivación sin tecnicismos: el alumno de secundario decide con folletos o comentarios sueltos y eso produce deserción en 1.º año. Objetivo medible + qué incluye y qué excluye el proyecto.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Puntos G00 • G01 • G02 — Definición Estratégica</div>
+            <h2 class="slide-title">Motivación, Objetivos y Alcance del Producto</h2>
+          </div>
+          <span class="slide-tag">Negocio &amp; Valor</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card-accent">
+              <h3>🎯 Problema &amp; Motivación</h3>
+              <p>Los ingresantes deciden su carrera e institución basándose en folletos comerciales o reseñas dispersas sin validar.</p>
+              <ul class="clean" style="margin-top:6px;">
+                <li><strong>Asimetría informativa:</strong> sin métricas reales de clima, infraestructura y rigor académico.</li>
+                <li><strong>Consecuencia:</strong> frustración vocacional y deserción temprana en 1.º año.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>🚀 Objetivo General &amp; Específicos</h3>
+              <p><strong>General:</strong> Centralizar experiencias verificadas y habilitar contacto directo para mejorar la decisión vocacional.</p>
+              <ul class="clean" style="margin-top:6px;">
+                <li>Validar reseñas multidimensionales <code>[1..5]</code> de estudiantes y docentes.</li>
+                <li>Resolver consultas académicas en comunidad con filtrado en cascada.</li>
+                <li>Generar indicadores ejecutivos BI con semaforización institucional.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>📐 Alcance (Inclusiones / Exclusiones)</h3>
+              <p><span class="badge green">Incluye</span></p>
+              <ul class="clean">
+                <li>Gestión académica de universidades, sedes, carreras y ofertas.</li>
+                <li>Muro polimórfico, respuestas, favoritos, red social y tablero BI.</li>
+                <li>Seguridad RBAC, auditoría forense y resguardo SQL.</li>
+              </ul>
+              <p style="margin-top:6px;"><span class="badge rose">Excluye</span></p>
+              <p style="font-size:13px;">Inscripción formal SIU/Guaraní, pagos de aranceles y emisión de certificados analíticos.</p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top:auto;">
+            <div class="kpi-box"><div class="kpi-val">8</div><div class="kpi-lbl">Universidades Seed</div></div>
+            <div class="kpi-box"><div class="kpi-val">15</div><div class="kpi-lbl">Sedes Regionales</div></div>
+            <div class="kpi-box"><div class="kpi-val">10</div><div class="kpi-lbl">Carreras Activas</div></div>
+            <div class="kpi-box"><div class="kpi-val">20</div><div class="kpi-lbl">Ofertas Académicas</div></div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Puntos G00, G01 y G02 • Sin tecnicismos en definición funcional</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 3: MÉTRICAS UCP Y RIESGOS (G05)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Métricas UCP y Gestión de Riesgos (G05)" data-note="Minuto 1:15. Destacá el conteo UCP exacto: 13 Casos de Uso y 4 actores -> UAW=11, UUCW=150, UUCP=161 -> 131.32 UCP (420 hh). En Riesgos, remarcá la Línea Base ER >= 9 y la diferencia entre Prevención, Minimización y Contingencia.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto G05 — Planificación Cuantitativa</div>
+            <h2 class="slide-title">Métricas de Software (UCP) y Gestión de Riesgos</h2>
+          </div>
+          <span class="slide-tag">Estimación &amp; Control</span>
+        </div>
+
+        <div class="slide-body grid-2-asym-r">
+          <div class="card">
+            <h3>📊 Puntos de Casos de Uso (UCP)</h3>
+            <table class="tbl">
+              <tr><th>Componente</th><th>Detalle</th><th>Valor</th></tr>
+              <tr><td><strong>UAW</strong> (Actores)</td><td>4 actores (1 Medio + 3 Complejos)</td><td><strong>11</strong></td></tr>
+              <tr><td><strong>UUCW</strong> (Casos de Uso)</td><td>13 CU completos (<code>CU1–CU13</code>)</td><td><strong>150</strong></td></tr>
+              <tr><td><strong>UUCP</strong> (Sin ajustar)</td><td><code>UAW + UUCW</code></td><td><strong>161</strong></td></tr>
+              <tr><td><strong>TCF / ECF</strong></td><td>Arquitectura desacoplada + JWT</td><td><code>1.125 / 0.725</code></td></tr>
+              <tr><td><strong>UCP Ajustados</strong></td><td><code>161 × 1.125 × 0.725</code></td><td><strong>131.32 UCP</strong></td></tr>
+              <tr><td><strong>Esfuerzo Total</strong></td><td><code>3.2 hh/UCP</code> en 5 fases</td><td><strong>420.0 hh</strong></td></tr>
+            </table>
+            <p style="font-size:12.5px; color:var(--slate-600); margin-top:4px;">Distribución por fase: Análisis (18%) • Diseño (22%) • Codificación (38%) • Pruebas (14%) • Cierre/Deploy (8%).</p>
+          </div>
+
+          <div class="card">
+            <h3>🛡️ Matriz de Riesgos (Línea Base ER = P × I ≥ 9)</h3>
+            <table class="tbl">
+              <tr><th>Riesgo Crítico</th><th>ER</th><th>Prevención / Mitigación / Contingencia</th></tr>
+              <tr>
+                <td><strong>SQLi / Endpoints expuestos</strong></td>
+                <td><span class="badge rose">15</span></td>
+                <td><strong>Prev:</strong> PDO Prepared Statements.<br/><strong>Cont:</strong> <code>AuthMiddleware</code> HS256 + rotación de clave.</td>
+              </tr>
+              <tr>
+                <td><strong>Falsa identidad en reseñas</strong></td>
+                <td><span class="badge amber">12</span></td>
+                <td><strong>Prev:</strong> Email verificado + rol validado.<br/><strong>Cont:</strong> Baja lógica en Moderación + auditoría.</td>
+              </tr>
+              <tr>
+                <td><strong>Desfase esquema BD en deploy</strong></td>
+                <td><span class="badge amber">12</span></td>
+                <td><strong>Prev:</strong> Scripts <code>01_schema</code> + <code>asegurarEsquema()</code>.<br/><strong>Cont:</strong> Restaurar backup SQL + SHA-256.</td>
+              </tr>
+              <tr>
+                <td><strong>Spam en mensajería privada</strong></td>
+                <td><span class="badge orange">9</span></td>
+                <td><strong>Prev:</strong> Regla de Vínculo Habilitante (<code>403</code>).<br/><strong>Cont:</strong> Bloqueo de cuenta + auditoría T06.</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto G05 • 131.32 UCP / 420 hh • 4 riesgos priorizados sobre línea base</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 4: ARQUITECTURA N-CAPAS Y TRAZA DE RUTAS (T01)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Arquitectura N-Capas y Traza de Rutas (T01)" data-note="Minuto 2:00. Mostrá cómo se separan responsabilidades: Vue 3 SPA con Pinia y Axios -> Slim 3 Front Controller -> AuthMiddleware -> Services/Facades/Factories/Strategies -> Models -> Repositories PDO -> MySQL InnoDB.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto T01 — Diseño Arquitectónico</div>
+            <h2 class="slide-title">Arquitectura N-Capas Desacoplada y Flujo de Rutas</h2>
+          </div>
+          <span class="slide-tag tag-blue">SPA + API REST</span>
+        </div>
+
+        <div class="slide-body">
+          <!-- Inline SVG Architecture Diagram -->
+          <svg class="diagram" viewBox="0 0 1160 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#E55A2B"/>
+              </marker>
+            </defs>
+            <!-- Layer 1: Client SPA -->
+            <rect x="10" y="25" width="210" height="270" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+            <text x="115" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#1E3A8A">1. PRESENTACIÓN (SPA)</text>
+            <text x="115" y="74" text-anchor="middle" font-size="12" fill="#334155">Vue.js 3 + Vite + Pinia</text>
+            <rect x="26" y="92" width="178" height="36" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+            <text x="115" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">app/src/router.js (Guardas)</text>
+            <rect x="26" y="138" width="178" height="36" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+            <text x="115" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">views/*.vue (13 Vistas)</text>
+            <rect x="26" y="184" width="178" height="36" rx="8" fill="#FFFFFF" stroke="#93C5FD"/>
+            <text x="115" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">api.js (Axios + Bearer JWT)</text>
+            <rect x="26" y="230" width="178" height="46" rx="8" fill="#DBEAFE"/>
+            <text x="115" y="250" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">Chart.js • Export CSV/PDF</text>
+            <text x="115" y="266" text-anchor="middle" font-size="11" fill="#1E40AF">Vercel Deploy</text>
+
+            <line x1="220" y1="160" x2="255" y2="160" stroke="#E55A2B" stroke-width="3" marker-end="url(#arr)"/>
+            <text x="237" y="148" text-anchor="middle" font-size="10.5" font-weight="800" fill="#C2410C">HTTPS</text>
+
+            <!-- Layer 2: Routing + Middleware -->
+            <rect x="260" y="25" width="210" height="270" rx="14" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/>
+            <text x="365" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#9A3412">2. API / CONTROLADOR</text>
+            <text x="365" y="74" text-anchor="middle" font-size="12" fill="#475569">PHP 8 + Slim Framework 3</text>
+            <rect x="276" y="92" width="178" height="42" rx="8" fill="#FFFFFF" stroke="#FDBA74"/>
+            <text x="365" y="111" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">api/public/index.php</text>
+            <text x="365" y="126" text-anchor="middle" font-size="11" fill="#64748B">Front Controller + CORS</text>
+            <rect x="276" y="146" width="178" height="48" rx="8" fill="#FFEDD5" stroke="#FB923C"/>
+            <text x="365" y="167" text-anchor="middle" font-size="12" font-weight="800" fill="#9A3412">AuthMiddleware</text>
+            <text x="365" y="183" text-anchor="middle" font-size="11" fill="#7C2D12">Verifica JWT HS256</text>
+            <rect x="276" y="206" width="178" height="70" rx="8" fill="#FFFFFF" stroke="#FDBA74"/>
+            <text x="365" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">api/src/rutas/*.php</text>
+            <text x="365" y="244" text-anchor="middle" font-size="11" fill="#475569">10 módulos de rutas</text>
+            <text x="365" y="261" text-anchor="middle" font-size="11" font-weight="700" fill="#C2410C">115 endpoints REST</text>
+
+            <line x1="470" y1="160" x2="505" y2="160" stroke="#E55A2B" stroke-width="3" marker-end="url(#arr)"/>
+
+            <!-- Layer 3: Services + GoF + Domain -->
+            <rect x="510" y="25" width="230" height="270" rx="14" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+            <text x="625" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">3. LÓGICA Y DOMINIO</text>
+            <text x="625" y="74" text-anchor="middle" font-size="12" fill="#475569">Reglas de Negocio + GoF</text>
+            <rect x="526" y="92" width="198" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+            <text x="625" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Services (10 servicios)</text>
+            <text x="625" y="128" text-anchor="middle" font-size="11" fill="#475569">Auth, Seguridad, MailService, etc.</text>
+            <rect x="526" y="146" width="198" height="62" rx="8" fill="#0F172A"/>
+            <text x="625" y="167" text-anchor="middle" font-size="12" font-weight="800" fill="#FDBA74">Factories / Facades / Strategies</text>
+            <text x="625" y="185" text-anchor="middle" font-size="11" fill="#E2E8F0">PublicacionFactory • DashboardFacade</text>
+            <text x="625" y="200" text-anchor="middle" font-size="11" fill="#E2E8F0">IFeedStrategy (ParaTi / TuRed)</text>
+            <rect x="526" y="218" width="198" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+            <text x="625" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Models/ (Entidades OO)</text>
+            <text x="625" y="254" text-anchor="middle" font-size="11" fill="#475569">Persona/Usuario • Publicacion</text>
+            <text x="625" y="268" text-anchor="middle" font-size="11" fill="#475569">ComponenteSeguridad (Composite)</text>
+
+            <line x1="740" y1="160" x2="775" y2="160" stroke="#E55A2B" stroke-width="3" marker-end="url(#arr)"/>
+
+            <!-- Layer 4: Repositories -->
+            <rect x="780" y="25" width="180" height="270" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+            <text x="870" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#065F46">4. DATOS</text>
+            <text x="870" y="74" text-anchor="middle" font-size="12" fill="#047857">Repositories/</text>
+            <rect x="796" y="96" width="148" height="66" rx="8" fill="#FFFFFF" stroke="#6EE7B7"/>
+            <text x="870" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">PDO Prepared</text>
+            <text x="870" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Statements</text>
+            <text x="870" y="152" text-anchor="middle" font-size="11" fill="#047857">0 SQLi posible</text>
+            <rect x="796" y="176" width="148" height="96" rx="8" fill="#FFFFFF" stroke="#6EE7B7"/>
+            <text x="870" y="198" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">AuditoriaRepository</text>
+            <text x="870" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">SeguridadRepository</text>
+            <text x="870" y="234" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">DashboardRepository</text>
+            <text x="870" y="252" text-anchor="middle" font-size="11" fill="#475569">Transacciones ACID</text>
+
+            <line x1="960" y1="160" x2="995" y2="160" stroke="#E55A2B" stroke-width="3" marker-end="url(#arr)"/>
+
+            <!-- Layer 5: MySQL -->
+            <rect x="1000" y="55" width="150" height="210" rx="14" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+            <text x="1075" y="92" text-anchor="middle" font-size="14" font-weight="800" fill="#FDBA74">5. MYSQL</text>
+            <text x="1075" y="114" text-anchor="middle" font-size="12" fill="#E2E8F0">InnoDB • utf8mb4</text>
+            <text x="1075" y="150" text-anchor="middle" font-size="22" font-weight="900" fill="#FFFFFF">20</text>
+            <text x="1075" y="168" text-anchor="middle" font-size="12" fill="#CBD5E1">Tablas FK</text>
+            <text x="1075" y="205" text-anchor="middle" font-size="11.5" fill="#94A3B8">01_schema.sql</text>
+            <text x="1075" y="225" text-anchor="middle" font-size="11.5" fill="#94A3B8">02_seed.sql</text>
+            <text x="1075" y="246" text-anchor="middle" font-size="11" fill="#34D399">Alwaysdata / XAMPP</text>
+          </svg>
+
+          <div class="card card-accent" style="margin-top:auto;">
+            <h3>🔎 Cómo seguir cualquier ruta de punta a punta</h3>
+            <p><strong>Ejemplo <code>Tu Red</code>:</strong> <code>router.js (/feed)</code> → <code>Feed.vue</code> llama <code>api.get('/tured')</code> → <code>api.js</code> inyecta <code>Authorization: Bearer</code> → <code>index.php</code> despacha <code>rutas/publicaciones.php</code> → <code>AuthMiddleware</code> valida JWT → <code>PublicacionService::obtenerTuRed()</code> → <code>TuRedFeedStrategy</code> → <code>PublicacionRepository</code> → MySQL.</p>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto T01 • Separación estricta de responsabilidades</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 5: ITERACIÓN 1 — CORE 1 (N00)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Iteración 1 (CORE 1): Publicaciones Polimórficas" data-note="Minuto 2:45. Explicá el CORE de Ingeniería de Software (CU1-CU11): Publicación abstracta -> Consulta (cualquier usuario) vs Experiencia (solo Estudiante/Graduado/Docente, califica Clima, Infraestructura y Rigor 1..5). Mencioná el mapeo Single Table Inheritance y los filtros avanzados en cascada del Feed.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto N00 — Iteración 1 (Ingeniería de Software)</div>
+            <h2 class="slide-title">CORE 1: Publicaciones Polimórficas, Feed y Filtros</h2>
+          </div>
+          <span class="slide-tag">CU1 – CU11</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="card">
+            <h3>🧩 Polimorfismo y Reglas de Negocio</h3>
+            <ul class="clean">
+              <li><strong>Herencia OO en Dominio:</strong> clase abstracta <code>Publicacion</code> → subclase <code>Experiencia</code> y subclase <code>Consulta</code>.</li>
+              <li><strong>Consulta:</strong> pregunta abierta para aspirantes o comunidad; inicia con <code>resuelta = false</code> y recibe respuestas + marca de resolución.</li>
+              <li><strong>Experiencia:</strong> restringida a perfiles académicos verificados (<code>Estudiante</code>, <code>Graduado</code>, <code>Docente</code>); exige <strong>3 calificaciones [1..5]</strong>: Clima, Infraestructura y Rigor Académico.</li>
+              <li><strong>Persistencia (Single Table Inheritance):</strong> tabla única <code>publicaciones</code> discriminada por <code>tipoPublicacion</code> con constraints <code>CHECK BETWEEN 1 AND 5</code>.</li>
+            </ul>
+            <div class="pill-row">
+              <span class="badge orange">CU3 Crear Publicación</span>
+              <span class="badge blue">CU4 Feed Strategy</span>
+              <span class="badge green">CU7 Responder</span>
+              <span class="badge">CU11 Red de Amigos</span>
+            </div>
+          </div>
+
+          <div class="card-navy">
+            <h3>⚡ Feed Inteligente + Filtros en Cascada</h3>
+            <ul class="clean">
+              <li><strong>Estrategias intercambiables:</strong> pestaña <strong>«Para Ti»</strong> (afinidad académica y relevancia) vs. <strong>«Tu Red»</strong> (solo publicaciones de contactos con amistad <code>aceptada</code>).</li>
+              <li><strong>Filtros avanzados en <code>Feed.vue</code>:</strong> filtro dinámico por <strong>Universidad → Sede (en cascada) → Carrera</strong> y criterio de ordenamiento (Relevancia, Recientes, Más Likes, Más Comentarios, Mejor Puntaje).</li>
+              <li><strong>Muro Institucional:</strong> ruta <code>/universidad/:id</code> agrupa sedes, ofertas y reseñas verificadas.</li>
+              <li><strong>Trazabilidad:</strong> toda creación, like o baja lógica queda registrada en <code>log_auditoria</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Iteración 1 • Artefactos completos en PDF: Actividad, Estados, CU, Dominio, Robustez, Secuencia, Clases y DER</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 6: PATRONES DE DISEÑO GoF (T01)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Patrones de Diseño GoF en Código Real (T01)" data-note="Minuto 3:30. La consigna exige >=3 GoF (1 Creacional, 1 Estructural, 1 Comportamiento). Vos implementaste 5: Factory Method + Singleton, Facade + Composite, y Strategy. Decí el nombre del archivo PHP exacto de memoria.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto T01 — Ingeniería de Diseño Orientada a Objetos</div>
+            <h2 class="slide-title">5 Patrones GoF Implementados en Código Productivo</h2>
+          </div>
+          <span class="slide-tag">Creacional • Estructural • Comportamiento</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3" style="flex:1;">
+            <div class="card card-accent">
+              <span class="badge orange" style="align-self:flex-start;">Creacional</span>
+              <h3>🏭 Factory Method</h3>
+              <p><strong>Archivo:</strong> <code>PublicacionFactory.php</code></p>
+              <p>Desacopla <code>PublicacionService</code> de la instanciación concreta. Valida invariantes comunes y construye <code>Experiencia</code> (acotando puntajes <code>[1..5]</code>) o <code>Consulta</code> (<code>resuelta = false</code>).</p>
+            </div>
+
+            <div class="card">
+              <span class="badge blue" style="align-self:flex-start;">Estructural</span>
+              <h3>🏛️ Facade</h3>
+              <p><strong>Archivo:</strong> <code>DashboardFacade.php</code></p>
+              <p>Oculta el cruce complejo de 6 tablas, cálculos ponderados y semáforos tras 3 operaciones simples: <code>obtenerPanoramaGlobal()</code>, <code>obtenerDesgloseUniversidad()</code> y <code>obtenerDetalleCarrera()</code>.</p>
+            </div>
+
+            <div class="card">
+              <span class="badge green" style="align-self:flex-start;">Comportamiento</span>
+              <h3>🧭 Strategy</h3>
+              <p><strong>Archivo:</strong> <code>IFeedStrategy.php</code></p>
+              <p>Define <code>obtenerFeed(int $idUsuario)</code> con implementaciones intercambiables: <code>ParaTiFeedStrategy</code> vs. <code>TuRedFeedStrategy</code> sin <code>if/else</code> rígidos.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card-navy">
+              <h3>🌳 Segundo Patrón Estructural — Composite (Seguridad RBAC)</h3>
+              <p><code>ComponenteSeguridad</code> (abstracto) ← <code>Permiso</code> (hoja) y <code>GrupoPermiso</code> (compuesto con subgrupos vía <code>idGrupoPadre</code>). Resuelve permisos de forma recursiva uniforme.</p>
+            </div>
+            <div class="card">
+              <h3>🔒 Segundo Patrón Creacional — Singleton</h3>
+              <p>Constructor <code>private</code> y <code>getInstance()</code> en <code>db.php</code> (única conexión PDO por request), <code>MailService.php</code> (configuración SMTP compartida), <code>DashboardFacade</code> y los <code>10 Services</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto T01 • Supera el mínimo exigido (5 patrones reales vs. 3 requeridos)</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 7: SEGURIDAD (1/2) — AUTENTICACIÓN Y VERIFICACIÓN (T02/T03)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Seguridad (1/2): Autenticación, Cifrado y Email (T02/T03)" data-note="FOCO PRINCIPAL DEL PROFESOR (Minuto 4:15). Remarcá: 1) Router Vue es solo UX, la seguridad real corre en PHP (AuthMiddleware + JWT HS256); 2) Contraseñas con Bcrypt + password_verify; 3) Recuperar clave + Cambiar clave + Verificación de Email con MailService (OTP 6 dígitos + JWT) + Google OAuth JWKS.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Puntos T02 / T03 — Módulo de Seguridad (Parte 1 de 2)</div>
+            <h2 class="slide-title">Autenticación, Cifrado, Verificación y Defensa en Profundidad</h2>
+          </div>
+          <span class="slide-tag">Foco Tribunal</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="card">
+            <h3>🔐 Control de Acceso y Criptografía</h3>
+            <ul class="clean">
+              <li><strong>Sesión stateless JWT (<code>JWTService</code>):</strong> firma HMAC-SHA256 verificada en el backend por <code>AuthMiddleware</code> en cada endpoint privado (si pegan por Postman sin token → <code>401</code>).</li>
+              <li><strong>Hash de contraseñas:</strong> 100% almacenadas con <strong>Bcrypt</strong> (<code>password_hash</code> / <code>password_verify</code>). Jamás en texto plano.</li>
+              <li><strong>Inyección SQL:</strong> <code>100%</code> de queries en <code>Repositories/</code> usan <strong>PDO Prepared Statements</strong> con parámetros enlazados.</li>
+              <li><strong>Gestión de Claves (T02/T03):</strong> Cambiar clave (usuario), Recuperar clave (validación con <code>fNac</code>) y Resetear clave (Administrador).</li>
+            </ul>
+          </div>
+
+          <div class="card-navy">
+            <h3>✉️ Confirmación de Email, Cuenta Universidad y Google</h3>
+            <ul class="clean">
+              <li><strong>Verificación de Email (<code>MailService.php</code>):</strong> al registrarse (<code>emailVerificado = 0</code>), genera código OTP de 6 dígitos + enlace JWT HS256 (24 h). Cliente SMTP nativo TLS/SSL con <em>fallback</em> seguro en modo demo.</li>
+              <li><strong>Bloqueo preventivo:</strong> si un usuario no confirmó su email, <code>POST /login</code> responde <code>403 requiereVerificacion</code> y abre el modal de verificación/reenvío.</li>
+              <li><strong>Onboarding Institucional:</strong> <code>Register.vue</code> distingue <em>Comunidad</em> vs. <em>Cuenta Universidad</em> (con alta de nueva universidad vía <code>InstitucionService</code>).</li>
+              <li><strong>Google Identity Services (<code>POST /login/google</code>):</strong> verifica firma criptográfica contra las claves públicas JWKS de Google y marca <code>emailVerificado = 1</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Seguridad Parte 1 • Frontend UX + Backend Zero-Trust</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 8: SEGURIDAD (2/2) — RBAC COMPOSITE, MÚLTIPLES GRUPOS Y DUEÑO
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Seguridad (2/2): RBAC Composite, Múltiples Grupos y Dueño" data-note="Minuto 5:45. Explicá el diagrama Composite: ComponenteSeguridad <- Permiso (hoja) / GrupoPermiso (compuesto con idGrupoPadre y anti-ciclos). Un usuario se vincula a uno o varios grupos vía detalle_grupo_permiso. Y el rol Dueño (idRol=7) está blindado en backend para que ningún Admin pueda degradarlo.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Puntos T02 / T03 — Módulo de Seguridad (Parte 2 de 2)</div>
+            <h2 class="slide-title">RBAC Composite, Múltiples Grupos y Rol Dueño</h2>
+          </div>
+          <span class="slide-tag">Composite + N:M</span>
+        </div>
+
+        <div class="slide-body grid-2-asym">
+          <div class="card">
+            <h3>🌳 Árbol Composite RBAC (<code>Models/</code>)</h3>
+            <svg class="diagram" viewBox="0 0 600 295" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrBlk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+                </marker>
+              </defs>
+              <!-- Abstract Component -->
+              <rect x="170" y="10" width="260" height="70" rx="10" fill="#0F172A"/>
+              <text x="300" y="31" text-anchor="middle" font-size="11" font-weight="700" fill="#FDBA74">&lt;&lt;abstract&gt;&gt;</text>
+              <text x="300" y="49" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF">ComponenteSeguridad</text>
+              <text x="300" y="68" text-anchor="middle" font-size="11" fill="#CBD5E1">tienePermiso() • obtenerCodigosPermiso()</text>
+
+              <!-- Inheritance lines -->
+              <line x1="230" y1="80" x2="135" y2="128" stroke="#0F172A" stroke-width="2"/>
+              <line x1="370" y1="80" x2="455" y2="128" stroke="#0F172A" stroke-width="2"/>
+
+              <!-- Leaf: Permiso -->
+              <rect x="20" y="130" width="225" height="82" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+              <text x="132" y="150" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">HOJA (Leaf)</text>
+              <text x="132" y="168" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">Permiso</text>
+              <text x="132" y="186" text-anchor="middle" font-size="11" fill="#334155">codigoAccion (ej: OWNER_FULL,</text>
+              <text x="132" y="201" text-anchor="middle" font-size="11" fill="#334155">POST_CREATE, MODERATE_CONTENT)</text>
+
+              <!-- Composite: GrupoPermiso -->
+              <rect x="315" y="130" width="265" height="92" rx="10" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/>
+              <text x="447" y="150" text-anchor="middle" font-size="11" font-weight="800" fill="#C2410C">COMPUESTO (Composite)</text>
+              <text x="447" y="168" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">GrupoPermiso</text>
+              <text x="447" y="186" text-anchor="middle" font-size="11" fill="#334155">hijos: ComponenteSeguridad[]</text>
+              <text x="447" y="201" text-anchor="middle" font-size="11" fill="#334155">idGrupoPadre (jerarquía anti-ciclos)</text>
+              <text x="447" y="216" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9A3412">agregarComponente() • recursión unión</text>
+
+              <!-- N:M Tables footer inside diagram -->
+              <rect x="20" y="236" width="560" height="48" rx="9" fill="#F1F5F9" stroke="#CBD5E1"/>
+              <text x="300" y="256" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">Persistencia Relacional N:M en MySQL</text>
+              <text x="300" y="274" text-anchor="middle" font-size="11.5" fill="#475569">usuarios ── detalle_grupo_permiso ── grupos_permiso ── grupos_permiso_permisos ── permisos</text>
+            </svg>
+          </div>
+
+          <div class="card">
+            <h3>🛡️ Gobernanza en <code>/moderacion</code> (6 Pestañas)</h3>
+            <ul class="clean">
+              <li><strong>Múltiples grupos por usuario:</strong> un mismo usuario puede tener varios grupos activos a la vez vía <code>detalle_grupo_permiso</code>; <code>obtenerCodigosPermiso()</code> consolida la unión sin duplicados.</li>
+              <li><strong>Validación anti-ciclos:</strong> al asignar <code>idGrupoPadre</code>, <code>SeguridadRepository</code> recorre ancestros para impedir bucles A → B → A.</li>
+              <li><strong>Protección del Rol <code>Dueño</code> (<code>idRol = 7</code>):</strong> blindado en servidor (<code>esUsuarioDueno()</code>); ningún Admin o Mod puede degradarlo, cambiarle clave ni desactivarlo.</li>
+              <li><strong>6 Pestañas operativas:</strong> 1) Publicaciones (Soft Delete), 2) Usuarios/Claves/Múltiples Grupos, 3) Roles y Grupos Composite, 4) <strong>Catálogos ABM</strong> completos, 5) Auditoría T06, 6) Resguardo T07.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Seguridad Parte 2 • Cumple 100% T02/T03 (ABM Usuarios/Grupos, Múltiples Grupos, Claves y Permisos)</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 9: ITERACIÓN 2 — CORE 2 MENSAJERÍA PRIVADA (SOLO TD)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="td" data-title="Iteración 2 (CORE 2): Mensajería Privada Directa" data-note="EXCLUSIVO TRABAJO DE DIPLOMA. Explicá las dos reglas de negocio centrales de CU12/CU13: 1) Vínculo Habilitante (amistad aceptada o postulante consultando a perfil académico; si no -> HTTP 403); 2) Borrado unilateral ('Eliminar para mí') con banderas ocultoEmisor/ocultoReceptor sin afectar al otro participante ni a auditoría.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto N00 — Iteración 2 (Exclusivo Trabajo de Diploma)</div>
+            <h2 class="slide-title">CORE 2: Mensajería Privada, Vínculo Habilitante y Estados</h2>
+          </div>
+          <span class="slide-tag tag-blue">CU12 • CU13</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="card">
+            <h3>🔒 Reglas de Negocio (Anti-Spam y Privacidad)</h3>
+            <ul class="clean">
+              <li><strong>Vínculo Habilitante (<code>AmistadRepository::verificarVinculoHabilitante</code>):</strong> autoriza enviar un mensaje solo si:
+                <br/>a) Existe <strong>Amistad <code>aceptada</code></strong> (CU11), ó
+                <br/>b) Interviene un <strong>Postulante</strong> realizando orientación académica.
+                <br/>Caso contrario devuelve <strong><code>HTTP 403</code></strong> y ofrece enviar solicitud de amistad.
+              </li>
+              <li><strong>Borrado Unilateral («Eliminar para mí»):</strong> <code>DELETE /mensajes/{id}/visibilidad</code> activa únicamente <code>ocultoEmisor = 1</code> o <code>ocultoReceptor = 1</code> en <code>mensajedirecto</code>.</li>
+              <li><strong>Ventaja:</strong> el registro se conserva íntegro para el interlocutor y para auditoría forense.</li>
+            </ul>
+          </div>
+
+          <div class="card card-accent">
+            <h3>🔄 Máquina de Estados del Mensaje (<code>mensajedirecto</code>)</h3>
+            <svg class="diagram" viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrOr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#E55A2B"/>
+                </marker>
+              </defs>
+              <circle cx="35" cy="70" r="10" fill="#0F172A"/>
+              <line x1="45" y1="70" x2="88" y2="70" stroke="#E55A2B" stroke-width="2.5" marker-end="url(#arrOr)"/>
+
+              <rect x="92" y="42" width="110" height="56" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+              <text x="147" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Enviado</text>
+              <text x="147" y="85" text-anchor="middle" font-size="10.5" fill="#64748B">POST /mensajes</text>
+
+              <line x1="202" y1="70" x2="245" y2="70" stroke="#E55A2B" stroke-width="2.5" marker-end="url(#arrOr)"/>
+
+              <rect x="249" y="42" width="115" height="56" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+              <text x="306" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#1D4ED8">Entregado</text>
+              <text x="306" y="85" text-anchor="middle" font-size="10.5" fill="#1E40AF">leido = 0</text>
+
+              <line x1="364" y1="70" x2="407" y2="70" stroke="#E55A2B" stroke-width="2.5" marker-end="url(#arrOr)"/>
+
+              <rect x="411" y="42" width="115" height="56" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+              <text x="468" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#065F46">Leído</text>
+              <text x="468" y="85" text-anchor="middle" font-size="10.5" fill="#047857">fechaLectura</text>
+
+              <line x1="306" y1="98" x2="306" y2="152" stroke="#E55A2B" stroke-width="2" marker-end="url(#arrOr)"/>
+              <line x1="468" y1="98" x2="358" y2="154" stroke="#E55A2B" stroke-width="2" marker-end="url(#arrOr)"/>
+
+              <rect x="175" y="156" width="265" height="68" rx="12" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/>
+              <text x="307" y="180" text-anchor="middle" font-size="13" font-weight="800" fill="#9A3412">Oculto Unilateralmente</text>
+              <text x="307" y="198" text-anchor="middle" font-size="11" fill="#7C2D12">ocultoEmisor = 1 ó ocultoReceptor = 1</text>
+              <text x="307" y="213" text-anchor="middle" font-size="10.5" fill="#64748B">(El interlocutor sigue viendo el hilo)</text>
+            </svg>
+            <p style="font-size:13px; margin-top:4px;">Implementado en <code>Mensaje.php</code>, <code>MensajeService.php</code>, <code>MensajeRepository.php</code> y <code>MensajesView.vue</code>.</p>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Iteración 2 (CORE 2) • Cierra el ciclo de orientación vocacional directa</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 10: AUDITORÍA FORENSE T06 (SOLO TD)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="td" data-title="Auditoría Forense y Trazabilidad (T06)" data-note="EXCLUSIVO TRABAJO DE DIPLOMA. Remarcá los 3 pilares que exige la cátedra en T06: 1) Trazabilidad de estado valorOriginal -> valorNuevo en JSON; 2) Registro completo de LOGIN/LOGOUT y fallos con IP; 3) Reporte visual filtrable en /moderacion con exportación a CSV y PDF.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto T06 — Auditoría (Exclusivo Trabajo de Diploma)</div>
+            <h2 class="slide-title">Auditoría Forense: Trazabilidad, Sesiones y Reporte</h2>
+          </div>
+          <span class="slide-tag tag-blue">log_auditoria</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="card">
+            <h3>📜 Los 3 Requisitos de T06 Cumplidos</h3>
+            <ul class="clean">
+              <li><strong>1. Transformación de datos (<code>valorOriginal → valorNuevo</code>):</strong> antes de modificar un rol, grupo, permiso, usuario o publicación, <code>AuditoriaRepository</code> / <code>SeguridadRepository</code> captura el snapshot previo en JSON, ejecuta la operación y guarda el nuevo JSON resultante.</li>
+              <li><strong>2. Bitácora de accesos (Login / Logout):</strong> registra <code>LOGIN</code>, <code>LOGIN_FALLIDO</code>, <code>LOGIN_GOOGLE</code> y <code>LOGOUT</code> con usuario actor, fecha/hora exacta e IP.</li>
+              <li><strong>3. Reporte de Auditoría (A02):</strong> pestaña <em>Auditoría T06</em> en <code>/moderacion</code> con filtros por acción/categoría, comparativa visual Antes/Después y <strong>exportación en CSV y PDF</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="card-navy">
+            <h3>🧾 Esquema de Registro Forense (<code>log_auditoria</code>)</h3>
+            <div class="terminal" style="margin-top:4px; font-size:12px;">
+              <div><span class="t-head">idLog:</span> 142 &nbsp;|&nbsp; <span class="t-head">fechaHora:</span> 2026-12-01 01:40:12</div>
+              <div><span class="t-head">idUsuarioActor:</span> 99 (admin@uai.edu.ar)</div>
+              <div><span class="t-head">ip:</span> 127.0.0.1 &nbsp;|&nbsp; <span class="t-head">tabla:</span> usuarios &nbsp;|&nbsp; <span class="t-head">accion:</span> CAMBIAR_ROL</div>
+              <div style="margin-top:6px;"><span class="t-dim">valorOriginal:</span></div>
+              <div style="color:#FDA4AF;">{"idRol": 2, "nombreRol": "Estudiante"}</div>
+              <div style="margin-top:4px;"><span class="t-dim">valorNuevo:</span></div>
+              <div style="color:#34D399;">{"idRol": 3, "nombreRol": "Moderador"}</div>
+            </div>
+            <p style="font-size:13px; margin-top:8px;">Combinado con <strong>Baja Lógica</strong>, ninguna evidencia se destruye ante incidentes.</p>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto T06 • Trazabilidad completa Antes → Después + Login/Logout + Exportación CSV/PDF</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 11: RESGUARDO Y RESTAURACIÓN T07 (SOLO TD)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="td" data-title="Resguardo y Restauración SQL + SHA-256 (T07)" data-note="EXCLUSIVO TRABAJO DE DIPLOMA. Mencioná la política GFS (Diario/Semanal/Mensual), motor InnoDB con --single-transaction sin bloquear usuarios, regla 3-2-1 y verificación obligatoria de integridad SHA-256 antes de restaurar. En la demo generás un backup en 1 clic desde /moderacion.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto T07 — Continuidad del Negocio (Exclusivo Trabajo de Diploma)</div>
+            <h2 class="slide-title">Política de Resguardo, Integridad SHA-256 y Restauración</h2>
+          </div>
+          <span class="slide-tag tag-blue">Backup &amp; Restore</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="card">
+            <h3>💾 Política GFS + Regla 3-2-1</h3>
+            <table class="tbl">
+              <tr><th>Aspecto</th><th>Definición Operativa</th></tr>
+              <tr><td><strong>Esquema</strong></td><td><strong>GFS</strong> (Diario incremental / Semanal / Mensual completo)</td></tr>
+              <tr><td><strong>Técnica SQL</strong></td><td><code>mysqldump --single-transaction</code> sobre <strong>InnoDB</strong> (sin bloqueo de lectura/escritura)</td></tr>
+              <tr><td><strong>Soporte y Regla</strong></td><td><strong>3 copias • 2 medios • 1 externa</strong> (servidor + nube cifrada + repositorio local)</td></tr>
+              <tr><td><strong>Integridad</strong></td><td>Firma criptográfica <strong><code>SHA-256</code></strong> por cada archivo <code>.sql</code></td></tr>
+              <tr><td><strong>Instrumentación</strong></td><td>En 1 clic desde <code>/moderacion</code> (Pestaña <em>Resguardo T07</em>)</td></tr>
+            </table>
+          </div>
+
+          <div class="card-navy">
+            <h3>♻️ Protocolo Verificado de Resguardo y Restauración</h3>
+            <ul class="clean">
+              <li><strong>1. Generación en vivo (<code>GET /seguridad/backup</code>):</strong> recorre las 20 tablas, arma DDL + INSERTs en UTF-8 y calcula <code>hash('sha256', $sql)</code>.</li>
+              <li><strong>2. Descarga y Registro:</strong> descarga el archivo <code>utell_backup_*.sql</code>, muestra el hash y conteo por tabla en pantalla y audita la acción en <code>log_auditoria</code>.</li>
+              <li><strong>3. Restauración segura (Instructivo T07):</strong>
+                <br/>a) Comparar hash <code>SHA-256</code> del archivo contra el registrado.
+                <br/>b) Validar sintaxis en entorno staging.
+                <br/>c) Importar con <code>FOREIGN_KEY_CHECKS=0</code> y verificar conteos finales.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto T07 • Política documentada + herramienta real SQL + SHA-256 integrada</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 12: TABLERO BI Y REPORTES GERENCIALES (A02)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Tablero Ejecutivo BI y Reportes (A02)" data-note="Minuto 6:45. Explicá que NO es una tabla plana sino un Tablero Ejecutivo BI orquestado por DashboardFacade con Drill-Down en 3 niveles (Macro -> Meso -> Micro) y semáforo institucional, más exportación CSV (BOM UTF-8) y PDF imprimible con los gráficos Chart.js.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker" data-is="Punto A02 — Reporte Gerencial con Gráficos (Ingeniería de Software)" data-td="Punto A02 — Reportes con Cruce de Datos (BI + Auditoría T06)">Punto A02 — Reporte Gerencial con Gráficos (Ingeniería de Software)</div>
+            <h2 class="slide-title">Tablero Ejecutivo BI: Drill-Down en 3 Niveles y Exportación</h2>
+          </div>
+          <span class="slide-tag">DashboardFacade + Chart.js</span>
+        </div>
+
+        <div class="slide-body">
+          <!-- Inline SVG 3-Level Drill-Down -->
+          <svg class="diagram" viewBox="0 0 1160 225" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrBi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#E55A2B"/>
+              </marker>
+            </defs>
+            <!-- Nivel 1 -->
+            <rect x="10" y="15" width="350" height="190" rx="14" fill="#0F172A"/>
+            <text x="30" y="45" font-size="12" font-weight="800" fill="#FDBA74">NIVEL 1 — MACRO (Panorama Global)</text>
+            <text x="30" y="70" font-size="15" font-weight="800" fill="#FFFFFF">Ranking de Universidades</text>
+            <text x="30" y="95" font-size="12.5" fill="#CBD5E1">• Cruza universidades, ofertas y reseñas</text>
+            <text x="30" y="116" font-size="12.5" fill="#CBD5E1">• Promedio Clima + Infra + Rigor Académico</text>
+            <rect x="30" y="136" width="94" height="26" rx="6" fill="#059669"/><text x="77" y="153" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FFF">VERDE ≥ 4.5</text>
+            <rect x="132" y="136" width="104" height="26" rx="6" fill="#D97706"/><text x="184" y="153" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FFF">AMARILLO ≥ 3.5</text>
+            <rect x="244" y="136" width="94" height="26" rx="6" fill="#E11D48"/><text x="291" y="153" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FFF">ROJO &lt; 3.5</text>
+            <text x="30" y="186" font-size="11.5" font-weight="700" fill="#94A3B8">DashboardFacade::obtenerPanoramaGlobal()</text>
+
+            <line x1="364" y1="110" x2="400" y2="110" stroke="#E55A2B" stroke-width="3" marker-end="url(#arrBi)"/>
+
+            <!-- Nivel 2 -->
+            <rect x="405" y="15" width="350" height="190" rx="14" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/>
+            <text x="425" y="45" font-size="12" font-weight="800" fill="#C2410C">NIVEL 2 — MESO (Clic en Universidad)</text>
+            <text x="425" y="70" font-size="15" font-weight="800" fill="#0F172A">Desglose por Sedes y Carreras</text>
+            <text x="425" y="95" font-size="12.5" fill="#334155">• Detecta qué sede o carrera tracciona el índice</text>
+            <text x="425" y="116" font-size="12.5" fill="#334155">• Comparativa Chart.js por dimensión</text>
+            <text x="425" y="137" font-size="12.5" fill="#334155">• Métrica de volumen de reseñas y consultas</text>
+            <text x="425" y="186" font-size="11.5" font-weight="700" fill="#9A3412">DashboardFacade::obtenerDesgloseUniversidad()</text>
+
+            <line x1="759" y1="110" x2="795" y2="110" stroke="#E55A2B" stroke-width="3" marker-end="url(#arrBi)"/>
+
+            <!-- Nivel 3 -->
+            <rect x="800" y="15" width="350" height="190" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+            <text x="820" y="45" font-size="12" font-weight="800" fill="#059669">NIVEL 3 — MICRO (Clic en Carrera)</text>
+            <text x="820" y="70" font-size="15" font-weight="800" fill="#0F172A">Evidencia y Reseñas Base</text>
+            <text x="820" y="95" font-size="12.5" fill="#334155">• Lista las publicaciones reales con sus respuestas</text>
+            <text x="820" y="116" font-size="12.5" fill="#334155">• Permite al decano/rector auditar el porqué</text>
+            <text x="820" y="137" font-size="12.5" fill="#334155">• Trazabilidad completa hasta el post original</text>
+            <text x="820" y="186" font-size="11.5" font-weight="700" fill="#065F46">DashboardFacade::obtenerDetalleCarrera()</text>
+          </svg>
+
+          <div class="grid-2" style="margin-top:auto;">
+            <div class="card card-accent">
+              <h3>📥 Exportación Gerencial (<code>app/src/utils.js</code>)</h3>
+              <p>Los 3 niveles del Tablero BI y el Reporte de Auditoría T06 permiten exportar en vivo a <strong>CSV (UTF-8 BOM compatible con Excel)</strong> y <strong>PDF imprimible</strong> incluyendo los gráficos <strong>Chart.js</strong> renderizados.</p>
+            </div>
+            <div class="card">
+              <h3>🎯 Toma de Decisiones Basada en Evidencia</h3>
+              <p data-is="Cruce multidimensional entre universidades, sedes, carreras y puntajes para detectar oportunidades de mejora institucional en 3 clics." data-td="Cumple A02 para ambas asignaturas con 2 reportes de cruce reales: 1) Tablero Ejecutivo BI (3 niveles + gráficos) y 2) Reporte de Auditoría T06.">Cruce multidimensional entre universidades, sedes, carreras y puntajes para detectar oportunidades de mejora institucional en 3 clics.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto A02 • Acceso restringido a Dueño, Admin, Moderador, Universidad y Docente</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 13: PRUEBAS DEL SOFTWARE T09 (CAJA BLANCA Y CAJA NEGRA)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Pruebas del Software: Caja Blanca y Caja Negra (T09)" data-note="Minuto 8:00. Explicá las fórmulas de McCabe sobre PublicacionFactory::crear(): N=10 nodos, E=13 aristas, P=4 predicados -> V(G)=5 caminos independientes (CB-01..05). En Caja Negra: Partición Equivalente y Valores Límite en 0, 1, 5, 6 (CN-01..05). Y remarcá que la suite corre en vivo con 14/14 PASS.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Punto T09 — Calidad y Verificación</div>
+            <h2 class="slide-title">Pruebas: Caja Blanca (McCabe), Caja Negra y Suite 14/14</h2>
+          </div>
+          <span class="slide-tag">100% PASS Automatizado</span>
+        </div>
+
+        <div class="slide-body grid-2-asym-r">
+          <div class="card">
+            <h3>🔬 Caja Blanca (CFG McCabe) + Caja Negra</h3>
+            <p><strong>Ruta Básica (<code>PublicacionFactory::crear()</code>):</strong> <code>N = 10</code>, <code>E = 13</code>, <code>P = 4</code> → <code>V(G) = <strong>5</strong></code> (<code>5 ≤ 10</code>, bajo riesgo).</p>
+            <svg class="diagram" viewBox="0 0 540 165" xmlns="http://www.w3.org/2000/svg" style="margin:2px 0 4px;">
+              <defs>
+                <marker id="arrCfg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
+              <circle cx="32" cy="48" r="14" fill="#0F172A"/><text x="32" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FFF">N1</text>
+              <line x1="46" y1="48" x2="72" y2="48" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <polygon points="98,28 124,48 98,68 72,48" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/><text x="98" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">N2</text>
+              <line x1="98" y1="68" x2="98" y2="112" stroke="#E11D48" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <circle cx="98" cy="130" r="14" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.5"/><text x="98" y="134" text-anchor="middle" font-size="10" font-weight="800" fill="#9F1239">N3</text>
+              <line x1="124" y1="48" x2="152" y2="48" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <polygon points="178,28 204,48 178,68 152,48" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/><text x="178" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">N4</text>
+              <line x1="178" y1="68" x2="178" y2="112" stroke="#E11D48" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <line x1="204" y1="48" x2="232" y2="48" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <polygon points="258,28 284,48 258,68 232,48" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/><text x="258" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">N5</text>
+              <line x1="258" y1="68" x2="114" y2="124" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arrCfg)"/>
+              <line x1="284" y1="48" x2="314" y2="48" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <polygon points="342,28 370,48 342,68 314,48" fill="#FFF7ED" stroke="#E55A2B" stroke-width="2"/><text x="342" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">N6</text>
+              <line x1="370" y1="42" x2="408" y2="26" stroke="#059669" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <line x1="370" y1="54" x2="408" y2="74" stroke="#2563EB" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <circle cx="424" cy="24" r="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/><text x="424" y="28" text-anchor="middle" font-size="10" font-weight="800" fill="#065F46">N7</text>
+              <circle cx="424" cy="76" r="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/><text x="424" y="80" text-anchor="middle" font-size="10" font-weight="800" fill="#1D4ED8">N8</text>
+              <line x1="438" y1="28" x2="472" y2="44" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <line x1="438" y1="72" x2="472" y2="54" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <circle cx="486" cy="48" r="14" fill="#0F172A"/><text x="486" y="52" text-anchor="middle" font-size="10" font-weight="800" fill="#FFF">N9</text>
+              <line x1="486" y1="62" x2="486" y2="112" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <line x1="112" y1="130" x2="468" y2="130" stroke="#475569" stroke-width="2" marker-end="url(#arrCfg)"/>
+              <circle cx="486" cy="130" r="15" fill="#059669"/><text x="486" y="134" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFF">N10</text>
+              <text x="178" y="154" text-anchor="middle" font-size="10" fill="#64748B">P = {N2, N4, N5, N6} = 4</text>
+              <text x="424" y="102" text-anchor="middle" font-size="9.5" fill="#0F172A">Exp / Cons</text>
+            </svg>
+            <p><strong>Caja Negra (PE + Valores Límite en <code>[1..5]</code>):</strong></p>
+            <table class="tbl">
+              <tr><th>Caso</th><th>Entrada</th><th>Resultado Esperado</th></tr>
+              <tr><td><code>CN-01</code></td><td><code>0, -2, 0</code> (Lím. Inf - 1)</td><td>Acotado a <code>1.0</code></td></tr>
+              <tr><td><code>CN-02/03</code></td><td><code>1</code> y <code>(4, 5, 4)</code></td><td>Aceptado exacto</td></tr>
+              <tr><td><code>CN-04/05</code></td><td><code>5</code> y <code>(6, 10, 99)</code></td><td>Máximo <code>5.0</code></td></tr>
+            </table>
+          </div>
+
+          <div class="card-navy">
+            <h3>💻 Ejecución en Vivo: <code>php api/tests/PruebasSoftwareUAI.php</code></h3>
+            <div class="terminal">
+              <div><span class="t-head">--- 1. CAJA BLANCA (RUTA BASICA McCabe V(G) = 5) ---</span></div>
+              <div><span class="t-pass">[PASS]</span> CB-01 | Rechazo idUsuario &lt;= 0</div>
+              <div><span class="t-pass">[PASS]</span> CB-02 | Rechazo título y texto vacíos</div>
+              <div><span class="t-pass">[PASS]</span> CB-03 | Rama Consulta (resuelta = false)</div>
+              <div><span class="t-pass">[PASS]</span> CB-04 | Rama Experiencia con puntajes</div>
+              <div><span class="t-pass">[PASS]</span> CB-05 | Mensaje en estado inicial Enviado</div>
+              <div style="margin-top:6px;"><span class="t-head">--- 2. CAJA NEGRA (PE + AVL) ---</span></div>
+              <div><span class="t-pass">[PASS]</span> CN-01..CN-05 | Fronteras 0/-2, 1, 4/5/4, 5, 6/10/99</div>
+              <div style="margin-top:6px;"><span class="t-head">--- 3. COMPOSITE RBAC + EMAIL/JWT ---</span></div>
+              <div><span class="t-pass">[PASS]</span> CMP-01 | Resolución recursiva múltiples grupos</div>
+              <div><span class="t-pass">[PASS]</span> CMP-02 | Privilegios protegidos rol Dueño (idRol=7)</div>
+              <div><span class="t-pass">[PASS]</span> VER-01 | Token JWT HS256 + OTP 6 dígitos</div>
+              <div><span class="t-pass">[PASS]</span> MAIL-01 | Plantilla HTML + modo demo/SMTP</div>
+              <div style="margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
+                <span class="t-pass">RESUMEN: 14 / 14 CASOS DE PRUEBA EXITOSOS (100% PASS)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Punto T09 • Verificación matemática + suite CLI ejecutable frente al tribunal</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 14: INSTRUCTIVOS Y RECORRIDO DEMO 10 MIN (D02/D03)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-exam="both" data-title="Instructivos y Recorrido Demo 10 min (D02/D03)" data-note="Minuto 8:45. Este es tu mapa de ruta para pasar del PPT al navegador y a VS Code sin perder segundos. Respetá los 4 minutos y medio asignados a Seguridad + Auditoría + Resguardo.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Puntos D02 / D03 — Manuales &amp; Guion Cronometrado</div>
+            <h2 class="slide-title">Instructivos de Usuario y Recorrido en Vivo (10 Minutos)</h2>
+          </div>
+          <span class="slide-tag">Demo Sin Fallos</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-5">
+            <div class="card">
+              <span class="badge orange">0:00 – 1:30</span>
+              <h3>1. Acceso &amp; Registro</h3>
+              <p>Recuperar clave, Cuenta Universidad, Verificación Email y Login (<code>admin@uai.edu.ar</code>).</p>
+            </div>
+            <div class="card">
+              <span class="badge blue">1:30 – 3:00</span>
+              <h3 data-is="2. CORE 1 en Vivo" data-td="2. CORE 1 + CORE 2">2. CORE 1 en Vivo</h3>
+              <p data-is="Feed Para Ti/Tu Red (Strategy), filtros en cascada y creación de Experiencia (Factory)." data-td="Feed Strategy + filtros; Chat privado: Vínculo Habilitante 403 y Eliminar para mí.">Feed Para Ti/Tu Red (Strategy), filtros en cascada y creación de Experiencia (Factory).</p>
+            </div>
+            <div class="card">
+              <span class="badge green">3:00 – 4:00</span>
+              <h3>3. Tablero BI</h3>
+              <p>3 niveles de Drill-Down (Universidad → Sede/Carrera → Reseñas) + Exportar CSV/PDF.</p>
+            </div>
+            <div class="card card-accent">
+              <span class="badge rose">4:00 – 8:30</span>
+              <h3>4. Foco: Seguridad</h3>
+              <p data-is="Usuarios/Claves, Múltiples Grupos, Composite (idGrupoPadre), Dueño, Catálogos ABM y AuthMiddleware en IDE." data-td="Usuarios, Múltiples Grupos, Composite, Dueño, Catálogos ABM, Auditoría T06 (Antes→Después) y Backup SHA-256.">Usuarios/Claves, Múltiples Grupos, Composite (idGrupoPadre), Dueño, Catálogos ABM y AuthMiddleware en IDE.</p>
+            </div>
+            <div class="card-navy">
+              <span class="badge orange" style="align-self:flex-start;">8:30 – 10:00</span>
+              <h3>5. Pruebas CLI</h3>
+              <p>Ejecutar <code>php api/tests/PruebasSoftwareUAI.php</code> y mostrar <strong>14/14 PASS</strong>.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:auto;">
+            <div class="card">
+              <h3>📖 Instructivos de Usuario Final (Puntos D02 y D03)</h3>
+              <p data-is="Manual paso a paso de Iteración 1 incluido en Sección 21 del PDF: registro, publicación de Consultas/Experiencias, filtros, respuestas y red de contactos." data-td="Manuales paso a paso de Iteraciones 1 y 2 en Sección 21 del PDF + Instructivos técnicos de Resguardo y Restauración (T07).">Manual paso a paso de Iteración 1 incluido en Sección 21 del PDF: registro, publicación de Consultas/Experiencias, filtros, respuestas y red de contactos.</p>
+            </div>
+            <div class="card">
+              <h3>🖥️ Pestañas listas para alternar</h3>
+              <p><strong>1)</strong> Navegador en <code>/login</code> • <strong>2)</strong> VS Code en <code>ComponenteSeguridad.php</code>, <code>GrupoPermiso.php</code> y <code>AuthMiddleware.php</code> • <strong>3)</strong> Terminal con <code>PruebasSoftwareUAI.php</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Puntos D02 y D03 • De lo conceptual al sistema en producción</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           SLIDE 15: CIERRE Y CHECKLIST CONSIGNA
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section class="slide dark-slide" data-exam="both" data-title="Cierre y Cumplimiento de Consigna" data-note="Cierre firme: confirmá que todos los puntos exigidos por la cátedra están documentados en el PDF de 70 páginas y corriendo en el repositorio. Quedás a disposición para abrir la demo o responder preguntas.">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Cierre de Defensa — Resumen de Cumplimiento</div>
+            <h2 class="slide-title">Cumplimiento Integral de Consigna y Entregables</h2>
+          </div>
+          <span class="slide-tag tag-dark" data-is="100% Ingeniería de Software" data-td="100% Trabajo de Diploma">100% Ingeniería de Software</span>
+        </div>
+
+        <div class="slide-body grid-2">
+          <div class="cover-meta" style="justify-content:center;">
+            <h3 style="font-size:18px; color:#FDBA74; margin-bottom:4px;">✅ Puntos Verificados en Sistema + PDF</h3>
+            <ul class="clean" style="color:#E2E8F0; font-size:14px;">
+              <li><strong>G00–G07:</strong> Motivación, Objetivos, Alcance, Interesados, <code>131.32 UCP</code>, Riesgos <code>ER ≥ 9</code>, RF/RNF.</li>
+              <li data-is="<strong>N00 (CORE 1):</strong> Publicaciones polimórficas (CU1–CU11) con UML completo y DER." data-td="<strong>N00 (CORE 1 + CORE 2):</strong> Publicaciones + Mensajería Privada (CU1–CU13) y DER completo."><strong>N00 (CORE 1):</strong> Publicaciones polimórficas (CU1–CU11) con UML completo y DER.</li>
+              <li><strong>T01:</strong> N-Capas + 5 GoF reales (<code>Factory</code>, <code>Singleton</code>, <code>Facade</code>, <code>Composite</code>, <code>Strategy</code>).</li>
+              <li><strong>T02 / T03:</strong> JWT + Bcrypt + Email OTP + Google OAuth + RBAC Composite + Múltiples grupos + Rol Dueño.</li>
+              <li data-is="<strong>A02 &amp; T09 &amp; D02:</strong> Tablero BI 3 niveles (CSV/PDF) + McCabe V(G)=5 / AVL (14/14 PASS) + Manual." data-td="<strong>T06 &amp; T07 &amp; A02 &amp; T09:</strong> Auditoría Antes/Después + Backup SHA-256 + 2 Reportes + Pruebas 14/14 + Manuales."><strong>A02 &amp; T09 &amp; D02:</strong> Tablero BI 3 niveles (CSV/PDF) + McCabe V(G)=5 / AVL (14/14 PASS) + Manual.</li>
+            </ul>
+          </div>
+
+          <div style="display:flex; flex-direction:column; justify-content:center; gap:16px;">
+            <div class="cover-meta">
+              <div class="meta-row"><span class="lbl">Entregable 1 (PDF Único)</span><strong>Entrega_Final_TDD_Arik_Yelin_Limpio.pdf (70 págs)</strong></div>
+              <div class="meta-row"><span class="lbl">Entregable 2 (Código ZIP)</span><strong>UTell_Codigo_y_Artefactos_Arik_Yelin.zip</strong></div>
+              <div class="meta-row"><span class="lbl">Suite Automatizada</span><strong>14 / 14 PASS (php api/tests/PruebasSoftwareUAI.php)</strong></div>
+            </div>
+            <div style="padding:20px 24px; border-radius:16px; background:linear-gradient(135deg, rgba(229,90,43,0.22), rgba(255,107,53,0.12)); border:1.5px solid #FB923C;">
+              <div style="font-size:24px; font-weight:900; color:#FFFFFF; margin-bottom:4px;">¡Muchas gracias!</div>
+              <div style="font-size:14.5px; color:#FDE68A;">Pasamos a la demostración en vivo del sistema y preguntas del tribunal.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>U-Tell • Arik Yelin • UAI Rosario — Localización Roca</span>
+          <span class="foot-num"></span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Progress Bar -->
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Bottom HUD -->
+  <footer class="hud-bottom">
+    <div id="hudHint">Atajos: <strong>←/→</strong> mover • <strong>1 / 2</strong> cambiar examen • <strong>N</strong> notas • <strong>T</strong> timer 10 min • <strong>G</strong> índice</div>
+    <div class="nav-controls">
+      <button type="button" class="nav-btn" id="btnPrev">← Anterior</button>
+      <span class="slide-counter" id="slideCounter">1 / 12</span>
+      <button type="button" class="nav-btn" id="btnNext">Siguiente →</button>
+    </div>
+  </footer>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer">
+    <div class="notes-head">
+      <span>📝 Guion del Orador</span>
+      <button type="button" class="hud-btn" id="btnCloseNotes" style="padding:2px 8px;">✕</button>
+    </div>
+    <div class="notes-body" id="notesBody"></div>
+  </aside>
+
+  <!-- Overview Grid Modal -->
+  <div class="overview-modal" id="overviewModal">
+    <div style="max-width:1260px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; color:#FFFFFF;">
+      <h2 style="font-size:18px; font-weight:800;">Mapa de Diapositivas (<span id="overviewModeLabel"></span>)</h2>
+      <button type="button" class="hud-btn" id="btnCloseOverview">Cerrar [Esc]</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const allSlides = Array.from(document.querySelectorAll('.slide'));
+      const btnModeIS = document.getElementById('btnModeIS');
+      const btnModeTD = document.getElementById('btnModeTD');
+      const coverPickIS = document.getElementById('coverPickIS');
+      const coverPickTD = document.getElementById('coverPickTD');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const slideCounter = document.getElementById('slideCounter');
+      const progressFill = document.getElementById('progressFill');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnCloseNotes = document.getElementById('btnCloseNotes');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const overviewModeLabel = document.getElementById('overviewModeLabel');
+      const btnOverview = document.getElementById('btnOverview');
+      const btnCloseOverview = document.getElementById('btnCloseOverview');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnTimer = document.getElementById('btnTimer');
+      const timerText = document.getElementById('timerText');
+
+      let currentMode = 'is';
+      let currentIdx = 0;
+
+      // Timer state (10:00 countdown)
+      let remainingSec = 600;
+      let timerInterval = null;
+
+      function formatTime(sec) {
+        const s = Math.max(0, sec);
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const r = String(s % 60).padStart(2, '0');
+        return m + ':' + r;
+      }
+
+      function updateTimerUI() {
+        timerText.textContent = formatTime(remainingSec);
+        btnTimer.classList.toggle('running', timerInterval !== null);
+        btnTimer.classList.toggle('warning', remainingSec <= 120);
+      }
+
+      function toggleTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        } else {
+          if (remainingSec <= 0) remainingSec = 600;
+          timerInterval = setInterval(function () {
+            if (remainingSec > 0) {
+              remainingSec--;
+              updateTimerUI();
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              updateTimerUI();
+            }
+          }, 1000);
+        }
+        updateTimerUI();
+      }
+
+      btnTimer.addEventListener('click', toggleTimer);
+      btnTimer.addEventListener('dblclick', function () {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        remainingSec = 600;
+        updateTimerUI();
+      });
+
+      function getVisibleSlides() {
+        return allSlides.filter(function (s) {
+          const exam = s.getAttribute('data-exam');
+          return exam === 'both' || exam === currentMode;
+        });
+      }
+
+      function scaleStage() {
+        const vw = window.innerWidth - 40;
+        const vh = window.innerHeight - 52 - 44 - 28;
+        const scale = Math.max(0.25, Math.min(vw / 1280, vh / 720));
+        stage.style.transform = 'scale(' + scale.toFixed(4) + ')';
+      }
+
+      function applyModeTexts() {
+        const nodes = document.querySelectorAll('[data-is][data-td]');
+        nodes.forEach(function (el) {
+          const val = currentMode === 'is' ? el.getAttribute('data-is') : el.getAttribute('data-td');
+          if (val !== null) el.innerHTML = val;
+        });
+      }
+
+      function renderSlide() {
+        const visible = getVisibleSlides();
+        if (currentIdx >= visible.length) currentIdx = visible.length - 1;
+        if (currentIdx < 0) currentIdx = 0;
+
+        allSlides.forEach(function (s) {
+          s.classList.remove('active');
+          const exam = s.getAttribute('data-exam');
+          const hiddenForMode = !(exam === 'both' || exam === currentMode);
+          s.classList.toggle('exam-hidden', hiddenForMode);
+        });
+
+        const activeSlide = visible[currentIdx];
+        if (activeSlide) {
+          activeSlide.classList.add('active');
+          const numSpan = activeSlide.querySelector('.foot-num');
+          if (numSpan) numSpan.textContent = (currentIdx + 1) + ' / ' + visible.length;
+          notesBody.textContent = activeSlide.getAttribute('data-note') || '';
+        }
+
+        slideCounter.textContent = (currentIdx + 1) + ' / ' + visible.length;
+        progressFill.style.width = (((currentIdx + 1) / visible.length) * 100).toFixed(1) + '%';
+        btnPrev.disabled = currentIdx === 0;
+        btnNext.disabled = currentIdx === visible.length - 1;
+        renderOverview();
+      }
+
+      function setMode(mode) {
+        const currentSlideEl = getVisibleSlides()[currentIdx];
+        currentMode = mode === 'td' ? 'td' : 'is';
+
+        btnModeIS.classList.toggle('active', currentMode === 'is');
+        btnModeTD.classList.toggle('active', currentMode === 'td');
+        coverPickIS.classList.toggle('active', currentMode === 'is');
+        coverPickTD.classList.toggle('active', currentMode === 'td');
+
+        allSlides.forEach(function (s) {
+          const exam = s.getAttribute('data-exam');
+          s.classList.toggle('exam-hidden', !(exam === 'both' || exam === currentMode));
+        });
+
+        applyModeTexts();
+        const visible = getVisibleSlides();
+        const foundIdx = currentSlideEl ? visible.indexOf(currentSlideEl) : 0;
+        currentIdx = foundIdx >= 0 ? foundIdx : 0;
+        renderSlide();
+      }
+
+      function renderOverview() {
+        const visible = getVisibleSlides();
+        overviewModeLabel.textContent = currentMode === 'is'
+          ? 'Ingeniería de Software — Iteración 1 (' + visible.length + ' slides)'
+          : 'Trabajo de Diploma — Iteraciones 1 + 2 (' + visible.length + ' slides)';
+        overviewGrid.innerHTML = '';
+        visible.forEach(function (s, idx) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ov-card' + (idx === currentIdx ? ' current' : '');
+          const examTag = s.getAttribute('data-exam') === 'td' ? ' • Solo TD' : '';
+          btn.innerHTML = '<div class="ov-num">SLIDE ' + (idx + 1) + examTag + '</div>'
+                        + '<div class="ov-title">' + (s.getAttribute('data-title') || '') + '</div>';
+          btn.addEventListener('click', function () {
+            currentIdx = idx;
+            overviewModal.classList.remove('open');
+            btnOverview.classList.remove('active');
+            renderSlide();
+          });
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      function nextSlide() {
+        const visible = getVisibleSlides();
+        if (currentIdx < visible.length - 1) {
+          currentIdx++;
+          renderSlide();
+        }
+      }
+
+      function prevSlide() {
+        if (currentIdx > 0) {
+          currentIdx--;
+          renderSlide();
+        }
+      }
+
+      btnModeIS.addEventListener('click', function () { setMode('is'); });
+      btnModeTD.addEventListener('click', function () { setMode('td'); });
+      coverPickIS.addEventListener('click', function () { setMode('is'); });
+      coverPickTD.addEventListener('click', function () { setMode('td'); });
+      btnNext.addEventListener('click', nextSlide);
+      btnPrev.addEventListener('click', prevSlide);
+
+      btnNotes.addEventListener('click', function () {
+        const open = notesDrawer.classList.toggle('open');
+        btnNotes.classList.toggle('active', open);
+      });
+      btnCloseNotes.addEventListener('click', function () {
+        notesDrawer.classList.remove('open');
+        btnNotes.classList.remove('active');
+      });
+
+      btnOverview.addEventListener('click', function () {
+        const open = overviewModal.classList.toggle('open');
+        btnOverview.classList.toggle('active', open);
+      });
+      btnCloseOverview.addEventListener('click', function () {
+        overviewModal.classList.remove('open');
+        btnOverview.classList.remove('active');
+      });
+
+      btnFullscreen.addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        } else {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === 'Home') {
+          currentIdx = 0; renderSlide();
+        } else if (e.key === 'End') {
+          currentIdx = getVisibleSlides().length - 1; renderSlide();
+        } else if (e.key === '1') {
+          setMode('is');
+        } else if (e.key === '2') {
+          setMode('td');
+        } else if (e.key === 'n' || e.key === 'N') {
+          btnNotes.click();
+        } else if (e.key === 'g' || e.key === 'G') {
+          btnOverview.click();
+        } else if (e.key === 't' || e.key === 'T') {
+          toggleTimer();
+        } else if (e.key === 'f' || e.key === 'F') {
+          btnFullscreen.click();
+        } else if (e.key === 'Escape') {
+          overviewModal.classList.remove('open');
+          btnOverview.classList.remove('active');
+          notesDrawer.classList.remove('open');
+          btnNotes.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('resize', scaleStage);
+      scaleStage();
+      setMode('is');
+    })();
+  </script>
+</body>
+</html>

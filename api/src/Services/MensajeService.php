@@ -36,7 +36,7 @@ class MensajeService {
             throw new InvalidArgumentException("El mensaje supera el límite máximo de 2000 caracteres.");
         }
 
-        // Regla de Vínculo Habilitante (CU12 / Sección 14.5)
+        // Regla de Vínculo Habilitante
         if (!$this->amistadRepo->verificarVinculoHabilitante($idEmisor, $idReceptor)) {
             throw new DomainException("Para intercambiar mensajes privados, ambos usuarios deben ser amigos en la red o debes tener perfil de Postulante.");
         }

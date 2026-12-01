@@ -625,7 +625,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Elimina un grupo de permisos (Puntos T02/T03).
+     * Elimina un grupo de permisos.
      */
     public function eliminarGrupoPermiso(int $idGrupo, ?int $idActor = null): bool {
         $stmtOld = $this->db->prepare("SELECT * FROM grupos_permiso WHERE idGrupoPermiso = :id LIMIT 1");
@@ -754,14 +754,14 @@ class SeguridadRepository {
     }
 
     /**
-     * Modera una publicación mediante baja lógica, cierre o reactivación con trazabilidad (CU6 / Punto T06).
+     * Modera una publicación mediante baja lógica, cierre o reactivación con trazabilidad.
      */
     public function moderarPublicacion(int $idModerador, int $idPublicacion, string $accion, ?string $motivo = null): array {
         if (!$this->tienePermiso($idModerador, 'MODERATE_CONTENT')) {
             throw new DomainException("Acceso denegado: Se requieren permisos de moderador o administrador.");
         }
 
-        // Capturar estado original antes de transformar (Punto T06)
+        // Capturar estado original antes de transformar
         $stmtPrev = $this->db->prepare("SELECT idPublicacion, titulo, estado, resuelta FROM publicaciones WHERE idPublicacion = :id LIMIT 1");
         $stmtPrev->execute([':id' => $idPublicacion]);
         $prevRow = $stmtPrev->fetch(PDO::FETCH_ASSOC);
@@ -823,7 +823,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Listado completo de publicaciones para panel de moderación (CU6).
+     * Listado completo de publicaciones para panel de moderación.
      */
     public function obtenerPublicacionesModerables(): array {
         $sql = "SELECT p.idPublicacion, p.idUsuario, p.tipoPublicacion, p.titulo, p.fecha, p.hora,
@@ -871,7 +871,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Listado de usuarios con roles, múltiples grupos RBAC y estados para administración (CU5 / CU8).
+     * Listado de usuarios con roles, múltiples grupos RBAC y estados para administración.
      */
     public function obtenerUsuariosAdmin(): array {
         $this->asegurarTablasRbac();
@@ -913,7 +913,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Actualización integral de datos de un usuario desde el panel administrativo (ABM Usuarios + Auditoría T06).
+     * Actualización integral de datos de un usuario desde el panel administrativo.
      */
     public function actualizarUsuarioAdmin(int $idUsuario, array $datos, ?int $idActor = null): bool {
         $stmtOld = $this->db->prepare("
@@ -985,7 +985,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Asignación de rol a un usuario con registro de valorOriginal y valorNuevo (CU5 / Punto T06).
+     * Asignación de rol a un usuario con registro de valorOriginal y valorNuevo.
      */
     public function cambiarRolUsuario(int $idUsuario, int $idRol, ?int $idActor = null): bool {
         $this->verificarAutoridadSobreUsuario($idUsuario, $idActor, $idRol, null);
@@ -1094,7 +1094,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Recuperación de clave por parte del usuario validando email y fecha de nacimiento (Puntos T02 y T03: Recuperar Clave).
+     * Recuperación de clave por parte del usuario validando email y fecha de nacimiento.
      */
     public function recuperarClavePorEmail(string $email, string $fNac, string $nuevaClave): bool {
         $stmt = $this->db->prepare("SELECT idUsuario, email, fNac FROM usuarios WHERE email = :email LIMIT 1");
@@ -1128,7 +1128,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Consulta del historial de auditoría transversal tolerante a esquemas (Punto T06 / CU9).
+     * Consulta del historial de auditoría transversal tolerante a esquemas.
      */
     public function obtenerLogsAuditoria(): array {
         $sql = "SELECT a.*, u.nombre, u.apellido, u.email, u.tipoPerfil
@@ -1148,7 +1148,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Genera un volcado SQL completo (Resguardo / Backup) con firma de integridad SHA-256 (Punto T07 / CU9).
+     * Genera un volcado SQL completo (Resguardo / Backup) con firma de integridad SHA-256.
      */
     public function generarBackupSql(?int $idActor = null): array {
         $tablas = [];
@@ -1159,7 +1159,7 @@ class SeguridadRepository {
 
         $fecha = date('Y-m-d H:i:s');
         $sqlDump  = "-- ============================================================================\n";
-        $sqlDump .= "-- U-TELL — RESGUARDO TRANSACCIONAL DE BASE DE DATOS (PUNTO T07 / CU9)\n";
+        $sqlDump .= "-- U-TELL — RESGUARDO TRANSACCIONAL DE BASE DE DATOS\n";
         $sqlDump .= "-- Fecha de generación: {$fecha}\n";
         $sqlDump .= "-- Generado por Usuario ID: " . ($idActor ?? 0) . "\n";
         $sqlDump .= "-- ============================================================================\n\n";

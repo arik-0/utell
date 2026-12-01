@@ -2,7 +2,7 @@
 require_once __DIR__ . '/VisibilidadMensaje.php';
 
 /**
- * Entidad de Dominio: Mensaje (Iteración 2 — Sección 14.5.2)
+ * Entidad de Dominio: Mensaje
  */
 class Mensaje {
     private ?int $idMensaje;

@@ -99,6 +99,8 @@ $crearPublicacionHandler = function(Request $request, Response $response) {
 
         PublicacionService::getInstance()->crear($datos);
         return jsonResponse($response, ['mensaje' => 'Nueva publicación guardada.'], 201);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 403);
     } catch (InvalidArgumentException $e) {
         return errorResponse($response, $e->getMessage(), 400);
     } catch (Exception $e) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Entidad de Dominio: VisibilidadMensaje (Iteración 2 — Sección 14.5.2 / CU13)
+ * Entidad de Dominio: VisibilidadMensaje
  * Representa la visibilidad individual por participante ("Eliminar para mí").
  */
 class VisibilidadMensaje {

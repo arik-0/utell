@@ -3,15 +3,13 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 
 /**
- * ══════════════════════════════════════════════════════════════════════════════
- * DASHBOARD API - Cátedra Bases de Datos Aplicada (UAI)
+ * DASHBOARD API
  * Endpoints multinivel (Nivel 1, Nivel 2, Nivel 3) desacoplados mediante DashboardFacade
- * ══════════════════════════════════════════════════════════════════════════════
  */
 require_once __DIR__ . '/../Facades/DashboardFacade.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
-// ─── 1. LOGIN DE ACCESO AL TABLERO (SOLO UNIVERSIDADES Y ADMINISTRADORES/MODERADORES) ──
+// 1. LOGIN DE ACCESO AL TABLERO (SOLO UNIVERSIDADES Y ADMINISTRADORES/MODERADORES)
 $app->post('/dashboard/login', function (Request $request, Response $response) {
     $raw  = file_get_contents('php://input');
     $body = json_decode($raw, true) ?? $request->getParsedBody() ?? $_POST ?? [];
@@ -38,7 +36,7 @@ $app->post('/dashboard/login', function (Request $request, Response $response) {
     }
 });
 
-// ─── 2. NIVEL 1: VISTA GLOBAL / PANORÁMICA DE UNIVERSIDADES ──────────────────
+// 2. NIVEL 1: VISTA GLOBAL / PANORÁMICA DE UNIVERSIDADES
 $app->get('/dashboard/global', function (Request $request, Response $response) {
     if (!isAuthStaff($request)) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);
@@ -53,7 +51,7 @@ $app->get('/dashboard/global', function (Request $request, Response $response) {
     }
 })->add(new AuthMiddleware());
 
-// ─── 3. NIVEL 2: DRILL-DOWN UNIVERSIDAD (SEDES Y CARRERAS) ────────────────────
+// 3. NIVEL 2: DRILL-DOWN UNIVERSIDAD (SEDES Y CARRERAS)
 $app->get('/dashboard/universidad/{id:[0-9]+}', function (Request $request, Response $response, array $args) {
     if (!isAuthStaff($request)) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);
@@ -73,7 +71,7 @@ $app->get('/dashboard/universidad/{id:[0-9]+}', function (Request $request, Resp
     }
 })->add(new AuthMiddleware());
 
-// ─── 4. NIVEL 3: DRILL-DOWN DETALLE CARRERA/SEDE (PUBLICACIONES E INTERACCIONES)
+// 4. NIVEL 3: DRILL-DOWN DETALLE CARRERA/SEDE (PUBLICACIONES E INTERACCIONES)
 $app->get('/dashboard/carrera-detalle/{idSede:[0-9]+}/{idCarrera:[0-9]+}', function (Request $request, Response $response, array $args) {
     if (!isAuthStaff($request)) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);

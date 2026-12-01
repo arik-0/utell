@@ -67,7 +67,7 @@ $app->post('/mensajes/enviar', function(Request $request, Response $response) {
     }
 })->add(new AuthMiddleware());
 
-// DELETE Ocultar mensaje para el usuario ("Eliminar para mí" — CU13 / Sección 14.5)
+// DELETE Ocultar mensaje para el usuario
 $app->delete('/mensajes/{id:[0-9]+}/visibilidad', function(Request $request, Response $response, array $args) {
     $idMensaje = (int)$args['id'];
     $idUsuario = getAuthUserId($request);

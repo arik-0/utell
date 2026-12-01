@@ -92,7 +92,7 @@ $app->delete('/roles/{id:[0-9]+}', function(Request $request, Response $response
     }
 })->add(new AuthMiddleware());
 
-// GET Catálogo de permisos atómicos (Puntos T02/T03)
+// GET Catálogo de permisos atómicos
 $app->get('/permisos', function(Request $request, Response $response) {
     try {
         return jsonResponse($response, SeguridadService::getInstance()->obtenerPermisosCatalogo());
@@ -162,7 +162,7 @@ $app->delete('/permisos/{id:[0-9]+}', function(Request $request, Response $respo
     }
 })->add(new AuthMiddleware());
 
-// GET Grupos de permiso con sus permisos y cantidad de usuarios (Puntos T02/T03)
+// GET Grupos de permiso con sus permisos y cantidad de usuarios
 $app->get('/grupos-permiso', function(Request $request, Response $response) {
     try {
         return jsonResponse($response, SeguridadService::getInstance()->obtenerGruposPermiso());
@@ -171,7 +171,7 @@ $app->get('/grupos-permiso', function(Request $request, Response $response) {
     }
 });
 
-// POST Crear grupo de permisos (Puntos T02/T03 + Composite idGrupoPadre)
+// POST Crear grupo de permisos
 $app->post('/grupos-permiso', function(Request $request, Response $response) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para gestionar grupos.', 403);
@@ -191,7 +191,7 @@ $app->post('/grupos-permiso', function(Request $request, Response $response) {
     }
 })->add(new AuthMiddleware());
 
-// PUT Modificar grupo de permisos (Puntos T02/T03 + Composite idGrupoPadre)
+// PUT Modificar grupo de permisos
 $app->put('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar grupos.', 403);
@@ -212,7 +212,7 @@ $app->put('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $re
     }
 })->add(new AuthMiddleware());
 
-// DELETE Eliminar grupo de permisos (Puntos T02/T03)
+// DELETE Eliminar grupo de permisos
 $app->delete('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para eliminar grupos.', 403);
@@ -268,7 +268,7 @@ $app->delete('/usuarios/{id:[0-9]+}/grupos/{idGrupo:[0-9]+}', function(Request $
     }
 })->add(new AuthMiddleware());
 
-// PUT Asignar rol a usuario (requiere JWT administrativo — CU5 / CU8 / Punto T06)
+// PUT Asignar rol a usuario
 $app->put('/usuarios/{id:[0-9]+}/rol', function(Request $request, Response $response, array $args) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para cambiar roles.', 403);
@@ -293,7 +293,7 @@ $app->put('/usuarios/{id:[0-9]+}/rol', function(Request $request, Response $resp
     }
 })->add(new AuthMiddleware());
 
-// PUT Cambiar estado de cuenta (bloquear / activar — CU6 / Punto T02 / T06)
+// PUT Cambiar estado de cuenta
 $app->put('/usuarios/{id:[0-9]+}/estado', function(Request $request, Response $response, array $args) {
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Se requieren permisos administrativos para modificar estados de cuenta.', 403);
@@ -311,7 +311,7 @@ $app->put('/usuarios/{id:[0-9]+}/estado', function(Request $request, Response $r
     }
 })->add(new AuthMiddleware());
 
-// PUT Resetear clave de usuario administrativamente (Puntos T02 y T03)
+// PUT Resetear clave de usuario administrativamente
 $app->put('/usuarios/{id:[0-9]+}/reset-clave', function(Request $request, Response $response, array $args) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para resetear contraseñas.', 403);
@@ -333,7 +333,7 @@ $app->put('/usuarios/{id:[0-9]+}/reset-clave', function(Request $request, Respon
     }
 })->add(new AuthMiddleware());
 
-// POST Moderación de publicaciones (requiere JWT; moderador se extrae del token — CU6)
+// POST Moderación de publicaciones
 $app->post('/moderacion/publicacion', function(Request $request, Response $response) {
     $idModerador   = getAuthUserId($request);
     $idPublicacion = (int)($request->getParam('idPublicacion') ?? 0);
@@ -356,7 +356,7 @@ $app->post('/moderacion/publicacion', function(Request $request, Response $respo
     }
 })->add(new AuthMiddleware());
 
-// GET Publicaciones para moderación (requiere rol Admin o Moderador — CU6)
+// GET Publicaciones para moderación
 $app->get('/moderacion/publicaciones', function(Request $request, Response $response) {
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Acceso restringido al equipo de moderación.', 403);
@@ -370,7 +370,7 @@ $app->get('/moderacion/publicaciones', function(Request $request, Response $resp
     }
 })->add(new AuthMiddleware());
 
-// GET Listado de usuarios para panel de administración (requiere rol Admin o Moderador — CU5 / CU8)
+// GET Listado de usuarios para panel de administración
 $app->get('/moderacion/usuarios', function(Request $request, Response $response) {
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Acceso restringido a administradores y moderadores.', 403);
@@ -404,7 +404,7 @@ $app->put('/moderacion/usuarios/{id:[0-9]+}', function(Request $request, Respons
     }
 })->add(new AuthMiddleware());
 
-// GET Registro de auditoría transversal (requiere rol Admin — Punto T06 / CU9)
+// GET Registro de auditoría transversal
 $app->get('/moderacion/auditoria', function(Request $request, Response $response) {
     if (!isAuthAdminOrMod($request)) {
         return errorResponse($response, 'Acceso restringido al registro de auditoría.', 403);
@@ -418,7 +418,7 @@ $app->get('/moderacion/auditoria', function(Request $request, Response $response
     }
 })->add(new AuthMiddleware());
 
-// GET Exportar Resguardo SQL (Backup en 1 clic — Punto T07 / CU9)
+// GET Exportar Resguardo SQL
 $app->get('/moderacion/backup/exportar', function(Request $request, Response $response) {
     if (!isAuthAdmin($request)) {
         return errorResponse($response, 'Se requieren permisos de administrador para generar resguardos.', 403);

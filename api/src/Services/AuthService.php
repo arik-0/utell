@@ -79,13 +79,13 @@ class AuthService {
         return $user;
     }
 
-    // ─── Classic email/password login ─────────────────────────────────────────
+    // Classic email/password login
     public function login(string $email, string $password) {
         $auditoria = new AuditoriaRepository();
 
         // Asegurar cuentas institucionales de evaluación solo si aún no existen en la base
         $emailNorm = strtolower(trim($email));
-        if (in_array($emailNorm, ['admin@uai.edu.ar', 'rectorado@uai.edu.ar'], true) && !$this->usuarioRepo->existeEmail($emailNorm)) {
+        if (in_array($emailNorm, ['admin@uai.edu.ar', 'rectorado@uai.edu.ar', 'docente@uai.edu.ar'], true) && !$this->usuarioRepo->existeEmail($emailNorm)) {
             $this->usuarioRepo->asegurarCuentasInstitucionalesEvaluacion();
         }
 
@@ -154,7 +154,7 @@ class AuthService {
         return false;
     }
 
-    // ─── Google OAuth: find existing user by email, or auto-create ────────────
+    // Google OAuth: find existing user by email, or auto-create
     public function loginOrCreateGoogle(
         string $email,
         string $fullName,
@@ -231,7 +231,7 @@ class AuthService {
         ];
     }
 
-    // ─── Classic registration (+ institutional onboarding + email confirmation) ─
+    // Classic registration (+ institutional onboarding + email confirmation)
     public function registro(array $datos): array {
         $email = trim((string)($datos['email'] ?? ''));
         if ($this->usuarioRepo->existeEmail($email)) {
@@ -342,6 +342,7 @@ class AuthService {
         );
 
         if (!empty($datos['esAdminCreador'])) {
+            $this->usuarioRepo->marcarEmailVerificado($idUsuario);
             return [
                 'success'              => true,
                 'idUsuario'            => $idUsuario,

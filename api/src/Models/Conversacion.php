@@ -3,7 +3,7 @@ require_once __DIR__ . '/Mensaje.php';
 require_once __DIR__ . '/ParticipanteConversacion.php';
 
 /**
- * Entidad de Dominio: Conversacion (Iteración 2 — Sección 14.5.2)
+ * Entidad de Dominio: Conversacion
  */
 class Conversacion {
     private ?int $idConversacion;

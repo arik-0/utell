@@ -9,7 +9,7 @@
         <span class="badge badge-primary">Experiencia</span>
         <h1>Nueva Experiencia</h1>
       </div>
-      <button @click="submitPost" class="btn-publish" :disabled="isLoading || !form.texto.trim()">
+      <button @click="submitPost" class="btn-publish" :disabled="isLoading || !authStore.canCreateExperiencia || !form.texto.trim()">
         <span v-if="isLoading" class="btn-spinner"></span>
         <span v-else>Publicar</span>
       </button>
@@ -27,7 +27,19 @@
         </div>
       </div>
 
-      <form class="post-form" @submit.prevent="submitPost">
+      <div v-if="!authStore.canCreateExperiencia" class="form-card" style="text-align:center; padding:28px 22px; gap:14px;">
+        <h2 style="margin:0; font-size:18px; color:var(--text-strong);">Solo perfiles académicos verificados</h2>
+        <p style="margin:0; font-size:14px; color:var(--text-secondary); line-height:1.5;">
+          Las reseñas de Experiencia están reservadas a estudiantes, graduados y docentes verificados. Con tu perfil actual ({{ authStore.user?.tipoPerfil || 'Comunidad' }}) puedes publicar consultas abiertas para recibir orientación.
+        </p>
+        <div style="display:flex; justify-content:center; gap:10px; margin-top:6px;">
+          <button type="button" class="btn-publish" @click="router.replace('/create-consulta')">
+            Ir a Nueva Consulta
+          </button>
+        </div>
+      </div>
+
+      <form v-else class="post-form" @submit.prevent="submitPost">
         <div class="form-card">
           <div class="input-field">
             <label class="field-label">Título de la experiencia</label>

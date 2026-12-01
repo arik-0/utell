@@ -32,6 +32,7 @@
       </button>
 
       <button
+        v-if="authStore.isAdmin"
         class="mod-tab-btn"
         :class="{ active: activeTab === 'usuarios' }"
         @click="activeTab = 'usuarios'"
@@ -41,6 +42,7 @@
       </button>
 
       <button
+        v-if="authStore.isAdmin"
         class="mod-tab-btn"
         :class="{ active: activeTab === 'grupos' }"
         @click="activeTab = 'grupos'"
@@ -50,6 +52,7 @@
       </button>
 
       <button
+        v-if="authStore.isAdmin"
         class="mod-tab-btn"
         :class="{ active: activeTab === 'catalogos' }"
         @click="activeTab = 'catalogos'"
@@ -68,6 +71,7 @@
       </button>
 
       <button
+        v-if="authStore.isAdmin"
         class="mod-tab-btn"
         :class="{ active: activeTab === 'resguardo' }"
         @click="activeTab = 'resguardo'"
@@ -1064,13 +1068,14 @@ const fetchCatalogos = async () => {
 const initData = async () => {
   isLoading.value = true
   try {
-    await Promise.all([
+    const tareas = [
       fetchPublicaciones(),
-      fetchUsuarios(),
-      fetchGruposYPermisos(),
-      fetchLogs(),
-      fetchCatalogos()
-    ])
+      fetchLogs()
+    ]
+    if (authStore.isAdmin) {
+      tareas.push(fetchUsuarios(), fetchGruposYPermisos(), fetchCatalogos())
+    }
+    await Promise.all(tareas)
   } finally {
     isLoading.value = false
   }

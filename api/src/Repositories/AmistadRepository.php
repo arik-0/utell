@@ -122,7 +122,7 @@ class AmistadRepository {
     }
 
     /**
-     * Verifica si existe un vínculo habilitante para mensajería directa (CU12 / Sección 14.5).
+     * Verifica si existe un vínculo habilitante para mensajería directa.
      * Retorna true si:
      * 1. Son amigos aceptados en la red.
      * 2. Ya existe historial previo de mensajes intercambiados entre ambos.
