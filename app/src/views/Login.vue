@@ -504,7 +504,7 @@ onUnmounted(() => {
   min-height: 210px;
   width: 100%;
   background-image:
-    linear-gradient(rgba(229, 90, 43, 0.82), rgba(255, 107, 53, 0.78)),
+    linear-gradient(rgba(229, 90, 43, 0.88), rgba(255, 107, 53, 0.84)),
     url('/img/unsplash.png');
   background-blend-mode: multiply;
   background-size: cover;
@@ -518,7 +518,7 @@ onUnmounted(() => {
 
 .login-page.is-dark .top-section {
   background-image:
-    linear-gradient(rgba(204, 72, 28, 0.86), rgba(229, 90, 43, 0.82)),
+    linear-gradient(rgba(194, 65, 20, 0.90), rgba(229, 90, 43, 0.86)),
     url('/img/unsplash.png');
 }
 
@@ -848,17 +848,49 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     padding: 20px 24px;
+    background-color: #0F172A;
+    overflow: hidden;
+  }
+
+  .login-page::before {
+    content: '';
+    position: fixed;
+    inset: -24px;
     background-image: url('/img/login-bg.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+    filter: blur(10px) brightness(0.78) saturate(1.08);
+    transform: scale(1.04);
+    z-index: 0;
+    pointer-events: none;
   }
 
-  .login-page.is-dark {
-    background-image: linear-gradient(rgba(8, 13, 24, 0.58), rgba(8, 13, 24, 0.64)), url('/img/login-bg.jpg');
+  .login-page::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      135deg,
+      rgba(15, 23, 42, 0.58) 0%,
+      rgba(15, 23, 42, 0.48) 55%,
+      rgba(229, 90, 43, 0.30) 100%
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .login-page.is-dark::after {
+    background: linear-gradient(
+      135deg,
+      rgba(6, 10, 20, 0.80) 0%,
+      rgba(10, 17, 34, 0.74) 60%,
+      rgba(154, 52, 18, 0.34) 100%
+    );
   }
 
   .login-shell {
+    position: relative;
     flex-direction: row;
     flex: 0 0 auto;
     width: min(94vw, max(780px, calc(0.56 * max(100vw, 179.33dvh))));
