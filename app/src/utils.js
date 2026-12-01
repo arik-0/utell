@@ -375,7 +375,7 @@ export function exportReportToPrintPdf({
   ${kpisHtml}
   ${chartHtml}
   ${tableHtml}
-  <div class="rep-foot">Documento generado desde U-Tell — UAI Rosario</div>
+  <div class="rep-foot">Documento generado desde U-Tell</div>
 </body>
 </html>`)
   win.document.close()

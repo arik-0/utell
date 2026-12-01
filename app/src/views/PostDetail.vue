@@ -84,10 +84,10 @@
           </div>
           <template v-if="canManageItem(post.idUsuario)">
             <button class="action-btn" @click="openEditPostModal" style="margin-left:auto;">
-              ✏️ Editar
+              Editar
             </button>
             <button class="action-btn danger-action-btn" @click="deleteCurrentPost">
-              🗑️ Eliminar
+              Eliminar
             </button>
           </template>
         </div>
@@ -167,8 +167,12 @@
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span class="res-time">{{ timeAgo(res.fecha, res.hora) }}</span>
                   <template v-if="canManageItem(res.idUsuario) && editingReplyId !== res.idRespuesta">
-                    <button class="res-inline-btn" @click="startEditReply(res)" title="Editar respuesta">✏️</button>
-                    <button class="res-inline-btn res-inline-danger" @click="deleteReply(res)" title="Eliminar respuesta">🗑️</button>
+                    <button class="res-inline-btn" @click="startEditReply(res)" title="Editar respuesta" aria-label="Editar respuesta">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="res-inline-btn res-inline-danger" @click="deleteReply(res)" title="Eliminar respuesta" aria-label="Eliminar respuesta">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
                   </template>
                 </div>
               </div>
@@ -465,7 +469,7 @@ onMounted(() => {
   padding-bottom: 74px;
 }
 
-/* ─── Header ─── */
+/* Header */
 .detail-header {
   display: flex;
   align-items: center;
@@ -525,7 +529,7 @@ onMounted(() => {
   align-items: center;
 }
 
-/* ─── Loading / Error ─── */
+/* Loading / Error */
 .loading-state {
   display: flex;
   flex-direction: column;
@@ -557,7 +561,7 @@ onMounted(() => {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Content ─── */
+/* Content */
 .detail-content {
   flex: 1;
   overflow-y: auto;
@@ -706,7 +710,7 @@ onMounted(() => {
   cursor: default;
 }
 
-/* ─── Responses Section ─── */
+/* Responses Section */
 .responses-section {
   padding: 18px 16px;
 }
@@ -831,7 +835,7 @@ onMounted(() => {
   margin: 0;
 }
 
-/* ─── Reply Bar ─── */
+/* Reply Bar */
 .reply-bar {
   position: fixed;
   bottom: 0;

@@ -1,18 +1,16 @@
 <template>
   <div class="dashboard-page">
-    <!-- ═════════════════════════════════════════════════════════════
-         LOGIN MODAL / AUTHENTICATION GATE (SOLO UNIVERSIDADES Y ADMINS)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- LOGIN MODAL / AUTHENTICATION GATE (SOLO UNIVERSIDADES Y ADMINS) -->
     <div v-if="!isAuthorized" class="auth-gate-container animate-fadein-up">
       <div class="auth-gate-card">
         <div class="auth-gate-header">
-          <div class="uai-badge">UAI • Bases de Datos Aplicada</div>
+          <div class="uai-badge">U-Tell • Panel Institucional</div>
           <div class="access-restriction-tag">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span>Acceso Restringido: Universidades y Staff</span>
           </div>
           <h2 class="auth-title">Tablero de Control Académico</h2>
-          <p class="auth-subtitle">Módulo analítico institucional reservado exclusivamente para autoridades universitarias, administradores y moderadores de cátedra.</p>
+          <p class="auth-subtitle">Panel analítico reservado para instituciones educativas y administración.</p>
         </div>
 
         <div v-if="authStore.user && !isAuthorized" class="alert-box alert-warning">
@@ -63,22 +61,22 @@
         </form>
 
         <div class="auth-demo-hint">
-          <strong>Cuentas autorizadas para evaluación de cátedra (clic para autocompletar):</strong>
+          <strong>Accesos rápidos de prueba:</strong>
           <div class="demo-accounts-grid">
             <div class="demo-account-item" @click="setDemoAccount('rectorado@uai.edu.ar')">
-              <span class="demo-role-badge badge-uni">🏛️ Universidad UAI</span>
+              <span class="demo-role-badge badge-uni">Universidad</span>
               <code>rectorado@uai.edu.ar</code>
             </div>
             <div class="demo-account-item" @click="setDemoAccount('admin@uai.edu.ar')">
-              <span class="demo-role-badge badge-admin">🛡️ Administrador</span>
+              <span class="demo-role-badge badge-admin">Administrador</span>
               <code>admin@uai.edu.ar</code>
             </div>
             <div class="demo-account-item" @click="setDemoAccount('moderador@uai.edu.ar')">
-              <span class="demo-role-badge badge-mod">⚖️ Moderador</span>
+              <span class="demo-role-badge badge-mod">Moderador</span>
               <code>moderador@uai.edu.ar</code>
             </div>
             <div class="demo-account-item" @click="setDemoAccount('lucia.albarracin@uai.edu.ar')">
-              <span class="demo-role-badge badge-doc">🎓 Docente Cátedra</span>
+              <span class="demo-role-badge badge-doc">Docente</span>
               <code>lucia.albarracin@uai.edu.ar</code>
             </div>
           </div>
@@ -88,27 +86,25 @@
     </div>
 
 
-    <!-- ═════════════════════════════════════════════════════════════
-         DASHBOARD MAIN CONTAINER (AUTHENTICATED)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- DASHBOARD MAIN CONTAINER (AUTHENTICATED) -->
     <div v-else class="dashboard-wrapper animate-fadein-up">
-      <!-- ─── TOP NAVBAR & BREADCRUMBS ─── -->
+      <!-- TOP NAVBAR & BREADCRUMBS -->
       <header class="dashboard-header">
         <div class="header-main-row">
           <div class="header-brand">
             <div class="header-logo-badge">U-TELL BI</div>
             <div>
               <h1 class="header-title">Tablero de Control Académico e Institucional</h1>
-              <span class="header-subtitle">Cátedra de Bases de Datos Aplicada — Universidad Abierta Interamericana</span>
+              <span class="header-subtitle">Indicadores de satisfacción y actividad universitaria</span>
             </div>
           </div>
 
           <div class="header-user-actions">
             <button class="btn btn-secondary btn-sm" @click="exportCurrentDashboardCsv" title="Exportar tabla a CSV (Excel)">
-              ⬇ Exportar CSV
+              Exportar CSV
             </button>
             <button class="btn btn-primary btn-sm" @click="exportCurrentDashboardPdf" title="Generar informe imprimible / PDF">
-              🖨️ Exportar PDF
+              Exportar PDF
             </button>
             <div class="user-pill">
               <span class="user-dot"></span>
@@ -119,7 +115,7 @@
           </div>
         </div>
 
-        <!-- ─── BREADCRUMBS MULTINIVEL (DRILL-UP) ─── -->
+        <!-- BREADCRUMBS MULTINIVEL (DRILL-UP) -->
         <nav class="drill-breadcrumbs">
           <button 
             class="breadcrumb-item" 
@@ -154,7 +150,7 @@
         </nav>
       </header>
 
-      <!-- ─── LEYENDA VISUAL DE SEMAFORIZACIÓN (OBLIGATORIA) ─── -->
+      <!-- LEYENDA VISUAL DE SEMAFORIZACIÓN (OBLIGATORIA) -->
       <div class="semaphore-legend-card">
         <div class="legend-header">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -163,28 +159,26 @@
         <div class="legend-pills">
           <div class="legend-pill pill-green">
             <span class="status-indicator indicator-green"></span>
-            <strong>🟢 Favorable / Excelente:</strong> Promedio ≥ 4.50 / 5.00
+            <strong>Favorable / Excelente:</strong> Promedio ≥ 4.50 / 5.00
           </div>
           <div class="legend-pill pill-yellow">
             <span class="status-indicator indicator-yellow"></span>
-            <strong>🟡 Advertencia / Regular:</strong> Promedio 3.50 a 4.49 / 5.00
+            <strong>Advertencia / Regular:</strong> Promedio 3.50 a 4.49 / 5.00
           </div>
           <div class="legend-pill pill-red">
             <span class="status-indicator indicator-red"></span>
-            <strong>🔴 Crítico / Insatisfactorio:</strong> Promedio &lt; 3.50 / 5.00
+            <strong>Crítico / Insatisfactorio:</strong> Promedio &lt; 3.50 / 5.00
           </div>
           <div class="legend-pill pill-sin-datos">
             <span class="status-indicator indicator-gray"></span>
-            <strong>⚪ Sin datos:</strong> Sin publicaciones o evaluaciones registradas
+            <strong>Sin datos:</strong> Sin publicaciones o evaluaciones registradas
           </div>
         </div>
       </div>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           VISTA NIVEL 1: PANORAMA GLOBAL
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- VISTA NIVEL 1: PANORAMA GLOBAL -->
       <section v-if="currentLevel === 1" class="dashboard-level-view">
-        <!-- ─── CARDS DE KPIS CONSOLIDADOS ─── -->
+        <!-- CARDS DE KPIS CONSOLIDADOS -->
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-icon icon-blue">
@@ -245,7 +239,7 @@
           </div>
         </div>
 
-        <!-- ─── GRÁFICO COMPARATIVO CHART.JS ─── -->
+        <!-- GRÁFICO COMPARATIVO CHART.JS -->
         <div class="chart-section-card">
           <div class="chart-header">
             <div>
@@ -263,7 +257,7 @@
           </div>
         </div>
 
-        <!-- ─── TABLA INTERACTIVA DE UNIVERSIDADES (DRILL-DOWN TRIGGER) ─── -->
+        <!-- TABLA INTERACTIVA DE UNIVERSIDADES (DRILL-DOWN TRIGGER) -->
         <div class="table-card">
           <div class="table-toolbar">
             <div class="toolbar-title-wrap">
@@ -352,11 +346,9 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           VISTA NIVEL 2: DRILL-DOWN UNIVERSIDAD (SEDES Y CARRERAS)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- VISTA NIVEL 2: DRILL-DOWN UNIVERSIDAD (SEDES Y CARRERAS) -->
       <section v-else-if="currentLevel === 2" class="dashboard-level-view">
-        <!-- ─── CONTEXT HEADER DE LA UNIVERSIDAD ─── -->
+        <!-- CONTEXT HEADER DE LA UNIVERSIDAD -->
         <div class="context-hero-card">
           <div class="context-hero-left">
             <button class="btn-back" @click="goToLevel1" title="Volver al Panorama Global">
@@ -366,10 +358,10 @@
             <div class="context-info-wrap">
               <h2 class="context-title">{{ selectedUni?.universidad }}</h2>
               <div class="context-meta-tags">
-                <span class="meta-tag">📧 {{ selectedUni?.email }}</span>
-                <span v-if="selectedUni?.celular" class="meta-tag">📞 {{ selectedUni?.celular }}</span>
-                <span class="meta-tag">🏛️ {{ level2Data?.sedes?.length || 0 }} Sedes Activas</span>
-                <span class="meta-tag">📚 {{ level2Data?.sedes_carreras?.length || 0 }} Carreras Ofertadas</span>
+                <span class="meta-tag">{{ selectedUni?.email }}</span>
+                <span v-if="selectedUni?.celular" class="meta-tag">Tel: {{ selectedUni?.celular }}</span>
+                <span class="meta-tag">{{ level2Data?.sedes?.length || 0 }} Sedes Activas</span>
+                <span class="meta-tag">{{ level2Data?.sedes_carreras?.length || 0 }} Carreras Ofertadas</span>
               </div>
             </div>
           </div>
@@ -392,7 +384,7 @@
           </div>
         </div>
 
-        <!-- ─── DESGLOSE DE SCORES INSTITUCIONALES ─── -->
+        <!-- DESGLOSE DE SCORES INSTITUCIONALES -->
         <div class="scores-triad-grid">
           <div class="triad-card">
             <span class="triad-title">Rigor Académico</span>
@@ -411,7 +403,7 @@
           </div>
         </div>
 
-        <!-- ─── GRÁFICO: DISTRIBUCIÓN DE CARRERAS POR SEMÁFORO ─── -->
+        <!-- GRÁFICO: DISTRIBUCIÓN DE CARRERAS POR SEMÁFORO -->
         <div class="chart-card chart-card-sm">
           <h3 class="table-title">Distribución de carreras por estado</h3>
           <p class="table-subtitle">Cantidad de carreras de la universidad en cada estado del semáforo</p>
@@ -419,7 +411,7 @@
         </div>
 
 
-        <!-- ─── LISTADO DE SEDES Y CARRERAS (OFERTA ACADÉMICA) ─── -->
+        <!-- LISTADO DE SEDES Y CARRERAS (OFERTA ACADÉMICA) -->
         <div class="table-card">
           <div class="table-toolbar">
             <div>
@@ -494,11 +486,9 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           VISTA NIVEL 3: DETALLE GRANULAR CARRERA/SEDE (PUBLICACIONES E INTERACCIONES)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- VISTA NIVEL 3: DETALLE GRANULAR CARRERA/SEDE (PUBLICACIONES E INTERACCIONES) -->
       <section v-else-if="currentLevel === 3" class="dashboard-level-view">
-        <!-- ─── CONTEXT HEADER DE CARRERA Y SEDE ─── -->
+        <!-- CONTEXT HEADER DE CARRERA Y SEDE -->
         <div class="context-hero-card">
           <div class="context-hero-left">
             <button class="btn-back" @click="goToLevel2(level3Data.contexto.idUniversidad)" title="Volver al Nivel 2">
@@ -509,9 +499,9 @@
               <div class="badge-accent-sm">{{ level3Data?.contexto?.universidad }}</div>
               <h2 class="context-title">{{ level3Data?.contexto?.carrera }}</h2>
               <div class="context-meta-tags">
-                <span class="meta-tag">📍 {{ level3Data?.contexto?.sede }} ({{ level3Data?.contexto?.ciudad }}, {{ level3Data?.contexto?.provincia }})</span>
-                <span v-if="level3Data?.contexto?.telefono" class="meta-tag">📞 {{ level3Data?.contexto?.telefono }}</span>
-                <span v-if="isSafeHttpUrl(level3Data?.contexto?.web)" class="meta-tag">🌐 <a :href="level3Data?.contexto?.web" target="_blank" rel="noopener noreferrer" class="link-inline">{{ level3Data?.contexto?.web }}</a></span>
+                <span class="meta-tag">{{ level3Data?.contexto?.sede }} ({{ level3Data?.contexto?.ciudad }}, {{ level3Data?.contexto?.provincia }})</span>
+                <span v-if="level3Data?.contexto?.telefono" class="meta-tag">Tel: {{ level3Data?.contexto?.telefono }}</span>
+                <span v-if="isSafeHttpUrl(level3Data?.contexto?.web)" class="meta-tag"><a :href="level3Data?.contexto?.web" target="_blank" rel="noopener noreferrer" class="link-inline">{{ level3Data?.contexto?.web }}</a></span>
               </div>
               <p v-if="level3Data?.contexto?.descripcion" class="context-desc">{{ level3Data?.contexto?.descripcion }}</p>
             </div>
@@ -535,14 +525,14 @@
           </div>
         </div>
 
-        <!-- ─── GRÁFICO: PUNTUACIONES DE LA CARRERA EN LA SEDE ─── -->
+        <!-- GRÁFICO: PUNTUACIONES DE LA CARRERA EN LA SEDE -->
         <div class="chart-card chart-card-sm">
           <h3 class="table-title">Puntuaciones de la carrera</h3>
           <p class="table-subtitle">Promedio por dimensión evaluada (escala 1 a 5)</p>
           <div class="chart-wrap-sm"><canvas ref="level3ChartCanvas"></canvas></div>
         </div>
 
-        <!-- ─── LISTADO GRANULAR DE PUBLICACIONES Y EXPERIENCIAS ─── -->
+        <!-- LISTADO GRANULAR DE PUBLICACIONES Y EXPERIENCIAS -->
         <div class="table-card">
           <div class="table-toolbar">
             <div>
@@ -593,15 +583,15 @@
               <div v-if="pub.tipoPublicacion === 'Experiencia'" class="pub-scores-matrix">
                 <div class="matrix-item">
                   <span class="matrix-label">Académico</span>
-                  <span class="matrix-score">⭐ {{ pub.puntuacionAcademica }}/5</span>
+                  <span class="matrix-score">{{ pub.puntuacionAcademica }}/5</span>
                 </div>
                 <div class="matrix-item">
                   <span class="matrix-label">Clima</span>
-                  <span class="matrix-score">👥 {{ pub.puntuacionClima }}/5</span>
+                  <span class="matrix-score">{{ pub.puntuacionClima }}/5</span>
                 </div>
                 <div class="matrix-item">
                   <span class="matrix-label">Infraestructura</span>
-                  <span class="matrix-score">🏢 {{ pub.puntuacionInfraestructura }}/5</span>
+                  <span class="matrix-score">{{ pub.puntuacionInfraestructura }}/5</span>
                 </div>
                 <div class="matrix-item matrix-total">
                   <span class="matrix-label">Promedio Reseña</span>
@@ -709,7 +699,7 @@ const filteredUniversities = computed(() => {
   )
 })
 
-// ─── AUTHENTICATION HANDLER ──────────────────────────────────────────────────
+// AUTHENTICATION HANDLER
 const handleDashboardLogin = async () => {
   loginError.value = ''
   isLoggingIn.value = true
@@ -739,7 +729,7 @@ const handleLogout = () => {
   router.push('/')
 }
 
-// ─── DATA LOADERS (DRILL-DOWN & DRILL-UP) ─────────────────────────────────────
+// DATA LOADERS (DRILL-DOWN & DRILL-UP)
 const fetchLevel1Data = async () => {
   isLoading.value = true
   try {
@@ -803,7 +793,7 @@ const goToLevel3 = async (idSede, idCarrera) => {
   }
 }
 
-// ─── SEMAPHORE UTILITIES ─────────────────────────────────────────────────────
+// SEMAPHORE UTILITIES
 const getSemaphoreBadgeClass = (score, estado) => {
   if (estado === 'SIN_DATOS' || !score || Number(score) === 0) return 'badge-sin-datos'
   const s = Number(score)
@@ -833,7 +823,7 @@ const getSemaphoreLabel = (estado) => {
   return estado
 }
 
-// ─── EXPORTACIÓN DE INFORMES BI (CSV + PDF) ───────────────────────────────────
+// EXPORTACIÓN DE INFORMES BI (CSV + PDF)
 const buildDashboardExportPayload = () => {
   const fechaSlug = new Date().toISOString().slice(0, 10)
   const actor = `${authStore.user?.nombre || ''} ${authStore.user?.apellido || ''}`.trim()
@@ -950,7 +940,7 @@ const exportCurrentDashboardPdf = () => {
   }
 }
 
-// ─── CHART.JS RENDERING ──────────────────────────────────────────────────────
+// CHART.JS RENDERING
 const renderGlobalChart = () => {
   if (!globalChartCanvas.value) return
   if (chartInstance) chartInstance.destroy()
@@ -1075,7 +1065,7 @@ onUnmounted(() => {
   color: var(--text-body);
 }
 
-/* ─── Auth Gate Card ─── */
+/* Auth Gate Card */
 .auth-gate-container {
   display: flex;
   justify-content: center;
@@ -1250,7 +1240,7 @@ onUnmounted(() => {
   font-weight: 700;
 }
 
-/* ─── Dashboard Shell ─── */
+/* Dashboard Shell */
 .dashboard-wrapper {
   display: flex;
   flex-direction: column;
@@ -1345,7 +1335,7 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
-/* ─── Breadcrumbs (Drill-Up) ─── */
+/* Breadcrumbs (Drill-Up) */
 .drill-breadcrumbs {
   display: flex;
   align-items: center;
@@ -1387,7 +1377,7 @@ onUnmounted(() => {
   font-size: 12px;
 }
 
-/* ─── Semaphore Legend ─── */
+/* Semaphore Legend */
 .semaphore-legend-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1435,7 +1425,7 @@ onUnmounted(() => {
 .indicator-yellow { background: #F59E0B; box-shadow: 0 0 6px rgba(245,158,11,0.5); }
 .indicator-red { background: #EF4444; box-shadow: 0 0 6px rgba(239,68,68,0.5); }
 
-/* ─── KPIs Grid ─── */
+/* KPIs Grid */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -1501,7 +1491,7 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-/* ─── Semaphore Badges ─── */
+/* Semaphore Badges */
 .semaphore-badge {
   display: inline-flex;
   align-items: center;
@@ -1558,7 +1548,7 @@ onUnmounted(() => {
   background: #94A3B8;
 }
 
-/* ─── Chart Section ─── */
+/* Chart Section */
 .chart-section-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1609,7 +1599,7 @@ onUnmounted(() => {
   position: relative;
 }
 
-/* ─── Tables ─── */
+/* Tables */
 .table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1752,7 +1742,7 @@ onUnmounted(() => {
   color: var(--text-strong);
 }
 
-/* ─── Level 2 & 3 Context Hero ─── */
+/* Level 2 & 3 Context Hero */
 .context-hero-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1852,7 +1842,7 @@ onUnmounted(() => {
   margin-bottom: 6px;
 }
 
-/* ─── Scores Triad Grid ─── */
+/* Scores Triad Grid */
 .scores-triad-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1891,7 +1881,7 @@ onUnmounted(() => {
 .fill-amber { background: #F59E0B; }
 .fill-emerald { background: #10B981; }
 
-/* ─── Level 3 Publication Cards ─── */
+/* Level 3 Publication Cards */
 .publications-feed-grid {
   display: flex;
   flex-direction: column;
@@ -2027,7 +2017,7 @@ onUnmounted(() => {
 
 .text-red { color: #EF4444; }
 
-/* ─── Replies Thread ─── */
+/* Replies Thread */
 .replies-thread-section {
   background: var(--bg-card);
   border-radius: var(--radius-md);

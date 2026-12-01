@@ -45,13 +45,13 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    // ─── Persist user to state + localStorage ─────────────────────────────
+    // Persist user to state + localStorage
     _setUser(data) {
       this.user = data
       localStorage.setItem('utell_user', JSON.stringify(data))
     },
 
-    // ─── Extract readable message from Axios / API errors ─────────────────
+    // Extract readable message from Axios / API errors
     _extractErrorMessage(err) {
       const respData = err?.response?.data
       if (respData) {
@@ -62,7 +62,7 @@ export const useAuthStore = defineStore('auth', {
       return err?.message || 'Credenciales incorrectas'
     },
 
-    // ─── Parse the API response and extract the user object ───────────────
+    // Parse the API response and extract the user object
     _parseUserResponse(raw) {
       let data = raw
       if (typeof data === 'string') {
@@ -82,7 +82,7 @@ export const useAuthStore = defineStore('auth', {
       throw new Error('Credenciales incorrectas')
     },
 
-    // ─── Classic email/password login ─────────────────────────────────────
+    // Classic email/password login
     async login(email, password) {
       const fd = new FormData()
       fd.append('email', email)
@@ -103,7 +103,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // ─── Google OAuth login ───────────────────────────────────────────────
+    // Google OAuth login
     // Sends the Google JWT credential to the backend for verification.
     // The backend decodes it, finds or creates the user, and returns the user object.
     async loginWithGoogle(credential) {
@@ -120,7 +120,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // ─── Update partial user data in state + storage ──────────────────────
+    // Update partial user data in state + storage
     updateUser(partial) {
       if (this.user) {
         this.user = { ...this.user, ...partial }
@@ -128,7 +128,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // ─── Logout (con auditoría Punto T06) ─────────────────────────────────
+    // Logout
     logout() {
       const uid = this.user?.idUsuario || 0
       const mail = this.user?.email || ''

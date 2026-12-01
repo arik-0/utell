@@ -8,7 +8,7 @@
         </button>
         <div>
           <h1 class="mod-title">Panel de Seguridad, Moderación y Auditoría</h1>
-          <p class="mod-subtitle">Gestión de contenidos, usuarios, grupos RBAC, trazabilidad forense y resguardo (Puntos T02 / T03 / T06 / T07)</p>
+          <p class="mod-subtitle">Gestión de publicaciones, usuarios, permisos, auditoría y respaldos</p>
         </div>
       </div>
 
@@ -64,7 +64,7 @@
         @click="activeTab = 'auditoria'"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
-        <span>Auditoría T06 ({{ logs.length }})</span>
+        <span>Auditoría ({{ logs.length }})</span>
       </button>
 
       <button
@@ -73,7 +73,7 @@
         @click="activeTab = 'resguardo'"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Resguardo T07 (Backups)</span>
+        <span>Respaldos</span>
       </button>
     </div>
 
@@ -85,9 +85,7 @@
 
     <!-- Main Content -->
     <div v-else class="mod-content">
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB 1: PUBLICACIONES (CU6)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB 1: PUBLICACIONES -->
       <section v-if="activeTab === 'publicaciones'" class="tab-pane animate-fadein-up">
         <div class="pane-toolbar">
           <div class="search-box">
@@ -152,8 +150,8 @@
               <h4 v-if="pub.titulo" class="card-title">{{ pub.titulo }}</h4>
               <p class="card-text">{{ pub.texto }}</p>
               <div class="academic-tags">
-                <span v-if="pub.nombreUniversidad" class="tag-chip">🏛 {{ pub.nombreUniversidad }}</span>
-                <span v-if="pub.nombreCarrera" class="tag-chip">🎓 {{ pub.nombreCarrera }}</span>
+                <span v-if="pub.nombreUniversidad" class="tag-chip">{{ pub.nombreUniversidad }}</span>
+                <span v-if="pub.nombreCarrera" class="tag-chip">{{ pub.nombreCarrera }}</span>
               </div>
             </div>
 
@@ -162,7 +160,7 @@
                 Ver Post
               </button>
               <button class="btn btn-sm btn-secondary" @click="openPubModal(pub)">
-                ✏️ Editar
+                Editar
               </button>
               <button v-if="pub.estado !== 'eliminado'" class="btn btn-sm btn-danger-outline" @click="moderarPost(pub, 'eliminar')">
                 Ocultar / Eliminar
@@ -178,9 +176,7 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB 2: USUARIOS, ROLES Y CLAVES (PUNTOS T02 / T03 / CU5)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB 2: USUARIOS, ROLES Y CLAVES -->
       <section v-else-if="activeTab === 'usuarios'" class="tab-pane animate-fadein-up">
         <div class="pane-toolbar">
           <div class="search-box">
@@ -248,7 +244,7 @@
                   <div class="multi-groups-cell">
                     <div class="group-chips" v-if="u.grupos && u.grupos.length">
                       <span v-for="g in u.grupos" :key="g.idGrupoPermiso" class="group-chip">
-                        🛡️ {{ g.nombre }}
+                        {{ g.nombre }}
                         <button
                           type="button"
                           class="chip-remove-btn"
@@ -280,14 +276,14 @@
                       title="Editar datos del usuario"
                       @click="openUserModal(u)"
                     >
-                      ✏️ Editar
+                      Editar
                     </button>
                     <button
                       class="btn btn-xs btn-secondary"
                       title="Resetear contraseña del usuario"
                       @click="resetearClave(u)"
                     >
-                      🔑 Reset Clave
+                      Reset Clave
                     </button>
                     <button
                       v-if="u.estadoCuenta === 'activo'"
@@ -317,14 +313,12 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB 3: GRUPOS Y PERMISOS RBAC (PUNTOS T02 y T03)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB 3: GRUPOS Y PERMISOS RBAC -->
       <section v-else-if="activeTab === 'grupos'" class="tab-pane animate-fadein-up">
         <div class="pane-toolbar">
           <div>
-            <h3 class="section-subtitle">Administración de Grupos de Permisos (Patrón Composite RBAC)</h3>
-            <p class="text-xs text-muted">Agrega, modifica o elimina grupos de seguridad y asigna permisos granulares.</p>
+            <h3 class="section-subtitle">Grupos de Permisos</h3>
+            <p class="text-xs text-muted">Agrega, modifica o elimina grupos de seguridad y asigna permisos.</p>
           </div>
           <button class="btn btn-primary btn-sm" @click="openGrupoModal()">
             + Nuevo Grupo de Permisos
@@ -335,10 +329,10 @@
           <div v-for="g in gruposPermiso" :key="g.idGrupoPermiso" class="mod-card">
             <div class="card-head">
               <div>
-                <h4 class="card-title" style="margin-bottom:2px;">🛡️ {{ g.nombre }}</h4>
+                <h4 class="card-title" style="margin-bottom:2px;">{{ g.nombre }}</h4>
                 <span class="text-xs text-muted">ID Grupo: #{{ g.idGrupoPermiso }} • {{ g.totalUsuarios || 0 }} miembro(s)</span>
                 <span v-if="g.nombreGrupoPadre" class="text-xs d-block" style="color:var(--primary); font-weight:600;">
-                  ↳ Hereda (Composite): {{ g.nombreGrupoPadre }}
+                  Hereda de: {{ g.nombreGrupoPadre }}
                 </span>
               </div>
               <span class="badge badge-primary">{{ (g.codigosEfectivos || g.permisos || []).length }} efectivos</span>
@@ -348,7 +342,7 @@
               <p class="card-text">{{ g.descripcion || 'Sin descripción especificada.' }}</p>
               <div class="academic-tags" v-if="g.permisos && g.permisos.length">
                 <span v-for="p in g.permisos" :key="p.idPermiso" class="tag-chip font-mono">
-                  ✓ {{ p.codigoAccion }}
+                  {{ p.codigoAccion }}
                 </span>
               </div>
               <div
@@ -361,9 +355,9 @@
                   :key="cod"
                   class="tag-chip font-mono"
                   style="opacity:0.8;"
-                  title="Heredado por Composite"
+                  title="Heredado del grupo padre"
                 >
-                  ↳ {{ cod }}
+                  {{ cod }}
                 </span>
               </div>
               <p v-if="!(g.permisos && g.permisos.length) && !(g.codigosEfectivos && g.codigosEfectivos.length)" class="text-xs text-muted">
@@ -405,7 +399,7 @@
                 <td><strong>{{ rol.nombreRol }}</strong></td>
                 <td>
                   <div class="btn-group-sm">
-                    <button class="btn btn-xs btn-secondary" @click="openRolModal(rol)">✏️ Editar</button>
+                    <button class="btn btn-xs btn-secondary" @click="openRolModal(rol)">Editar</button>
                     <button class="btn btn-xs btn-danger-outline" @click="eliminarRol(rol)">Eliminar</button>
                   </div>
                 </td>
@@ -439,7 +433,7 @@
                 <td>{{ perm.nombre }}</td>
                 <td>
                   <div class="btn-group-sm">
-                    <button class="btn btn-xs btn-secondary" @click="openPermisoModal(perm)">✏️ Editar</button>
+                    <button class="btn btn-xs btn-secondary" @click="openPermisoModal(perm)">Editar</button>
                     <button class="btn btn-xs btn-danger-outline" @click="eliminarPermiso(perm)">Eliminar</button>
                   </div>
                 </td>
@@ -449,9 +443,7 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB CATALOGOS ABM: UNIVERSIDADES, SEDES, CARRERAS, OFERTA Y GEOGRAFÍA
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB CATALOGOS ABM: UNIVERSIDADES, SEDES, CARRERAS, OFERTA Y GEOGRAFÍA -->
       <section v-else-if="activeTab === 'catalogos'" class="tab-pane animate-fadein-up">
         <div class="pane-toolbar">
           <div class="filter-pills">
@@ -510,8 +502,8 @@
                 </td>
                 <td>
                   <div class="btn-group-sm">
-                    <button class="btn btn-xs btn-secondary" @click="openCatalogoModal(row)">✏️ Editar</button>
-                    <button class="btn btn-xs btn-danger-outline" @click="eliminarCatalogo(row)">🗑️ Eliminar</button>
+                    <button class="btn btn-xs btn-secondary" @click="openCatalogoModal(row)">Editar</button>
+                    <button class="btn btn-xs btn-danger-outline" @click="eliminarCatalogo(row)">Eliminar</button>
                   </div>
                 </td>
               </tr>
@@ -520,9 +512,7 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB 4: LOG DE AUDITORÍA Y TRAZABILIDAD (PUNTO T06 / CU9)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB 4: LOG DE AUDITORÍA Y TRAZABILIDAD -->
       <section v-else-if="activeTab === 'auditoria'" class="tab-pane animate-fadein-up">
         <div class="pane-toolbar">
           <div class="search-box">
@@ -544,10 +534,10 @@
             Refrescar Log
           </button>
           <button class="btn btn-secondary btn-sm" @click="exportAuditoriaCsv" title="Exportar auditoría filtrada a CSV">
-            ⬇ CSV
+            CSV
           </button>
           <button class="btn btn-primary btn-sm" @click="exportAuditoriaPdf" title="Imprimir / Guardar reporte de auditoría en PDF">
-            🖨️ PDF
+            PDF
           </button>
         </div>
 
@@ -603,20 +593,18 @@
         </div>
       </section>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           TAB 5: RESGUARDO Y RESTAURACIÓN (PUNTO T07 / CU9)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- TAB 5: RESGUARDO Y RESTAURACIÓN -->
       <section v-else-if="activeTab === 'resguardo'" class="tab-pane animate-fadein-up">
         <div class="mod-card" style="margin-bottom:20px;">
           <div class="card-head">
             <div>
-              <h3 class="card-title" style="font-size:1.1rem;">📦 Subsistema de Resguardo y Restauración Transaccional (Punto T07)</h3>
+              <h3 class="card-title" style="font-size:1.1rem;">Copias de Seguridad y Restauración</h3>
               <p class="text-sm text-secondary" style="margin:4px 0 0;">
                 Genera en tiempo real un volcado SQL completo de todas las tablas de U-Tell junto con su suma de verificación criptográfica <strong>SHA-256</strong> para garantizar la integridad y recuperabilidad ante desastres.
               </p>
             </div>
             <button class="btn btn-primary" :disabled="isGeneratingBackup" @click="generarYDescargarBackup">
-              {{ isGeneratingBackup ? 'Generando Resguardo...' : '⬇ Generar y Descargar Backup SQL + SHA-256' }}
+              {{ isGeneratingBackup ? 'Generando Respaldo...' : 'Generar y Descargar Backup SQL' }}
             </button>
           </div>
 
@@ -643,7 +631,7 @@
         <div v-if="lastBackup" class="mod-card animate-fadein-up">
           <div class="card-head">
             <div>
-              <h4 class="card-title">✅ Último Resguardo Generado: {{ lastBackup.nombreArchivo }}</h4>
+              <h4 class="card-title">Último respaldo generado: {{ lastBackup.nombreArchivo }}</h4>
               <span class="text-xs text-muted">Fecha: {{ lastBackup.fechaHora }} • Tamaño: {{ (lastBackup.tamanioBytes / 1024).toFixed(2) }} KB</span>
             </div>
             <div class="status-badges">
@@ -665,7 +653,7 @@
       </section>
     </div>
 
-    <!-- Modal: Crear / Editar Grupo de Permisos (Puntos T02/T03) -->
+    <!-- Modal: Crear / Editar Grupo de Permisos -->
     <div v-if="showGrupoModal" class="modal-backdrop" @click.self="showGrupoModal = false">
       <div class="modal-card">
         <h3 class="card-title" style="font-size:1.1rem; margin-bottom:12px;">
@@ -681,7 +669,7 @@
             <input type="text" v-model="grupoForm.descripcion" class="search-input" style="padding-left:12px;" placeholder="Responsabilidades del grupo..." />
           </div>
           <div class="form-field">
-            <label>Grupo Heredado / Subgrupo Base (Patrón Composite, opcional)</label>
+            <label>Grupo Padre (opcional)</label>
             <select v-model="grupoForm.idGrupoPadre" class="search-input" style="padding-left:12px;">
               <option :value="null">— Ninguno (grupo independiente) —</option>
               <option
@@ -710,7 +698,7 @@
       </div>
     </div>
 
-    <!-- Modal: Agregar / Editar Usuario desde Administración (Puntos T02/T03) -->
+    <!-- Modal: Agregar / Editar Usuario desde Administración -->
     <div v-if="showUserModal" class="modal-backdrop" @click.self="showUserModal = false">
       <div class="modal-card" style="max-height:90vh; overflow-y:auto;">
         <h3 class="card-title" style="font-size:1.1rem; margin-bottom:12px;">
@@ -745,7 +733,7 @@
               <option value="Docente">Docente</option>
               <option value="Moderador">Moderador</option>
               <option value="Administrador">Administrador</option>
-              <option v-if="authStore.isOwner" value="Dueño">👑 Dueño del Sistema</option>
+              <option v-if="authStore.isOwner" value="Dueño">Dueño</option>
             </select>
           </div>
           <div v-if="userForm.idUsuario" class="form-field">
@@ -755,7 +743,7 @@
             </select>
           </div>
           <div v-if="userForm.idUsuario" class="form-field">
-            <label>Grupos de Permisos Asignados (Múltiples — Composite RBAC)</label>
+            <label>Grupos de Permisos Asignados</label>
             <div class="perms-checklist">
               <label v-for="g in gruposPermiso" :key="g.idGrupoPermiso" class="perm-check-item">
                 <input type="checkbox" :value="Number(g.idGrupoPermiso)" v-model="userForm.grupos" />
@@ -1092,7 +1080,7 @@ onMounted(() => {
   initData()
 })
 
-// ─── Filtered Computeds ───────────────────────────────────────────────────────
+// Filtered Computeds
 const filteredPublicaciones = computed(() => {
   let list = publicaciones.value
   if (filterPubEstado.value === 'activo') {
@@ -1145,7 +1133,7 @@ const filteredLogs = computed(() => {
   )
 })
 
-// ─── Actions ──────────────────────────────────────────────────────────────────
+// Actions
 const moderarPost = async (pub, accion) => {
   let motivo = null
   if (accion === 'eliminar') {
@@ -1239,7 +1227,7 @@ const cambiarEstadoUsuario = async (user, accion) => {
   }
 }
 
-// ─── ABM Publicaciones desde Moderación ───────────────────────────────────────
+// ABM Publicaciones desde Moderación
 const openPubModal = (pub = null) => {
   if (pub) {
     pubForm.value = {
@@ -1288,7 +1276,7 @@ const guardarPublicacion = async () => {
   }
 }
 
-// ─── ABM Usuarios desde Admin (Puntos T02/T03) ─────────────────────────────────
+// ABM Usuarios desde Admin
 const openUserModal = (user = null) => {
   if (user) {
     userForm.value = {
@@ -1346,7 +1334,7 @@ const guardarUsuarioModal = async () => {
   }
 }
 
-// ─── ABM Grupos de Permisos (Puntos T02/T03 + Composite) ──────────────────────
+// ABM Grupos de Permisos
 const openGrupoModal = (grupo = null) => {
   if (grupo) {
     grupoForm.value = {
@@ -1391,7 +1379,7 @@ const eliminarGrupo = async (grupo) => {
   }
 }
 
-// ─── ABM Roles y Permisos ─────────────────────────────────────────────────────
+// ABM Roles y Permisos
 const openRolModal = (rol = null) => {
   rolForm.value = rol
     ? { idRol: rol.idRol, nombreRol: rol.nombreRol }
@@ -1464,7 +1452,7 @@ const eliminarPermiso = async (perm) => {
   }
 }
 
-// ─── ABM Catálogos Académicos y Geográficos (Tabla Parametrizada) ──────────────
+// ABM Catálogos Académicos y Geográficos (Tabla Parametrizada)
 const CATALOGO_CONFIG = {
   universidades: {
     label: 'Universidades',
@@ -1643,7 +1631,7 @@ const eliminarCatalogo = async (row) => {
   }
 }
 
-// ─── Exportación de Auditoría T06 (CSV + PDF) ─────────────────────────────────
+// Exportación de Auditoría (CSV + PDF)
 const exportAuditoriaCsv = () => {
   const fechaSlug = new Date().toISOString().slice(0, 10)
   const headers = ['ID', 'Fecha y Hora', 'Acción', 'Usuario Actor', 'Tabla', 'Valor Original', 'Valor Nuevo', 'Detalles', 'IP']
@@ -1658,7 +1646,7 @@ const exportAuditoriaCsv = () => {
     l.detalles || '',
     l.ip || ''
   ])
-  const fname = `utell_auditoria_t06_${fechaSlug}.csv`
+  const fname = `utell_auditoria_${fechaSlug}.csv`
   exportToCsv(fname, headers, rows)
   toastStore.success(`Auditoría exportada (${rows.length} registros): ${fname}`)
 }
@@ -1675,7 +1663,7 @@ const exportAuditoriaPdf = () => {
     `${l.detalles || '—'} (${l.ip || '127.0.0.1'})`
   ])
   const ok = exportReportToPrintPdf({
-    title: 'Registro de Auditoría Transversal y Forense (T06)',
+    title: 'Registro de Auditoría del Sistema',
     subtitle: `Filtro activo: ${filterLogCategoria.value} • Total de eventos listados: ${rows.length}`,
     meta: [`Responsable: ${authStore.user?.nombre || ''} ${authStore.user?.apellido || ''}`.trim()],
     kpis: [
@@ -1690,7 +1678,7 @@ const exportAuditoriaPdf = () => {
   }
 }
 
-// ─── Resguardo y Restauración SQL (Punto T07) ─────────────────────────────────
+// Resguardo y Restauración SQL
 const generarYDescargarBackup = async () => {
   isGeneratingBackup.value = true
   try {

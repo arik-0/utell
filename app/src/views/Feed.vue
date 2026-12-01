@@ -550,7 +550,7 @@ onUnmounted(() => {
   overflow: visible;
 }
 
-/* ─── Header ─── */
+/* Header */
 .feed-header {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(20px);
@@ -621,7 +621,7 @@ onUnmounted(() => {
   gap: 4px;
 }
 
-/* ─── Search Bar ─── */
+/* Search Bar */
 .search-wrap {
   padding: 0 16px 10px;
 }
@@ -669,7 +669,7 @@ onUnmounted(() => {
   transform: translateY(-6px);
 }
 
-/* ─── Tabs Segmented Control ─── */
+/* Tabs Segmented Control */
 .tabs-container {
   display: flex;
   margin: 0 16px 10px;
@@ -699,12 +699,12 @@ onUnmounted(() => {
   box-shadow: var(--shadow-xs);
 }
 
-/* ─── Content ─── */
+/* Content */
 .feed-content {
   padding: 12px 16px;
 }
 
-/* ─── Skeleton Loading ─── */
+/* Skeleton Loading */
 .skeleton-container {
   display: flex;
   flex-direction: column;
@@ -764,7 +764,7 @@ onUnmounted(() => {
   50% { opacity: 1; }
 }
 
-/* ─── Post Cards ─── */
+/* Post Cards */
 .posts-list {
   display: flex;
   flex-direction: column;
@@ -886,7 +886,7 @@ onUnmounted(() => {
   gap: 4px;
 }
 
-/* ─── Post Body ─── */
+/* Post Body */
 .post-title {
   font-size: 15.5px;
   font-weight: 700;
@@ -907,7 +907,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-/* ─── Post Footer Actions ─── */
+/* Post Footer Actions */
 .post-footer {
   display: flex;
   align-items: center;
@@ -958,7 +958,7 @@ onUnmounted(() => {
   padding: 6px 9px;
 }
 
-/* ─── Advanced Filters Panel ─── */
+/* Advanced Filters Panel */
 .filter-toggle-chip {
   margin-left: auto;
   display: inline-flex;

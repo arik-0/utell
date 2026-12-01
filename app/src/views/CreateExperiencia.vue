@@ -417,7 +417,7 @@ const submitPost = async () => {
   font-family: var(--font-body);
 }
 
-/* ─── Header ─── */
+/* Header */
 .create-header {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
@@ -492,7 +492,7 @@ const submitPost = async () => {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Content ─── */
+/* Content */
 .create-content {
   padding: 16px;
   flex: 1;
@@ -543,7 +543,7 @@ const submitPost = async () => {
   color: var(--text-secondary);
 }
 
-/* ─── Form Card ─── */
+/* Form Card */
 .form-card {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -605,7 +605,7 @@ const submitPost = async () => {
   }
 }
 
-/* ─── Ratings Section ─── */
+/* Ratings Section */
 .ratings-section {
   display: flex;
   flex-direction: column;
@@ -702,7 +702,7 @@ const submitPost = async () => {
   margin: 0;
 }
 
-/* ─── Attachment Section ─── */
+/* Attachment Section */
 .attachment-section {
   margin-top: 14px;
   padding-top: 14px;

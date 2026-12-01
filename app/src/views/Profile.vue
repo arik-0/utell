@@ -131,9 +131,7 @@
         </div>
       </div>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           CASE A: OTHER USER'S PUBLIC FEED
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- CASE A: OTHER USER'S PUBLIC FEED -->
       <div v-if="isOtherUser" class="user-posts-section">
         <h3 class="section-heading">Publicaciones de {{ profileUser.nombre }}</h3>
 
@@ -181,11 +179,9 @@
         </div>
       </div>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           CASE B: OWN PROFILE NAVIGATION CARDS & SETTINGS
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- CASE B: OWN PROFILE NAVIGATION CARDS & SETTINGS -->
       <div v-else class="sections-list animate-fadein-up" style="animation-delay: 0.1s;">
-        <!-- EDIT PROFILE CARD (CU2) -->
+        <!-- EDIT PROFILE CARD -->
         <SectionCard
           title="Editar Información Personal"
           subtitle="Actualiza tu biografía, trayectoria y datos académicos"
@@ -196,10 +192,9 @@
           </template>
         </SectionCard>
 
-        <!-- DASHBOARD BI CARD (Staff & Instituciones) -->
         <SectionCard
           v-if="authStore.isStaffOrInstitution"
-          title="Tablero de Control UAI"
+          title="Tablero de Control"
           subtitle="Indicadores institucionales y análisis multinivel"
           to="/dashboard"
         >
@@ -208,11 +203,10 @@
           </template>
         </SectionCard>
 
-        <!-- MODERATION CARD (CU5 / CU6 / CU8) -->
         <SectionCard
           v-if="authStore.isModeratorOrAdmin"
           title="Panel de Moderación y Auditoría"
-          subtitle="Gestión de contenidos, roles y trazabilidad (CU5 / CU6 / CU8 / CU9)"
+          subtitle="Gestión de publicaciones, usuarios, permisos y auditoría"
           to="/moderacion"
         >
           <template #icon>
@@ -272,16 +266,14 @@
           <span>Cerrar sesión</span>
         </button>
 
-        <!-- BAJA LÓGICA (RF02) -->
+        <!-- BAJA LÓGICA -->
         <button class="deactivate-link-btn" @click="showDeleteModal = true">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
           <span>Desactivar / Dar de baja mi cuenta</span>
         </button>
       </div>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           MODAL 1: EDITAR PERFIL (CU2)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 1: EDITAR PERFIL -->
       <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
         <div class="modal-card animate-fadein-up">
           <div class="modal-header">
@@ -380,9 +372,7 @@
         </div>
       </div>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           MODAL 2: BAJA LÓGICA DE CUENTA (RF02)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 2: BAJA LÓGICA DE CUENTA -->
       <div v-if="showDeleteModal" class="modal-overlay" @click.self="showDeleteModal = false">
         <div class="modal-card animate-fadein-up modal-danger">
           <div class="modal-header">
@@ -506,7 +496,7 @@ const handleToggleTheme = () => {
   toastStore.info(next === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro activado', 2000)
 }
 
-// ─── Data Loaders ─────────────────────────────────────────────────────────────
+// Data Loaders
 const fetchProfileData = async () => {
   isLoading.value = true
   const targetId = route.params.id ? Number(route.params.id) : authStore.user?.idUsuario
@@ -573,7 +563,7 @@ const fetchProfileData = async () => {
   }
 }
 
-// ─── Friendship Actions ───────────────────────────────────────────────────────
+// Friendship Actions
 const enviarSolicitud = async () => {
   if (!authStore.user || !profileUser.value) return
   isActionLoading.value = true
@@ -639,7 +629,7 @@ const handleLogout = () => {
   router.push('/')
 }
 
-// ─── Edit Profile & Deactivate Account (CU2 / RF02) ───────────────────────────
+// Edit Profile & Deactivate Account
 const showEditModal   = ref(false)
 const isSavingEdit    = ref(false)
 const showDeleteModal = ref(false)
@@ -847,7 +837,7 @@ onMounted(() => {
   gap: 14px;
 }
 
-/* ─── Hero Card ─── */
+/* Hero Card */
 .user-hero-card {
   display: flex;
   align-items: center;
@@ -973,7 +963,7 @@ onMounted(() => {
   border-radius: var(--radius-full);
 }
 
-/* ─── Bio Card ─── */
+/* Bio Card */
 .bio-card {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -1007,7 +997,7 @@ onMounted(() => {
   color: var(--text-secondary);
 }
 
-/* ─── External Actions ─── */
+/* External Actions */
 .external-actions {
   display: flex;
   flex-direction: column;
@@ -1050,7 +1040,7 @@ onMounted(() => {
 
 .btn-danger-outline:active { background: rgba(239, 68, 68, 0.1); }
 
-/* ─── Live Stats ─── */
+/* Live Stats */
 .stats-row {
   display: flex;
   align-items: center;
@@ -1093,7 +1083,7 @@ onMounted(() => {
   background-color: var(--border-light);
 }
 
-/* ─── External User Posts Section ─── */
+/* External User Posts Section */
 .user-posts-section {
   display: flex;
   flex-direction: column;
@@ -1161,7 +1151,7 @@ onMounted(() => {
   gap: 4px;
 }
 
-/* ─── Settings Card (Dark Mode) ─── */
+/* Settings Card (Dark Mode) */
 .sections-list {
   display: flex;
   flex-direction: column;
@@ -1250,7 +1240,7 @@ onMounted(() => {
   transform: translateX(20px);
 }
 
-/* ─── Logout ─── */
+/* Logout */
 .logout-btn {
   display: flex;
   align-items: center;
@@ -1273,7 +1263,7 @@ onMounted(() => {
 
 .logout-btn:active { transform: scale(0.98); background-color: var(--error-bg); }
 
-/* ─── Deactivate Account Button (RF02) ─── */
+/* Deactivate Account Button */
 .deactivate-link-btn {
   display: flex;
   align-items: center;
@@ -1296,7 +1286,7 @@ onMounted(() => {
   text-decoration: underline;
 }
 
-/* ─── Modal Styles ─── */
+/* Modal Styles */
 .modal-overlay {
   position: fixed;
   top: 0;

@@ -62,7 +62,7 @@
           </div>
 
           <div v-if="verificacionInfo.codigoDemo" class="demo-code-box">
-            <span>Código de confirmación (Modo Demo sin SMTP configurado):</span>
+            <span>Código de verificación generado:</span>
             <strong>{{ verificacionInfo.codigoDemo }}</strong>
           </div>
 
@@ -110,7 +110,7 @@
                 :class="{ active: accountMode === 'comunidad' }"
                 @click="setAccountMode('comunidad')"
               >
-                🎓 Comunidad
+                Comunidad
               </button>
               <button
                 type="button"
@@ -118,7 +118,7 @@
                 :class="{ active: accountMode === 'universidad' }"
                 @click="setAccountMode('universidad')"
               >
-                🏛️ Cuenta Universidad
+                Cuenta Universidad
               </button>
             </div>
 
@@ -955,7 +955,7 @@ const reenviarCodigoRegistro = async () => {
   opacity: 0;
 }
 
-/* ─── Desktop & Tablet Layout ─── */
+/* Desktop & Tablet Layout */
 @media (min-width: 768px) {
   .register-page {
     flex-direction: row;

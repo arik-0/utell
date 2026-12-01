@@ -257,7 +257,7 @@ onMounted(loadInitialConnections)
   padding-top: 0;
 }
 
-/* ─── Header ─── */
+/* Header */
 .amigos-header {
   display: flex;
   align-items: center;
@@ -301,7 +301,7 @@ onMounted(loadInitialConnections)
   margin: 0;
 }
 
-/* ─── Tabs ─── */
+/* Tabs */
 .tabs-container {
   display: flex;
   margin: 12px 16px;
@@ -350,7 +350,7 @@ onMounted(loadInitialConnections)
   color: white;
 }
 
-/* ─── States ─── */
+/* States */
 .state-container {
   display: flex;
   flex-direction: column;
@@ -372,7 +372,7 @@ onMounted(loadInitialConnections)
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── List ─── */
+/* List */
 .list-container { padding: 0 16px; }
 
 .list-section-title {

@@ -126,7 +126,7 @@
         </p>
 
         <div v-if="verifyDemoCode" class="verify-demo-alert">
-          <span>Código generado (Modo Demo):</span>
+          <span>Código de verificación:</span>
           <strong>{{ verifyDemoCode }}</strong>
         </div>
 
@@ -158,7 +158,7 @@
       </div>
     </div>
 
-    <!-- Modal Recuperar Contraseña (Puntos T02 y T03) -->
+    <!-- Modal Recuperar Contraseña -->
     <div v-if="showRecoverModal" class="recover-modal-backdrop" @click.self="showRecoverModal = false">
       <div class="recover-modal-card">
         <h3 class="recover-title">Recuperar Contraseña</h3>
@@ -299,7 +299,7 @@ const submitRecoverPassword = async () => {
   }
 }
 
-// ─── Classic Login ───────────────────────────────────────────────────────────
+// Classic Login
 const handleLogin = async () => {
   isLoading.value    = true
   errorMessage.value = ''
@@ -330,7 +330,7 @@ const handleLogin = async () => {
   }
 }
 
-// ─── Google OAuth ─────────────────────────────────────────────────────────────
+// Google OAuth
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 const googleBtnContainer = ref(null)
 const isGoogleBtnRendered = ref(false)
@@ -497,7 +497,7 @@ onUnmounted(() => {
   transform: scale(0.95);
 }
 
-/* ─── Top Hero (Móvil: diseño clásico naranja con birrete blanco) ─── */
+/* Top Hero (Móvil: diseño clásico naranja con birrete blanco) */
 .top-section {
   flex: 0 0 36vh;
   flex: 0 0 36dvh;
@@ -550,7 +550,7 @@ onUnmounted(() => {
   display: none;
 }
 
-/* ─── Bottom Card ─── */
+/* Bottom Card */
 .bottom-card {
   width: 100%;
   flex: 1;
@@ -586,7 +586,7 @@ onUnmounted(() => {
   margin: 0 0 28px;
 }
 
-/* ─── Form ─── */
+/* Form */
 .login-form { display: flex; flex-direction: column; gap: 0; }
 
 .field-group { margin-bottom: 18px; }
@@ -647,7 +647,7 @@ onUnmounted(() => {
   padding: 4px;
 }
 
-/* ─── Form Row ─── */
+/* Form Row */
 .form-row {
   display: flex;
   justify-content: space-between;
@@ -679,7 +679,7 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-/* ─── Error ─── */
+/* Error */
 .error-msg {
   color: var(--error);
   font-size: 13px;
@@ -691,7 +691,7 @@ onUnmounted(() => {
   border: 1px solid rgba(239, 68, 68, 0.15);
 }
 
-/* ─── Buttons ─── */
+/* Buttons */
 .btn {
   display: flex;
   align-items: center;
@@ -729,7 +729,7 @@ onUnmounted(() => {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Divider ─── */
+/* Divider */
 .divider-row {
   display: flex;
   align-items: center;
@@ -749,7 +749,7 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-/* ─── Google Button ─── */
+/* Google Button */
 .google-gsi-wrap {
   width: 100%;
   display: flex;
@@ -776,7 +776,7 @@ onUnmounted(() => {
 
 .google-icon { flex-shrink: 0; }
 
-/* ─── Register Prompt ─── */
+/* Register Prompt */
 .register-prompt {
   text-align: center;
   font-size: 14px;
@@ -840,7 +840,7 @@ onUnmounted(() => {
   line-height: 1.4;
 }
 
-/* ─── Desktop & Tablet Layout ─── */
+/* Desktop & Tablet Layout */
 @media (min-width: 768px) {
   .login-page {
     width: 100%;

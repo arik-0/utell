@@ -1,8 +1,6 @@
 <template>
   <div class="page-container mensajes-page" :class="{ 'in-chat': activeContact }">
-    <!-- ═════════════════════════════════════════════════════════════
-         VIEW A: CONVERSATION LIST (INBOX)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- VIEW A: CONVERSATION LIST (INBOX) -->
     <template v-if="!activeContact">
       <header class="inbox-header">
         <div class="header-top">
@@ -75,9 +73,7 @@
       </div>
     </template>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         VIEW B: ACTIVE DIRECT CHAT
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- VIEW B: ACTIVE DIRECT CHAT -->
     <template v-else>
       <!-- Chat Header -->
       <header class="chat-header">
@@ -131,7 +127,7 @@
                 <button
                   class="msg-delete-btn"
                   @click.stop="deleteMessageForMe(msg)"
-                  title="Eliminar para mí (CU13)"
+                  title="Eliminar para mí"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
@@ -164,9 +160,7 @@
       </div>
     </template>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         MODAL: SELECT FRIEND FOR NEW CONVERSATION
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- MODAL: SELECT FRIEND FOR NEW CONVERSATION -->
     <div v-if="showNewModal" class="modal-overlay" @click.self="showNewModal = false">
       <div class="modal-card animate-fadein-up">
         <div class="modal-header">
@@ -207,11 +201,10 @@
       </div>
     </div>
 
-    <!-- MODAL: VÍNCULO HABILITANTE REQUERIDO (CU12 / Sección 14.5) -->
     <div v-if="showVinculoModal" class="modal-overlay" @click.self="showVinculoModal = false">
       <div class="modal-card animate-fadein-up">
         <div class="modal-header">
-          <h3 class="modal-title">Vínculo Habilitante Requerido</h3>
+          <h3 class="modal-title">Conexión requerida para chatear</h3>
           <button class="modal-close-btn" @click="showVinculoModal = false" aria-label="Cerrar modal">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -219,7 +212,7 @@
 
         <div class="modal-body">
           <p class="text-sm text-body">
-            Conforme a la regla de interacción académica (<strong>CU12 / Sección 14.5</strong>), para intercambiar mensajes directos ambos usuarios deben ser <strong>amigos aceptados</strong> en la red, o debes tener perfil de <strong>Postulante</strong> para orientarte con estudiantes y docentes.
+            Para intercambiar mensajes directos, ambos usuarios deben ser <strong>amigos</strong> en la red o contar con un perfil de <strong>Postulante</strong> realizando consultas a estudiantes y docentes.
           </p>
           <p class="text-xs text-muted mt-2">
             ¿Deseas enviar una solicitud de amistad a <strong>{{ activeContact?.nombre }} {{ activeContact?.apellido }}</strong> para habilitar el canal de conversación?
@@ -295,7 +288,7 @@ const filteredConversaciones = computed(() => {
   )
 })
 
-// ─── Data Loaders ─────────────────────────────────────────────────────────────
+// Data Loaders
 const fetchConversaciones = async () => {
   if (!authStore.user) return
   try {
@@ -331,7 +324,7 @@ const fetchChatMessages = async (contactId, silent = false) => {
   }
 }
 
-// ─── Actions ──────────────────────────────────────────────────────────────────
+// Actions
 const openChat = async (contact) => {
   activeContact.value = contact
   messages.value = []
@@ -410,7 +403,7 @@ const sendMessage = async () => {
   }
 }
 
-// ─── Friendship & Message Actions (CU12 / CU13) ──────────────────────────────
+// Friendship & Message Actions
 const solicitarAmistadDesdeChat = async () => {
   if (!activeContact.value || !authStore.user) return
   try {
@@ -436,7 +429,7 @@ const deleteMessageForMe = async (msg) => {
   }
 }
 
-// ─── Polling ──────────────────────────────────────────────────────────────────
+// Polling
 const startPolling = (contactId) => {
   stopPolling()
   pollInterval = setInterval(() => {
@@ -451,7 +444,7 @@ const stopPolling = () => {
   }
 }
 
-// ─── Modal: New Chat Picker ───────────────────────────────────────────────────
+// Modal: New Chat Picker
 const openNewChatModal = async () => {
   showNewModal.value = true
   isLoadingAmigos.value = true
@@ -539,7 +532,7 @@ onUnmounted(() => {
 }
 
 
-/* ─── Inbox Header ─── */
+/* Inbox Header */
 .inbox-header {
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-light);
@@ -628,7 +621,7 @@ onUnmounted(() => {
   font-size: 12px;
 }
 
-/* ─── State Container ─── */
+/* State Container */
 .state-container {
   display: flex;
   align-items: center;
@@ -659,7 +652,7 @@ onUnmounted(() => {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Conversations List ─── */
+/* Conversations List */
 .conversations-list {
   padding: 10px 16px;
   display: flex;
@@ -781,9 +774,7 @@ onUnmounted(() => {
   text-align: center;
 }
 
-/* ═════════════════════════════════════════════════════════════
-   CHAT VIEW STYLES
-   ═════════════════════════════════════════════════════════════ */
+/* CHAT VIEW STYLES */
 .chat-header {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
@@ -984,7 +975,7 @@ onUnmounted(() => {
   color: #BAE6FD;
 }
 
-/* ─── Chat Input Bar ─── */
+/* Chat Input Bar */
 .chat-input-bar {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
@@ -1037,9 +1028,7 @@ onUnmounted(() => {
 .chat-send-btn:active:not(:disabled) { transform: scale(0.92); }
 .chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
-/* ═════════════════════════════════════════════════════════════
-   MODAL: NEW CHAT FRIEND PICKER
-   ═════════════════════════════════════════════════════════════ */
+/* MODAL: NEW CHAT FRIEND PICKER */
 .modal-overlay {
   position: fixed;
   top: 0;

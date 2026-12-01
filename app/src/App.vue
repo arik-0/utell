@@ -3,9 +3,7 @@
     <!-- Global Toast Notifications -->
     <ToastContainer />
 
-    <!-- ═════════════════════════════════════════════════════════════
-         DESKTOP SIDEBAR (Visible on Desktop >= 768px when authenticated)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- DESKTOP SIDEBAR (Visible on Desktop >= 768px when authenticated) -->
     <aside class="desktop-sidebar" v-if="showDesktopSidebar">
       <div class="sidebar-top">
         <!-- Logo & Brand Header -->
@@ -38,7 +36,7 @@
 
           <router-link v-if="isStaffOrInstitution" to="/dashboard" class="sidebar-link" :class="{ active: isActive('/dashboard') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-            <span>Tablero UAI</span>
+            <span>Tablero</span>
           </router-link>
 
           <router-link v-if="authStore.isModeratorOrAdmin" to="/moderacion" class="sidebar-link" :class="{ active: isActive('/moderacion') }">
@@ -84,9 +82,7 @@
       </div>
     </aside>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         STAGE CONTAINER (Main Content + Right Rail centered & balanced)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- STAGE CONTAINER (Main Content + Right Rail centered & balanced) -->
     <div class="app-stage-container">
       <main class="app-main-content">
         <router-view v-slot="{ Component }">
@@ -96,9 +92,7 @@
         </router-view>
       </main>
 
-      <!-- ═════════════════════════════════════════════════════════════
-           DESKTOP RIGHT RAIL (Visible on Wide Desktop >= 1024px)
-           ═════════════════════════════════════════════════════════════ -->
+      <!-- DESKTOP RIGHT RAIL (Visible on Wide Desktop >= 1024px) -->
       <aside class="desktop-right-rail" v-if="showDesktopRightRail">
         <!-- Muros Populares Widget -->
         <div class="rail-widget">
@@ -143,9 +137,7 @@
       </aside>
     </div>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         MOBILE ONLY CONTROLS (< 768px)
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- MOBILE ONLY CONTROLS (< 768px) -->
     <div class="mobile-only-controls">
       <!-- Full Screen Dark Overlay for FAB -->
       <div v-if="showFabMenu" class="fab-overlay" @click="toggleFab"></div>
@@ -306,7 +298,7 @@ onMounted(() => {
   min-height: 100dvh;
 }
 
-/* ─── Transitions ─── */
+/* Transitions */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.18s ease;
@@ -316,7 +308,7 @@ onMounted(() => {
   opacity: 0;
 }
 
-/* ─── Bottom Tab Bar ─── */
+/* Bottom Tab Bar */
 .bottom-tab-bar {
   position: fixed;
   bottom: 0;
@@ -390,7 +382,7 @@ onMounted(() => {
   font-weight: 700;
 }
 
-/* ─── FAB Plus Button ─── */
+/* FAB Plus Button */
 .plus-btn-container {
   position: relative;
   top: -16px;
@@ -430,7 +422,7 @@ onMounted(() => {
   stroke: var(--primary) !important;
 }
 
-/* ─── FAB Overlay ─── */
+/* FAB Overlay */
 .fab-overlay {
   position: fixed;
   top: 0;
@@ -449,7 +441,7 @@ onMounted(() => {
   to { opacity: 1; }
 }
 
-/* ─── FAB Menu Modal ─── */
+/* FAB Menu Modal */
 .fab-menu {
   position: fixed;
   bottom: 86px;

@@ -408,7 +408,7 @@ onMounted(fetchWall)
   background-color: var(--bg-main);
 }
 
-/* ─── Header ─── */
+/* Header */
 .wall-header {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
@@ -463,7 +463,7 @@ onMounted(fetchWall)
   text-align: center;
 }
 
-/* ─── Content ─── */
+/* Content */
 .wall-content {
   padding: 14px 16px;
   display: flex;
@@ -471,7 +471,7 @@ onMounted(fetchWall)
   gap: 14px;
 }
 
-/* ─── Hero Card ─── */
+/* Hero Card */
 .hero-card {
   background: var(--bg-card);
   border-radius: var(--radius-xl);
@@ -528,7 +528,7 @@ onMounted(fetchWall)
   color: var(--text-secondary);
 }
 
-/* ─── Metrics Grid ─── */
+/* Metrics Grid */
 .metrics-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -620,7 +620,7 @@ onMounted(fetchWall)
   transition: width 0.6s var(--ease-out);
 }
 
-/* ─── Hero CTAs ─── */
+/* Hero CTAs */
 .hero-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -632,7 +632,7 @@ onMounted(fetchWall)
   padding: 10px 14px;
 }
 
-/* ─── Segmented Tabs ─── */
+/* Segmented Tabs */
 .tabs-container {
   display: flex;
   background-color: var(--bg-subtle);
@@ -679,7 +679,7 @@ onMounted(fetchWall)
   color: var(--primary);
 }
 
-/* ─── Feed & Cards ─── */
+/* Feed & Cards */
 .posts-stream {
   display: flex;
   flex-direction: column;
@@ -749,7 +749,7 @@ onMounted(fetchWall)
   color: var(--text-secondary);
 }
 
-/* ─── Experience Specific Rating Pills ─── */
+/* Experience Specific Rating Pills */
 .xp-ratings-pills {
   display: flex;
   gap: 6px;
@@ -808,7 +808,7 @@ onMounted(fetchWall)
 
 .action-btn.liked { background: #FEF2F2; color: #EF4444; }
 
-/* ─── Sedes List ─── */
+/* Sedes List */
 .sedes-list {
   display: flex;
   flex-direction: column;

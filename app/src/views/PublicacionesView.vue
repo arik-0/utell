@@ -33,9 +33,7 @@
       </button>
     </div>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         TAB 1: MUROS UNIVERSITARIOS
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: MUROS UNIVERSITARIOS -->
     <div v-if="activeTab === 'muros'" class="content-area">
       <!-- Search Input -->
       <div class="search-box">
@@ -101,9 +99,7 @@
       </div>
     </div>
 
-    <!-- ═════════════════════════════════════════════════════════════
-         TAB 2: MIS PUBLICACIONES
-         ═════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: MIS PUBLICACIONES -->
     <div v-else class="content-area">
       <div v-if="isLoadingPosts" class="loading-wrap">
         <div class="spinner"></div>
@@ -337,7 +333,7 @@ onMounted(() => {
   gap: 12px;
 }
 
-/* ─── Search Box ─── */
+/* Search Box */
 .search-box {
   display: flex;
   align-items: center;
@@ -386,7 +382,7 @@ onMounted(() => {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── University Cards Grid ─── */
+/* University Cards Grid */
 .unis-grid {
   display: flex;
   flex-direction: column;
@@ -502,7 +498,7 @@ onMounted(() => {
   font-weight: 700;
 }
 
-/* ─── Posts List ─── */
+/* Posts List */
 .posts-list {
   display: flex;
   flex-direction: column;
