@@ -143,7 +143,7 @@ ON DUPLICATE KEY UPDATE `descripcion` = VALUES(`descripcion`), `web` = VALUES(`w
 INSERT INTO `usuarios`
   (`idUsuario`, `nombre`, `apellido`, `fNac`, `email`, `password`, `fotoPerfil`, `celular`, `tipoPerfil`, `descripcion`, `trayectoria`, `idCiudad`, `idUniversidad`, `idCarrera`, `idRol`, `estadoCuenta`)
 VALUES
-(3,  'Tamara',      'Ajun',       '1995-04-12', 'tamaraajun@hotmail.com',          '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80', '+54 341 555-0101', 'Docente',       'Docente e investigadora en Ciencias Médicas. Apasionada por la pedagogía universitaria.', 'Docente titular en UNR con 8 años de trayectoria.', 1, 1, 1, 5, 'activo'),
+(3,  'Laura',       'Méndez',     '1995-04-12', 'laura.mendez@unr.edu.ar',         '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80', '+54 341 555-0101', 'Docente',       'Docente e investigadora en Ciencias Médicas. Apasionada por la pedagogía universitaria.', 'Docente titular en UNR con 8 años de trayectoria.', 1, 1, 1, 5, 'activo'),
 (4,  'Arik',        'Yelin',      '2001-08-20', 'arikayelin@gmail.com',            '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80', '+54 341 555-0102', 'Estudiante',    'Estudiante avanzado de Ingeniería en Sistemas Informáticos y desarrollador full-stack.', 'Trabajo de Diploma UAI Rosario.', 1, 8, 2, 2, 'activo'),
 (5,  'Lucas',       'Benítez',    '2002-03-14', 'lucas.benitez@utn.edu.ar',        '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80', '+54 341 555-0103', 'Estudiante',    'Estudiante de Ingeniería en Sistemas en UTN Rosario. Entusiasta del software libre.', '3er año de Ingeniería en Sistemas.', 1, 3, 2, 2, 'activo'),
 (6,  'Camila',      'Ríos',       '2000-11-28', 'camila.rios@uba.ar',              '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&auto=format&fit=crop&q=80', '+54 11 555-0104',  'Estudiante',    'Cursando Abogacía en la UBA. Ayudante de cátedra en Derecho Constitucional.', '4to año en la Facultad de Derecho UBA.', 5, 2, 4, 2, 'activo'),
@@ -154,7 +154,7 @@ VALUES
 (97, 'Moderación',  'U-Tell',     '1992-05-10', 'moderador@uai.edu.ar',            '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80', '+54 341 440-8010', 'Moderador',     'Equipo de Moderación Académica U-Tell.', 'Supervisión comunitaria.', 1, 8, 2, 3, 'activo'),
 (98, 'Rectorado',   'UAI',        '1980-01-01', 'rectorado@uai.edu.ar',            '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1562774053-701939374585?w=200&auto=format&fit=crop&q=80', '+54 11 4342-7788', 'Universidad',   'Autoridad Institucional UAI.', 'Rectorado y Secretaría Académica UAI.', 5, 8, 2, 6, 'activo'),
 (99, 'Administrador','UAI',       '1990-01-01', 'admin@uai.edu.ar',                '$2y$10$dGNt7MjZlkHC0aJ1TqxeAe2orHKZnaLuuW3hXFgq2.cAmhcCNoX3O', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80', '+54 11 4342-7788', 'Administrador', 'Administrador General U-Tell.', 'Gestión integral de la plataforma.', 5, 8, 2, 1, 'activo')
-ON DUPLICATE KEY UPDATE `tipoPerfil` = VALUES(`tipoPerfil`), `idRol` = VALUES(`idRol`), `estadoCuenta` = 'activo';
+ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`), `apellido` = VALUES(`apellido`), `email` = VALUES(`email`), `tipoPerfil` = VALUES(`tipoPerfil`), `idRol` = VALUES(`idRol`), `estadoCuenta` = 'activo';
 
 INSERT INTO `inscripciones` (`idUsuario`, `idUniversidad`, `idSede`, `idCarrera`, `anioIngreso`, `estado`) VALUES
 (3,  1, 2,  1, 2017, 'activo'),
@@ -189,7 +189,7 @@ INSERT INTO `publicaciones`
 VALUES
 (1,  3,  'Consulta',    'Inscripción a guardias clínicas en UNR',                     '2026-08-14', '01:21:27', 1, 2,  1, 'Estimados alumnos: ¿Alguien sabe la fecha límite para entregar la planilla de rotación hospitalaria de 5to año?', 1, 1, NULL, NULL, NULL, 'activo'),
 (2,  3,  'Experiencia', 'Mi balance como docente en Medicina UNR',                    '2026-08-14', '03:59:57', 1, 2,  1, 'La dedicación y el compromiso clínico de los alumnos en el Hospital Centenario es de excelencia. Muy conforme con las prácticas integradas de este ciclo.', 1, 0, 4, 4, 4, 'activo'),
-(3,  4,  'Consulta',    'Apuntes de Farmacología Médica 1',                           '2026-08-17', '22:27:47', 1, 2,  1, '¿Quién tiene el resumen actualizado con las modificaciones del nuevo protocolo de antibioticoterapia?', 1, 0, NULL, NULL, NULL, 'activo'),
+(3,  4,  'Consulta',    'Consultas de cursada en ISI — UAI Rosario (Localización Roca)', '2026-08-17', '22:27:47', 8, 13, 2, '¿Alguien cursó Ingeniería de Software y Trabajo de Diploma en el turno noche de UAI Rosario (Localización Roca)? Quería consultar recomendaciones de bibliografía para patrones GoF y métricas UCP.', 1, 0, NULL, NULL, NULL, 'activo'),
 (4,  5,  'Experiencia', 'Cursada de Sistemas Operativos en UTN Rosario',              '2026-08-18', '11:15:00', 3, 7,  2, 'Los laboratorios de Linux y los trabajos prácticos de concurrencia y memoria virtual son muy completos. Gran nivel de exigencia en los parciales.', 2, 0, 4, 3, 5, 'activo'),
 (5,  5,  'Consulta',    'Electivas recomendadas para 4to año en UTN',                 '2026-08-19', '16:40:00', 3, 7,  2, '¿Qué opinan entre Inteligencia Artificial aplicada vs. Arquitectura de Software? ¿Cuál tiene mejor enfoque práctico?', 0, 0, NULL, NULL, NULL, 'activo'),
 (6,  6,  'Experiencia', 'Prácticas profesionales en UBA Derecho',                     '2026-08-20', '09:30:00', 2, 4,  4, 'El patrocinio jurídico gratuito de la UBA te da una experiencia inigualable en litigio real antes de graduarte. Biblioteca y docentes de primer nivel.', 1, 0, 4, 4, 5, 'activo'),
@@ -197,7 +197,7 @@ VALUES
 (8,  8,  'Experiencia', 'La comunidad en Informática UNLP',                           '2026-08-22', '10:05:00', 4, 9,  3, 'El clima estudiantil y el centro de estudiantes son súper colaborativos. Los profesores siempre tienen horarios de consulta disponibles para resolver dudas.', 0, 0, 4, 3, 4, 'activo'),
 (9,  9,  'Consulta',    'Materiales para Taller de Maquetas en UNC',                  '2026-08-23', '15:10:00', 5, 10, 5, '¿Dónde consiguen cartón gris y madera balsa a buen precio cerca de Ciudad Universitaria?', 0, 0, NULL, NULL, NULL, 'activo'),
 (10, 10, 'Experiencia', 'Cursada nocturna y networking en UADE',                      '2026-08-24', '12:00:00', 6, 11, 7, 'Muy buenas instalaciones y flexibilidad horaria para quienes trabajamos en horario comercial. Los docentes tienen experiencia real corporativa.', 0, 0, 4, 5, 3, 'activo'),
-(18, 4,  'Experiencia', 'Cátedra de Bases de Datos Aplicada y Diploma en UAI Rosario','2026-09-15', '10:30:00', 8, 13, 2, 'Excelente nivel pedagógico en la Facultad de Tecnología Informática. Los proyectos sobre arquitectura en N-Capas y motores relacionales te preparan directo para el mercado laboral.', 2, 0, 5, 5, 5, 'activo'),
+(18, 4,  'Experiencia', 'Mi experiencia cursando ISI en UAI Rosario (Localización Roca)', '2026-09-15', '10:30:00', 8, 13, 2, 'Excelente nivel práctico en Ingeniería en Sistemas Informáticos en la sede UAI Rosario (Localización Roca). Las cátedras de Ingeniería de Software, Bases de Datos y Trabajo de Diploma te preparan con proyectos reales en N-Capas y patrones de diseño.', 2, 0, 5, 5, 5, 'activo'),
 (19, 5,  'Experiencia', 'Prácticas clínicas y simulación médica en UAI',              '2026-09-18', '14:20:00', 8, 13, 1, 'El centro de simulación médica y el hospital universitario tienen equipamiento de alta tecnología. Docentes con enorme vocación hospitalaria.', 1, 0, 4, 5, 5, 'activo'),
 (20, 7,  'Experiencia', 'Laboratorios informáticos y campus San Telmo UAI',           '2026-09-22', '16:45:00', 8, 14, 2, 'Las aulas de desarrollo cuentan con hardware moderno, buena conectividad y soporte continuo para trabajos prácticos en equipo. Clima sumamente ameno.', 1, 0, 5, 4, 5, 'activo'),
 (21, 8,  'Consulta',    '¿Alguien cursó Arquitectura de Software en UAI San Telmo?',  '2026-09-25', '11:10:00', 8, 14, 2, 'Quisiera saber qué enfoque le dan a los patrones de diseño y capas desacopladas en el trabajo práctico integrador.', 0, 0, NULL, NULL, NULL, 'activo'),
@@ -210,6 +210,10 @@ VALUES
 (28, 8,  'Experiencia', 'Comunidad de Software Libre en Informática UNLP',            '2026-09-21', '13:00:00', 4, 9,  3, 'El centro de estudiantes y los grupos de investigación en algoritmos son súper activos. Falta inversión en refrigeración de aulas pero la calidad humana es inmejorable.', 0, 0, 5, 3, 5, 'activo'),
 (29, 10, 'Experiencia', 'Edificio y tecnología en Campus Monserrat UADE',             '2026-09-23', '18:40:00', 6, 11, 7, 'Aulas híbridas impecables, estacionamiento, comedores y biblioteca digital de vanguardia. La exigencia académica es accesible si llevas la materia al día.', 0, 0, 4, 5, 4, 'activo')
 ON DUPLICATE KEY UPDATE
+  `tipoPublicacion` = VALUES(`tipoPublicacion`),
+  `titulo` = VALUES(`titulo`),
+  `texto` = VALUES(`texto`),
+  `idUniversidad` = VALUES(`idUniversidad`),
   `idSede` = VALUES(`idSede`),
   `idCarrera` = VALUES(`idCarrera`),
   `puntuacionClima` = VALUES(`puntuacionClima`),
@@ -218,9 +222,9 @@ ON DUPLICATE KEY UPDATE
 
 -- 6. RESPUESTAS Y DEBATE COMUNITARIO
 INSERT INTO `respuestas` (`idRespuesta`, `idPublicacion`, `idUsuario`, `fecha`, `hora`, `texto`) VALUES
-(1,  1,  4,  '2026-08-14', '09:15:00', 'Profe, el plazo fijado por secretaría académica vence este viernes 28 a las 18 hs por ventanilla.'),
-(2,  1,  3,  '2026-08-14', '10:00:00', 'Excelente Arik, muchas gracias por confirmar la información.'),
-(3,  3,  3,  '2026-08-17', '23:05:00', 'Te lo acabo de compartir en el campus virtual en la sección de material complementario.'),
+(1,  1,  6,  '2026-08-14', '09:15:00', 'Profe, el plazo fijado por secretaría académica vence este viernes 28 a las 18 hs por ventanilla.'),
+(2,  1,  3,  '2026-08-14', '10:00:00', 'Excelente Camila, muchas gracias por confirmar la información.'),
+(3,  3,  5,  '2026-08-17', '23:05:00', 'En el campus de UAI Rosario (Roca) subieron la carpeta modelo con UCP, diagramas ICONIX y patrones GoF. ¡Súper útil para la cursada!'),
 (4,  5,  7,  '2026-08-19', '17:30:00', 'Arquitectura de Software te da bases clave para cualquier rol senior en la industria, súper recomendada.'),
 (5,  5,  8,  '2026-08-19', '18:12:00', 'Coincido, además el docente que la dicta tiene casos de estudio reales muy dinámicos.'),
 (13, 18, 3,  '2026-09-15', '12:00:00', '¡Totalmente de acuerdo! La práctica con casos de estudio reales en UAI marca la diferencia.'),
