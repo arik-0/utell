@@ -14,7 +14,7 @@ class SeguridadRepository {
 
     private function obtenerRolDuenoId(): int {
         try {
-            $id = $this->db->query("SELECT idRol FROM roles WHERE nombreRol = 'DueÃ±o' LIMIT 1")->fetchColumn();
+            $id = $this->db->query("SELECT idRol FROM roles WHERE nombreRol = 'Dueño' LIMIT 1")->fetchColumn();
             if ($id) {
                 return (int)$id;
             }
@@ -36,7 +36,7 @@ class SeguridadRepository {
             return null;
         }
         $idRolDueno = $this->obtenerRolDuenoId();
-        $row['esDueno'] = ($row['tipoPerfil'] === 'DueÃ±o' || $row['nombreRol'] === 'DueÃ±o' || (int)$row['idRol'] === $idRolDueno);
+        $row['esDueno'] = ($row['tipoPerfil'] === 'Dueño' || $row['nombreRol'] === 'Dueño' || (int)$row['idRol'] === $idRolDueno);
         $row['esAdmin'] = ($row['esDueno'] || (int)$row['idRol'] === 1 || $row['tipoPerfil'] === 'Administrador');
         return $row;
     }
@@ -56,12 +56,12 @@ class SeguridadRepository {
     }
 
     /**
-     * PatrÃ³n GoF Composite RBAC: construye el Ã¡rbol en memoria con todos los GrupoPermiso
-     * asignados al usuario (soporte de mÃºltiples grupos por usuario y subgrupos anidados).
+     * Patrón GoF Composite RBAC: construye el árbol en memoria con todos los GrupoPermiso
+     * asignados al usuario (soporte de múltiples grupos por usuario y subgrupos anidados).
      */
     public function construirArbolCompositeUsuario(int $idUsuario): GrupoPermiso {
         $this->asegurarTablasRbac();
-        $raizUsuario = new GrupoPermiso("Usuario_{$idUsuario}", "ComposiciÃ³n RBAC de mÃºltiples grupos");
+        $raizUsuario = new GrupoPermiso("Usuario_{$idUsuario}", "Composición RBAC de múltiples grupos");
 
         try {
             $rowsGrupos = $this->db->query("SELECT * FROM grupos_permiso ORDER BY idGrupoPermiso ASC")->fetchAll(PDO::FETCH_ASSOC);
@@ -86,7 +86,7 @@ class SeguridadRepository {
                 }
             }
 
-            // Enlazar jerarquÃ­a Composite entre grupos (herencia de subgrupos vÃ­a idGrupoPadre)
+            // Enlazar jerarquía Composite entre grupos (herencia de subgrupos vía idGrupoPadre)
             foreach ($rowsGrupos as $g) {
                 $idG = (int)$g['idGrupoPermiso'];
                 $idPadre = !empty($g['idGrupoPadre']) ? (int)$g['idGrupoPadre'] : 0;
@@ -130,7 +130,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Obtiene la lista consolidada de cÃ³digos de permiso para un usuario (RBAC Composite).
+     * Obtiene la lista consolidada de códigos de permiso para un usuario (RBAC Composite).
      */
     public function obtenerPermisosUsuario(int $idUsuario): array {
         $this->asegurarTablasRbac();
@@ -146,11 +146,11 @@ class SeguridadRepository {
             'SEND_DIRECT_MESSAGE',
         ], $arbol->obtenerCodigosPermiso());
 
-        if (in_array($user['tipoPerfil'], ['Estudiante', 'Docente', 'Graduado', 'DueÃ±o'], true)) {
+        if (in_array($user['tipoPerfil'], ['Estudiante', 'Docente', 'Graduado', 'Dueño'], true)) {
             $permisos[] = 'RATE_UNIVERSITY';
         }
 
-        if (in_array($user['tipoPerfil'], ['InstituciÃ³n', 'Universidad', 'Facultad', 'Docente', 'DueÃ±o'], true) || (int)$user['idRol'] === 6) {
+        if (in_array($user['tipoPerfil'], ['Institución', 'Universidad', 'Facultad', 'Docente', 'Dueño'], true) || (int)$user['idRol'] === 6) {
             $permisos[] = 'VIEW_INSTITUTION_METRICS';
             $permisos[] = 'OFFICIAL_BADGE';
         }
@@ -227,8 +227,8 @@ class SeguridadRepository {
         $stmtOld->execute([':id' => $idRol]);
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
-        if (($old['nombreRol'] ?? '') === 'DueÃ±o' && trim($nombreRol) !== 'DueÃ±o') {
-            throw new DomainException("No se puede renombrar el rol supremo DueÃ±o.");
+        if (($old['nombreRol'] ?? '') === 'Dueño' && trim($nombreRol) !== 'Dueño') {
+            throw new DomainException("No se puede renombrar el rol supremo Dueño.");
         }
 
         $nombreLimpio = trim($nombreRol);
@@ -254,7 +254,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
 
-        if (in_array($idRol, [1, 2, 3], true) || ($old['nombreRol'] ?? '') === 'DueÃ±o') {
+        if (in_array($idRol, [1, 2, 3], true) || ($old['nombreRol'] ?? '') === 'Dueño') {
             throw new DomainException("No se puede eliminar un rol base o protegido del sistema ('{$old['nombreRol']}').");
         }
 
@@ -304,10 +304,10 @@ class SeguridadRepository {
                     (4,  'Moderar Contenido',                'MODERATE_CONTENT'),
                     (5,  'Gestionar Usuarios',               'MANAGE_USERS'),
                     (6,  'Enviar Mensajes Directos',         'SEND_DIRECT_MESSAGE'),
-                    (7,  'Ver MÃ©tricas Institucionales',     'VIEW_INSTITUTION_METRICS'),
+                    (7,  'Ver Métricas Institucionales',     'VIEW_INSTITUTION_METRICS'),
                     (8,  'Insignia Oficial Verificada',      'OFFICIAL_BADGE'),
-                    (9,  'Eliminar Cualquier PublicaciÃ³n',   'DELETE_ANY_POST'),
-                    (10, 'AdministraciÃ³n Total del Sistema', 'ADMIN_FULL')
+                    (9,  'Eliminar Cualquier Publicación',   'DELETE_ANY_POST'),
+                    (10, 'Administración Total del Sistema', 'ADMIN_FULL')
                 ");
             }
 
@@ -322,17 +322,48 @@ class SeguridadRepository {
                 ");
             }
 
-            // Asegurar permiso supremo OWNER_FULL y rol DueÃ±o (solo si aÃºn no existen)
+            // Saneamiento idempotente de cadenas con doble codificación UTF-8 heredada en RBAC/usuarios
+            try {
+                $paresMojibake = [
+                    'C383C2B1' => 'ñ',
+                    'C383C2A1' => 'á',
+                    'C383C2A9' => 'é',
+                    'C383C2AD' => 'í',
+                    'C383C2B3' => 'ó',
+                    'C383C2BA' => 'ú',
+                ];
+                $expr = static function (string $col) use ($paresMojibake): string {
+                    $out = $col;
+                    foreach ($paresMojibake as $hex => $char) {
+                        $out = "REPLACE({$out}, CONVERT(UNHEX('{$hex}') USING utf8mb4), '{$char}')";
+                    }
+                    return $out;
+                };
+                $objetivos = [
+                    ['roles',          'nombreRol'],
+                    ['usuarios',       'tipoPerfil'],
+                    ['grupos_permiso', 'nombre'],
+                    ['permisos',       'nombre'],
+                ];
+                foreach ($objetivos as [$tabla, $col]) {
+                    try {
+                        $sqlFix = "UPDATE `{$tabla}` SET `{$col}` = " . $expr("`{$col}`") . " WHERE HEX(`{$col}`) LIKE '%C383%'";
+                        $this->db->exec($sqlFix);
+                    } catch (Exception $e) {}
+                }
+            } catch (Exception $e) {}
+
+            // Asegurar permiso supremo OWNER_FULL y rol Dueño (solo si aún no existen)
             $stmtOwnerPerm = $this->db->prepare("SELECT idPermiso FROM permisos WHERE codigoAccion = 'OWNER_FULL' LIMIT 1");
             $stmtOwnerPerm->execute();
             $idPermOwner = (int)$stmtOwnerPerm->fetchColumn();
             if ($idPermOwner === 0) {
                 $extras = [
-                    ['Control Supremo de DueÃ±o del Sistema', 'OWNER_FULL'],
+                    ['Control Supremo de Dueño del Sistema', 'OWNER_FULL'],
                     ['Gestionar Administradores',            'MANAGE_ADMINS'],
-                    ['Gestionar DueÃ±os del Sistema',         'MANAGE_OWNERS'],
+                    ['Gestionar Dueños del Sistema',         'MANAGE_OWNERS'],
                     ['Generar Resguardos SQL',               'SYSTEM_BACKUP'],
-                    ['Administrar JerarquÃ­a RBAC Composite', 'RBAC_COMPOSITE_ADMIN'],
+                    ['Administrar Jerarquía RBAC Composite', 'RBAC_COMPOSITE_ADMIN'],
                 ];
                 $stmtInsPerm = $this->db->prepare("INSERT IGNORE INTO permisos (nombre, codigoAccion) VALUES (:n, :c)");
                 foreach ($extras as $ex) {
@@ -342,33 +373,33 @@ class SeguridadRepository {
                 $idPermOwner = (int)$stmtOwnerPerm->fetchColumn();
             }
 
-            $stmtRolDueno = $this->db->prepare("SELECT idRol FROM roles WHERE nombreRol = 'DueÃ±o' LIMIT 1");
+            $stmtRolDueno = $this->db->prepare("SELECT idRol FROM roles WHERE nombreRol = 'Dueño' LIMIT 1");
             $stmtRolDueno->execute();
             $idRolDueno = (int)$stmtRolDueno->fetchColumn();
             if ($idRolDueno === 0) {
                 try {
-                    $this->db->exec("INSERT INTO roles (idRol, nombreRol) VALUES (7, 'DueÃ±o')");
+                    $this->db->exec("INSERT INTO roles (idRol, nombreRol) VALUES (7, 'Dueño')");
                     $idRolDueno = 7;
                 } catch (Exception $e) {
-                    $this->db->exec("INSERT IGNORE INTO roles (nombreRol) VALUES ('DueÃ±o')");
+                    $this->db->exec("INSERT IGNORE INTO roles (nombreRol) VALUES ('Dueño')");
                     $stmtRolDueno->execute();
                     $idRolDueno = (int)$stmtRolDueno->fetchColumn();
                 }
             }
 
-            // Asegurar grupo compuesto 'DueÃ±os del Sistema' heredando grupo 1 (Administradores Generales)
-            $stmtGrpDueno = $this->db->prepare("SELECT idGrupoPermiso FROM grupos_permiso WHERE nombre = 'DueÃ±os del Sistema' LIMIT 1");
+            // Asegurar grupo compuesto 'Dueños del Sistema' heredando grupo 1 (Administradores Generales)
+            $stmtGrpDueno = $this->db->prepare("SELECT idGrupoPermiso FROM grupos_permiso WHERE nombre = 'Dueños del Sistema' LIMIT 1");
             $stmtGrpDueno->execute();
             $idGrpDueno = (int)$stmtGrpDueno->fetchColumn();
             $grupoDuenoRecienCreado = false;
             if ($idGrpDueno === 0) {
                 $grupoDuenoRecienCreado = true;
                 try {
-                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion, idGrupoPadre) VALUES ('DueÃ±os del Sistema', 'Propietarios con derechos aumentados (hereda Composite de Administradores Generales)', 1)");
+                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion, idGrupoPadre) VALUES ('Dueños del Sistema', 'Propietarios con derechos aumentados (hereda Composite de Administradores Generales)', 1)");
                     $stmtInsGrp->execute();
                     $idGrpDueno = (int)$this->db->lastInsertId();
                 } catch (Exception $e) {
-                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion) VALUES ('DueÃ±os del Sistema', 'Propietarios con derechos aumentados')");
+                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion) VALUES ('Dueños del Sistema', 'Propietarios con derechos aumentados')");
                     $stmtInsGrp->execute();
                     $idGrpDueno = (int)$this->db->lastInsertId();
                 }
@@ -381,15 +412,15 @@ class SeguridadRepository {
                 }
             }
 
-            // Promover inicialmente la cuenta de Arik Yelin (solo cuando se crea el grupo DueÃ±os por primera vez y nadie tiene aÃºn el rol DueÃ±o)
+            // Promover inicialmente la cuenta de Arik Yelin (solo cuando se crea el grupo Dueños por primera vez y nadie tiene aún el rol Dueño)
             if ($grupoDuenoRecienCreado && $idRolDueno > 0 && $idGrpDueno > 0) {
-                $cntDuenos = (int)$this->db->query("SELECT COUNT(*) FROM usuarios WHERE idRol = {$idRolDueno} OR tipoPerfil = 'DueÃ±o'")->fetchColumn();
+                $cntDuenos = (int)$this->db->query("SELECT COUNT(*) FROM usuarios WHERE idRol = {$idRolDueno} OR tipoPerfil = 'Dueño'")->fetchColumn();
                 if ($cntDuenos === 0) {
                     $stmtArik = $this->db->prepare("SELECT idUsuario FROM usuarios WHERE LOWER(email) = 'arikayelin@gmail.com' OR idUsuario = 4 ORDER BY CASE WHEN LOWER(email) = 'arikayelin@gmail.com' THEN 0 ELSE 1 END LIMIT 1");
                     $stmtArik->execute();
                     $idArik = (int)$stmtArik->fetchColumn();
                     if ($idArik > 0) {
-                        $this->db->prepare("UPDATE usuarios SET idRol = :rol, tipoPerfil = 'DueÃ±o' WHERE idUsuario = :id")
+                        $this->db->prepare("UPDATE usuarios SET idRol = :rol, tipoPerfil = 'Dueño' WHERE idUsuario = :id")
                                  ->execute([':rol' => $idRolDueno, ':id' => $idArik]);
                         foreach ([$idGrpDueno, 1, 3] as $gid) {
                             $this->vincularGrupoSiNoExiste($idArik, (int)$gid);
@@ -448,7 +479,7 @@ class SeguridadRepository {
         $codigoLimpio = strtoupper(trim($codigoAccion));
         $origCode = $old['codigoAccion'] ?? '';
         if (in_array($origCode, ['ADMIN_FULL', 'OWNER_FULL'], true) && $codigoLimpio !== $origCode) {
-            throw new DomainException("No se puede modificar el cÃ³digo del permiso crÃ­tico {$origCode}.");
+            throw new DomainException("No se puede modificar el código del permiso crítico {$origCode}.");
         }
         $stmt = $this->db->prepare("UPDATE permisos SET nombre = :nombre, codigoAccion = :codigo WHERE idPermiso = :id");
         $ok = $stmt->execute([':nombre' => $nombreLimpio, ':codigo' => $codigoLimpio, ':id' => $idPermiso]);
@@ -472,7 +503,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
         if (in_array($old['codigoAccion'] ?? '', ['ADMIN_FULL', 'OWNER_FULL'], true)) {
-            throw new DomainException("No se puede eliminar el permiso crÃ­tico {$old['codigoAccion']}.");
+            throw new DomainException("No se puede eliminar el permiso crítico {$old['codigoAccion']}.");
         }
 
         $stmt = $this->db->prepare("DELETE FROM permisos WHERE idPermiso = :id");
@@ -506,7 +537,7 @@ class SeguridadRepository {
             $nodos[$idG] = new GrupoPermiso((string)$row['nombre'], (string)($row['descripcion'] ?? ''), $idG, $idPadre);
         }
 
-        // Hidratar nodos Composite para resolver tambiÃ©n permisos efectivos/heredados
+        // Hidratar nodos Composite para resolver también permisos efectivos/heredados
         try {
             $rowsRel = $this->db->query("
                 SELECT gpp.idGrupoPermiso, p.idPermiso, p.nombre, p.codigoAccion
@@ -559,7 +590,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Crea un nuevo grupo de permisos (compuesto Composite opcional vÃ­a idGrupoPadre).
+     * Crea un nuevo grupo de permisos (compuesto Composite opcional vía idGrupoPadre).
      */
     public function crearGrupoPermiso(string $nombre, string $descripcion, array $idsPermisos = [], ?int $idActor = null, ?int $idGrupoPadre = null): array {
         $this->asegurarTablasRbac();
@@ -633,7 +664,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
 
-        if ($idGrupo === 1 || ($old['nombre'] ?? '') === 'DueÃ±os del Sistema') {
+        if ($idGrupo === 1 || ($old['nombre'] ?? '') === 'Dueños del Sistema') {
             throw new DomainException("No se puede eliminar un grupo base del sistema ('{$old['nombre']}').");
         }
 
@@ -670,7 +701,7 @@ class SeguridadRepository {
                 }
             }
         } catch (Exception $e) {
-            // Si la tabla grupos_permiso_permisos no existe en algÃºn entorno antiguo, continÃºa sin romper
+            // Si la tabla grupos_permiso_permisos no existe en algún entorno antiguo, continúa sin romper
         }
     }
 
@@ -705,7 +736,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Desvincula uno de los grupos asignados a un usuario conservando sus demÃ¡s grupos.
+     * Desvincula uno de los grupos asignados a un usuario conservando sus demás grupos.
      */
     public function revocarGrupoDeUsuario(int $idUsuario, int $idGrupoPermiso, ?int $idActor = null): bool {
         $stmt = $this->db->prepare("DELETE FROM detalle_grupo_permiso WHERE idUsuario = :u AND idGrupoPermiso = :g");
@@ -725,7 +756,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Sincroniza la lista mÃºltiple de grupos RBAC de un usuario.
+     * Sincroniza la lista múltiple de grupos RBAC de un usuario.
      */
     public function sincronizarGruposUsuario(int $idUsuario, array $idsGrupos, ?int $idActor = null): void {
         $stmtOld = $this->db->prepare("SELECT idGrupoPermiso FROM detalle_grupo_permiso WHERE idUsuario = :u");
@@ -744,7 +775,7 @@ class SeguridadRepository {
             (new AuditoriaRepository())->registrar(
                 $idActor,
                 'SINCRONIZAR_GRUPOS_USUARIO',
-                "Grupos mÃºltiples del usuario #{$idUsuario} actualizados",
+                "Grupos múltiples del usuario #{$idUsuario} actualizados",
                 'detalle_grupo_permiso',
                 null,
                 json_encode($prev),
@@ -754,7 +785,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Valida derechos jerÃ¡rquicos aumentados del rol DueÃ±o vs Administrador comÃºn.
+     * Valida derechos jerárquicos aumentados del rol Dueño vs Administrador común.
      */
     public function verificarAutoridadSobreUsuario(int $idObjetivo, ?int $idActor, ?int $nuevoIdRol = null, ?string $nuevoTipoPerfil = null): void {
         $target = $this->obtenerResumenUsuarioSeguridad($idObjetivo);
@@ -765,17 +796,17 @@ class SeguridadRepository {
         $idRolDueno   = $this->obtenerRolDuenoId();
 
         if ($target['esDueno'] && !$actorEsDueno) {
-            throw new DomainException("Acceso denegado: Solo un DueÃ±o del sistema puede modificar o gestionar cuentas de DueÃ±o.");
+            throw new DomainException("Acceso denegado: Solo un Dueño del sistema puede modificar o gestionar cuentas de Dueño.");
         }
 
         $targetEsAdmin = ((int)$target['idRol'] === 1 || $target['tipoPerfil'] === 'Administrador');
         if ($targetEsAdmin && !$target['esDueno'] && !$actorEsDueno && $idActor !== $idObjetivo) {
-            throw new DomainException("Privilegio insuficiente: Solo el rol DueÃ±o puede modificar, bloquear, resetear o cambiar el rol de un Administrador.");
+            throw new DomainException("Privilegio insuficiente: Solo el rol Dueño puede modificar, bloquear, resetear o cambiar el rol de un Administrador.");
         }
 
-        $intentaPromoverDueno = ($nuevoIdRol !== null && $nuevoIdRol === $idRolDueno) || ($nuevoTipoPerfil === 'DueÃ±o');
+        $intentaPromoverDueno = ($nuevoIdRol !== null && $nuevoIdRol === $idRolDueno) || ($nuevoTipoPerfil === 'Dueño');
         if ($intentaPromoverDueno && !$actorEsDueno) {
-            throw new DomainException("Solo un DueÃ±o del sistema puede asignar el rol o perfil DueÃ±o.");
+            throw new DomainException("Solo un Dueño del sistema puede asignar el rol o perfil Dueño.");
         }
     }
 }
