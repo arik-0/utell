@@ -322,33 +322,54 @@ class SeguridadRepository {
                 ");
             }
 
-            // Saneamiento idempotente de cadenas con doble codificación UTF-8 heredada en RBAC/usuarios
+            // Saneamiento idempotente en PHP/PDO de cadenas con doble codificación UTF-8 (sin conflicto de colación SQL)
             try {
-                $paresMojibake = [
-                    'C383C2B1' => 'ñ',
-                    'C383C2A1' => 'á',
-                    'C383C2A9' => 'é',
-                    'C383C2AD' => 'í',
-                    'C383C2B3' => 'ó',
-                    'C383C2BA' => 'ú',
+                $mapaMojibake = [
+                    "\xC3\x83\xC2\xB1" => 'ñ',
+                    "\xC3\x83\xC2\xA1" => 'á',
+                    "\xC3\x83\xC2\xA9" => 'é',
+                    "\xC3\x83\xC2\xAD" => 'í',
+                    "\xC3\x83\xC2\xB3" => 'ó',
+                    "\xC3\x83\xC2\xBA" => 'ú',
+                    "\xC3\x83\xC2\x91" => 'Ñ',
                 ];
-                $expr = static function (string $col) use ($paresMojibake): string {
-                    $out = $col;
-                    foreach ($paresMojibake as $hex => $char) {
-                        $out = "REPLACE({$out}, CONVERT(UNHEX('{$hex}') USING utf8mb4), '{$char}')";
-                    }
-                    return $out;
-                };
                 $objetivos = [
-                    ['roles',          'nombreRol'],
-                    ['usuarios',       'tipoPerfil'],
-                    ['grupos_permiso', 'nombre'],
-                    ['permisos',       'nombre'],
+                    ['roles',          'idRol',          'nombreRol'],
+                    ['usuarios',       'idUsuario',      'tipoPerfil'],
+                    ['grupos_permiso', 'idGrupoPermiso', 'nombre'],
+                    ['permisos',       'idPermiso',      'nombre'],
                 ];
-                foreach ($objetivos as [$tabla, $col]) {
+                foreach ($objetivos as [$tabla, $pk, $col]) {
                     try {
-                        $sqlFix = "UPDATE `{$tabla}` SET `{$col}` = " . $expr("`{$col}`") . " WHERE HEX(`{$col}`) LIKE '%C383%'";
-                        $this->db->exec($sqlFix);
+                        $filas = $this->db->query("SELECT `{$pk}`, `{$col}` FROM `{$tabla}` WHERE HEX(`{$col}`) LIKE '%C383%'")
+                                          ->fetchAll(PDO::FETCH_ASSOC);
+                        if (empty($filas)) {
+                            continue;
+                        }
+                        $stmtUpd = $this->db->prepare("UPDATE `{$tabla}` SET `{$col}` = :val WHERE `{$pk}` = :id");
+                        foreach ($filas as $r) {
+                            $orig = (string)$r[$col];
+                            $clean = strtr($orig, $mapaMojibake);
+                            if ($clean === $orig) {
+                                continue;
+                            }
+                            $badId = (int)$r[$pk];
+                            try {
+                                $stmtUpd->execute([':val' => $clean, ':id' => $badId]);
+                            } catch (Exception $dupEx) {
+                                if ($tabla === 'roles') {
+                                    $stmtFindClean = $this->db->prepare("SELECT idRol FROM roles WHERE nombreRol = :val LIMIT 1");
+                                    $stmtFindClean->execute([':val' => $clean]);
+                                    $cleanId = (int)$stmtFindClean->fetchColumn();
+                                    if ($cleanId > 0 && $cleanId !== $badId) {
+                                        $this->db->prepare("UPDATE usuarios SET idRol = :cleanId WHERE idRol = :badId")
+                                                 ->execute([':cleanId' => $cleanId, ':badId' => $badId]);
+                                        $this->db->prepare("DELETE FROM roles WHERE idRol = :badId")
+                                                 ->execute([':badId' => $badId]);
+                                    }
+                                }
+                            }
+                        }
                     } catch (Exception $e) {}
                 }
             } catch (Exception $e) {}
