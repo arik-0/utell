@@ -2,6 +2,7 @@
 // api/src/Facades/DashboardFacade.php
 
 require_once __DIR__ . '/../Repositories/DashboardRepository.php';
+require_once __DIR__ . '/../Repositories/AuditoriaRepository.php';
 require_once __DIR__ . '/../Services/JWTService.php';
 
 class DashboardFacade {
@@ -38,11 +39,18 @@ class DashboardFacade {
 
             if ($uni && password_verify($password, $uni['password'])) {
                 $token = JWTService::generarToken([
-                    'idUsuario'  => (int)$uni['idUniversidad'],
-                    'email'      => $uni['email'],
-                    'tipoPerfil' => 'Universidad',
-                    'idRol'      => 6
+                    'idUsuario'            => (int)$uni['idUniversidad'],
+                    'email'                => $uni['email'],
+                    'tipoPerfil'           => 'Universidad',
+                    'idRol'                => 6,
+                    'esUniversidadDirecta' => true
                 ]);
+                (new AuditoriaRepository())->registrar(
+                    null,
+                    'LOGIN_INSTITUCION',
+                    "Inicio de sesión institucional en Tablero BI ({$uni['email']})",
+                    'universidades'
+                );
                 return [
                     'idUsuario'  => (int)$uni['idUniversidad'],
                     'nombre'     => $uni['nombre'],
@@ -84,6 +92,13 @@ class DashboardFacade {
         ]);
         unset($user['password']);
         $user['token'] = $token;
+
+        (new AuditoriaRepository())->registrar(
+            (int)$user['idUsuario'],
+            'LOGIN',
+            "Inicio de sesión en Tablero BI ({$user['email']})",
+            'usuarios'
+        );
 
         return $user;
     }

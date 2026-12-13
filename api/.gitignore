@@ -1,4 +1,8 @@
 /vendor/
 .env
+!.env.example
 src/config/db-config.php
 !src/config/db-config.example.php
+src/config/mail-config.php
+/storage/serializados/*.json
+/storage/serializados/*.xml

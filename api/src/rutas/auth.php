@@ -6,6 +6,7 @@ use Firebase\JWT\JWK;
 
 require_once __DIR__ . '/../Services/AuthService.php';
 require_once __DIR__ . '/../Services/JWTService.php';
+require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
 // POST /login (y alias /auth/login)
 $loginHandler = function(Request $request, Response $response) {
@@ -176,17 +177,14 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
             $payload = [
                 'mensaje'              => !empty($res['requiereVerificacion'])
                     ? (!empty($res['emailEnviado'])
-                        ? 'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta.'
-                        : 'Cuenta creada. Ingresa el código de confirmación para activar tu acceso.')
+                        ? 'Cuenta creada. Te enviamos un código de 6 dígitos a tu correo electrónico.'
+                        : 'Cuenta creada, pero no se pudo enviar el correo de confirmación. Revisá la configuración SMTP del servidor y presioná Reenviar código.')
                     : 'Nuevo usuario guardado.',
                 'requiereVerificacion' => !empty($res['requiereVerificacion']),
                 'email'                => $res['email'] ?? $datos['email'],
                 'emailEnviado'         => !empty($res['emailEnviado']),
                 'modoEnvio'            => $res['modoEnvio'] ?? 'admin',
             ];
-            if (!empty($res['codigoDemo'])) {
-                $payload['codigoDemo'] = $res['codigoDemo'];
-            }
             if (!empty($res['idUniversidad'])) {
                 $payload['idUniversidad'] = $res['idUniversidad'];
             }
@@ -246,10 +244,11 @@ $reenviarVerificacionHandler = function(Request $request, Response $response) {
 $app->post('/reenviar-verificacion', $reenviarVerificacionHandler);
 $app->post('/auth/reenviar-verificacion', $reenviarVerificacionHandler);
 
-// POST /logout (y alias /auth/logout) — Auditoría Login-Logout
+// POST /logout (y alias /auth/logout) — Auditoría Login-Logout protegida por JWT
 $logoutHandler = function(Request $request, Response $response) {
-    $idUsuario = (int)($request->getParam('idUsuario') ?? 0);
-    $email     = trim((string)($request->getParam('email') ?? ''));
+    $payload   = getAuthPayload($request);
+    $idUsuario = getAuthUserId($request);
+    $email     = trim((string)($payload['email'] ?? ''));
 
     try {
         require_once __DIR__ . '/../Repositories/AuditoriaRepository.php';
@@ -267,17 +266,17 @@ $logoutHandler = function(Request $request, Response $response) {
         return jsonResponse($response, ['success' => true]);
     }
 };
-$app->post('/logout', $logoutHandler);
-$app->post('/auth/logout', $logoutHandler);
+$app->post('/logout', $logoutHandler)->add(new AuthMiddleware());
+$app->post('/auth/logout', $logoutHandler)->add(new AuthMiddleware());
 
-// POST /recuperar-clave — Recuperación de contraseña
+// POST /recuperar-clave — Recuperación de contraseña con fecha de nacimiento obligatoria
 $recuperarClaveHandler = function(Request $request, Response $response) {
     $email      = trim((string)($request->getParam('email') ?? ''));
     $fNac       = trim((string)($request->getParam('fNac') ?? ''));
     $nuevaClave = trim((string)($request->getParam('nuevaClave') ?? ''));
 
-    if ($email === '' || strlen($nuevaClave) < 6) {
-        return errorResponse($response, 'Debes ingresar un email válido y una nueva contraseña de al menos 6 caracteres.', 400);
+    if ($email === '' || $fNac === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fNac) || strlen($nuevaClave) < 6) {
+        return errorResponse($response, 'Debes ingresar correo electrónico, fecha de nacimiento (AAAA-MM-DD) y una nueva contraseña de al menos 6 caracteres.', 400);
     }
 
     try {

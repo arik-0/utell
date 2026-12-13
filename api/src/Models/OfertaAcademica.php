@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/Carrera.php';
+require_once __DIR__ . '/Sede.php';
 
+/**
+ * Entidad de Dominio Académico: OfertaAcademica (Carrera dictada en una Sede).
+ */
 class OfertaAcademica {
     private Carrera $carrera;
     private ?Sede $sede;

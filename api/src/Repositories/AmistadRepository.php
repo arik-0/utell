@@ -164,7 +164,7 @@ class AmistadRepository {
         $receptor = $map[$idReceptor] ?? null;
 
         if ($emisor && $receptor) {
-            if (in_array((int)$emisor['idRol'], [1, 3], true) || in_array((int)$receptor['idRol'], [1, 3], true)) {
+            if (in_array((int)$emisor['idRol'], [1, 3, 7], true) || in_array((int)$receptor['idRol'], [1, 3, 7], true)) {
                 return true;
             }
             if (in_array($emisor['tipoPerfil'], ['Postulante', 'Aspirante', 'Universidad', 'Institución'], true)

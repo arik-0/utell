@@ -122,13 +122,8 @@
       <div class="recover-modal-card">
         <h3 class="recover-title">Confirmar Correo Electrónico</h3>
         <p class="recover-sub">
-          Tu cuenta <strong>{{ verifyEmail }}</strong> está pendiente de verificación. Ingresa el código de 6 dígitos o solicita un reenvío.
+          Tu cuenta <strong>{{ verifyEmail }}</strong> está pendiente de verificación. Ingresá el código de 6 dígitos enviado a tu correo o solicitá un reenvío.
         </p>
-
-        <div v-if="verifyDemoCode" class="verify-demo-alert">
-          <span>Código de verificación:</span>
-          <strong>{{ verifyDemoCode }}</strong>
-        </div>
 
         <form @submit.prevent="submitVerifyEmail" class="recover-form">
           <div class="field-group">
@@ -229,7 +224,6 @@ const isRecovering     = ref(false)
 const showVerifyModal   = ref(false)
 const verifyEmail       = ref('')
 const verifyCode        = ref('')
-const verifyDemoCode    = ref('')
 const isVerifyingEmail  = ref(false)
 const isResendingVerify = ref(false)
 
@@ -260,8 +254,11 @@ const resendVerifyEmail = async () => {
   isResendingVerify.value = true
   try {
     const res = await api.post('/reenviar-verificacion', { email: verifyEmail.value })
-    verifyDemoCode.value = res.data?.codigoDemo || ''
-    toastStore.info(res.data?.mensaje || 'Código reenviado.')
+    if (res.data?.emailEnviado) {
+      toastStore.success(res.data?.mensaje || 'Código reenviado a tu correo electrónico.')
+    } else {
+      toastStore.warning(res.data?.mensaje || 'No se pudo enviar el correo de confirmación.', 5000)
+    }
   } catch (err) {
     toastStore.error(err?.response?.data?.mensaje || 'No se pudo reenviar el código.')
   } finally {
@@ -277,8 +274,8 @@ const handleForgotPassword = () => {
 }
 
 const submitRecoverPassword = async () => {
-  if (!recoverEmail.value || recoverNewPass.value.length < 6) {
-    toastStore.warning('Ingresa tu correo y una nueva contraseña de al menos 6 caracteres.')
+  if (!recoverEmail.value || !recoverFNac.value || recoverNewPass.value.length < 6) {
+    toastStore.warning('Ingresa tu correo, fecha de nacimiento y una nueva contraseña de al menos 6 caracteres.')
     return
   }
   isRecovering.value = true
@@ -319,7 +316,6 @@ const handleLogin = async () => {
     if (error?.requiereVerificacion) {
       verifyEmail.value    = error.email || email.value
       verifyCode.value     = ''
-      verifyDemoCode.value = ''
       showVerifyModal.value = true
       toastStore.warning(errorMessage.value, 4500)
     } else {
@@ -1031,27 +1027,6 @@ onUnmounted(() => {
   .top-section {
     padding: 32px 24px;
   }
-}
-
-.verify-demo-alert {
-  background: #FFF7ED;
-  border: 1px dashed #FB923C;
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  color: #9A3412;
-}
-
-.verify-demo-alert strong {
-  font-family: monospace;
-  font-size: 20px;
-  letter-spacing: 4px;
-  color: #C2410C;
 }
 </style>
 

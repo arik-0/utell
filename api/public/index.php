@@ -78,5 +78,6 @@ require __DIR__ . '/../src/rutas/mensajes.php';
 require __DIR__ . '/../src/rutas/seguridad.php';
 require __DIR__ . '/../src/rutas/dashboard.php';
 require __DIR__ . '/../src/rutas/upload.php';
+require __DIR__ . '/../src/rutas/idiomas.php';
 
 $app->run();

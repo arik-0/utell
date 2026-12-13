@@ -45,6 +45,7 @@ jobs:
               --exclude-glob \"*.sql\" \
               --exclude-glob \".env*\" \
               --exclude-glob \"src/config/db-config.php\" \
+              --exclude-glob \"src/config/mail-config.php\" \
               ./api/ \"$DEST_DIR\";
             bye;
           "

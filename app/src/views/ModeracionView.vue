@@ -329,6 +329,21 @@
           </button>
         </div>
 
+        <div class="tree-section-box" v-if="gruposTree.length" style="margin-bottom:20px;">
+          <div style="margin-bottom:8px;">
+            <h4 class="section-subtitle" style="font-size:0.98rem; margin:0;">Jerarquía RBAC Composite (Vista de Árbol)</h4>
+            <p class="text-xs text-muted" style="margin:2px 0 0;">Estructura recursiva de grupos padres, subgrupos heredados y permisos hoja atómicos.</p>
+          </div>
+          <GrupoTreeNode
+            v-for="root in gruposTree"
+            :key="root.idGrupoPermiso"
+            :node="root"
+            :depth="0"
+            @edit="openGrupoModal"
+            @delete="eliminarGrupo"
+          />
+        </div>
+
         <div class="items-grid">
           <div v-for="g in gruposPermiso" :key="g.idGrupoPermiso" class="mod-card">
             <div class="card-head">
@@ -590,6 +605,16 @@
                 <td class="text-sm">
                   <div>{{ log.detalles || '—' }}</div>
                   <span v-if="log.ip" class="text-xs text-muted font-mono">IP: {{ log.ip }}</span>
+                  <div v-if="esLogRecomponible(log)" style="margin-top:6px;">
+                    <button
+                      type="button"
+                      class="btn btn-xs btn-secondary"
+                      @click="recomponerLog(log)"
+                      title="Restaurar en la base de datos el estado previo (valorOriginal)"
+                    >
+                      Recomponer estado anterior
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -947,6 +972,7 @@ import { useToastStore } from '../store/toast'
 import { getProfilePic, exportToCsv, exportReportToPrintPdf } from '../utils'
 import api from '../api'
 import EmptyState from '../components/EmptyState.vue'
+import GrupoTreeNode from '../components/GrupoTreeNode.vue'
 
 const router     = useRouter()
 const authStore  = useAuthStore()
@@ -1137,6 +1163,67 @@ const filteredLogs = computed(() => {
     (l.nombre && l.nombre.toLowerCase().includes(q))
   )
 })
+
+const gruposTree = computed(() => {
+  const nodesMap = new Map()
+  for (const g of gruposPermiso.value) {
+    nodesMap.set(Number(g.idGrupoPermiso), { ...g, children: [] })
+  }
+  const roots = []
+  for (const g of gruposPermiso.value) {
+    const id = Number(g.idGrupoPermiso)
+    const pid = g.idGrupoPadre ? Number(g.idGrupoPadre) : 0
+    const node = nodesMap.get(id)
+    if (pid > 0 && pid !== id && nodesMap.has(pid)) {
+      // Detección simple de ciclo antes de colgar como hijo
+      let curr = pid
+      let cycle = false
+      const seen = new Set([id])
+      while (curr > 0 && nodesMap.has(curr)) {
+        if (seen.has(curr)) {
+          cycle = true
+          break
+        }
+        seen.add(curr)
+        const pNode = nodesMap.get(curr)
+        curr = pNode.idGrupoPadre ? Number(pNode.idGrupoPadre) : 0
+      }
+      if (!cycle) {
+        nodesMap.get(pid).children.push(node)
+      } else {
+        roots.push(node)
+      }
+    } else {
+      roots.push(node)
+    }
+  }
+  return roots
+})
+
+const ACCIONES_RECOMPONIBLES = new Set([
+  'CAMBIAR_ROL',
+  'BLOQUEAR_USUARIO',
+  'REACTIVAR_USUARIO',
+  'MODIFICAR_USUARIO_ADMIN',
+  'DELETE_PUBLICACION',
+  'CERRAR_PUBLICACION',
+  'REACTIVAR_PUBLICACION'
+])
+
+const esLogRecomponible = (log) => {
+  return Boolean(authStore.isAdmin && log && log.valorOriginal && ACCIONES_RECOMPONIBLES.has(log.accion))
+}
+
+const recomponerLog = async (log) => {
+  if (!confirm(`¿Recomponer el estado anterior registrado en el evento #${log.idLog} (${log.accion})?`)) return
+  try {
+    const res = await api.post(`/moderacion/auditoria/${log.idLog}/recomponer`)
+    toastStore.success(res.data?.mensaje || `Estado del evento #${log.idLog} recompuesto.`)
+    await Promise.all([fetchLogs(), fetchUsuarios(), fetchPublicaciones()])
+  } catch (e) {
+    toastStore.error(e?.response?.data?.mensaje || 'No se pudo recomponer el estado anterior.')
+  }
+}
 
 // Actions
 const moderarPost = async (pub, accion) => {
@@ -1656,7 +1743,7 @@ const exportAuditoriaCsv = () => {
   toastStore.success(`Auditoría exportada (${rows.length} registros): ${fname}`)
 }
 
-const exportAuditoriaPdf = () => {
+const exportAuditoriaPdf = async () => {
   const headers = ['ID', 'Fecha y Hora', 'Acción', 'Actor', 'Tabla', 'Original → Nuevo', 'Detalle / IP']
   const rows = filteredLogs.value.map(l => [
     `#${l.idLog}`,
@@ -1667,7 +1754,8 @@ const exportAuditoriaPdf = () => {
     `${l.valorOriginal || '—'} → ${l.valorNuevo || '—'}`,
     `${l.detalles || '—'} (${l.ip || '127.0.0.1'})`
   ])
-  const ok = exportReportToPrintPdf({
+  const ok = await exportReportToPrintPdf({
+    filename: 'utell_auditoria',
     title: 'Registro de Auditoría del Sistema',
     subtitle: `Filtro activo: ${filterLogCategoria.value} • Total de eventos listados: ${rows.length}`,
     meta: [`Responsable: ${authStore.user?.nombre || ''} ${authStore.user?.apellido || ''}`.trim()],
@@ -1678,8 +1766,10 @@ const exportAuditoriaPdf = () => {
     tableHeaders: headers,
     tableRows: rows
   })
-  if (!ok) {
-    toastStore.warning('Habilita las ventanas emergentes para generar el PDF de auditoría.')
+  if (ok) {
+    toastStore.success('Informe de auditoría PDF descargado.')
+  } else {
+    toastStore.error('No se pudo generar el PDF de auditoría.')
   }
 }
 

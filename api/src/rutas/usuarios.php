@@ -47,7 +47,7 @@ $app->get('/perfil/{id:[0-9]+}', function(Request $request, Response $response, 
 $app->put('/editarPerfil/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
     $id      = (int)$args['id'];
     $authId  = getAuthUserId($request);
-    $esAdmin = isAuthAdmin($request);
+    $esAdmin = hasAuthPermission($request, 'MANAGE_USERS');
 
     if ($authId !== $id && !$esAdmin) {
         return errorResponse($response, 'No tienes permisos para modificar otro perfil.', 403);
@@ -93,7 +93,7 @@ $app->delete('/usuarios/delete/{id:[0-9]+}', function(Request $request, Response
     $id     = (int)$args['id'];
     $authId = getAuthUserId($request);
 
-    if ($authId !== $id && !isAuthAdmin($request)) {
+    if ($authId !== $id && !hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'No tienes permisos para dar de baja esta cuenta.', 403);
     }
 

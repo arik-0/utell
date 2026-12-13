@@ -36,7 +36,7 @@ $app->get('/universidades', function(Request $request, Response $response) {
 });
 
 $app->post('/universidades', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos de administrador para gestionar universidades.', 403);
     }
     $nombre   = trim((string)($request->getParam('nombre') ?? ''));
@@ -56,7 +56,7 @@ $app->post('/universidades', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/universidades/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar universidades.', 403);
     }
     $id       = (int)$args['id'];
@@ -80,7 +80,7 @@ $app->put('/universidades/{id:[0-9]+}', function(Request $request, Response $res
 })->add(new AuthMiddleware());
 
 $app->delete('/universidades/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos de administrador para eliminar universidades.', 403);
     }
     $id = (int)$args['id'];
@@ -104,7 +104,7 @@ $app->get('/carreras', function(Request $request, Response $response) {
 });
 
 $app->post('/carreras', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos para gestionar carreras.', 403);
     }
     $nombre = trim((string)($request->getParam('nombre') ?? ''));
@@ -120,7 +120,7 @@ $app->post('/carreras', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/carreras/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos para modificar carreras.', 403);
     }
     $id     = (int)$args['id'];
@@ -140,7 +140,7 @@ $app->put('/carreras/{id:[0-9]+}', function(Request $request, Response $response
 })->add(new AuthMiddleware());
 
 $app->delete('/carreras/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos para eliminar carreras.', 403);
     }
     $id = (int)$args['id'];
@@ -164,7 +164,7 @@ $app->get('/sedes', function(Request $request, Response $response) {
 });
 
 $app->post('/sedes', function(Request $request, Response $response) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para crear sedes.', 403);
     }
     $idUni    = (int)($request->getParam('idUniversidad') ?? 0);
@@ -186,7 +186,7 @@ $app->post('/sedes', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/sedes/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para modificar sedes.', 403);
     }
     $id       = (int)$args['id'];
@@ -212,7 +212,7 @@ $app->put('/sedes/{id:[0-9]+}', function(Request $request, Response $response, a
 })->add(new AuthMiddleware());
 
 $app->delete('/sedes/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para eliminar sedes.', 403);
     }
     $id = (int)$args['id'];
@@ -265,7 +265,7 @@ $app->get('/oferta-academica', function(Request $request, Response $response) {
 
 // Crear oferta académica (requiere JWT institucional/staff)
 $app->post('/oferta-academica', function(Request $request, Response $response) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para gestionar la oferta académica.', 403);
     }
 
@@ -292,7 +292,7 @@ $app->post('/oferta-academica', function(Request $request, Response $response) {
 
 // Modificar oferta académica (requiere JWT institucional/staff)
 $app->put('/oferta-academica/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para modificar la oferta académica.', 403);
     }
 
@@ -320,7 +320,7 @@ $app->put('/oferta-academica/{id:[0-9]+}', function(Request $request, Response $
 
 // Eliminar oferta académica (requiere JWT institucional/staff)
 $app->delete('/oferta-academica/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return errorResponse($response, 'No autorizado para eliminar oferta académica.', 403);
     }
 
@@ -345,7 +345,7 @@ $app->get('/paises', function(Request $request, Response $response) {
 });
 
 $app->post('/paises', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos para gestionar países.', 403);
     }
     $nombre = trim((string)($request->getParam('nombre') ?? ''));
@@ -361,7 +361,7 @@ $app->post('/paises', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/paises/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id     = (int)$args['id'];
@@ -381,7 +381,7 @@ $app->put('/paises/{id:[0-9]+}', function(Request $request, Response $response, 
 })->add(new AuthMiddleware());
 
 $app->delete('/paises/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id = (int)$args['id'];
@@ -405,7 +405,7 @@ $app->get('/provincias', function(Request $request, Response $response) {
 });
 
 $app->post('/provincias', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $nombre = trim((string)($request->getParam('nombre') ?? ''));
@@ -422,7 +422,7 @@ $app->post('/provincias', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/provincias/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id     = (int)$args['id'];
@@ -443,7 +443,7 @@ $app->put('/provincias/{id:[0-9]+}', function(Request $request, Response $respon
 })->add(new AuthMiddleware());
 
 $app->delete('/provincias/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id = (int)$args['id'];
@@ -467,7 +467,7 @@ $app->get('/ciudades', function(Request $request, Response $response) {
 });
 
 $app->post('/ciudades', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $nombre      = trim((string)($request->getParam('nombre') ?? ''));
@@ -484,7 +484,7 @@ $app->post('/ciudades', function(Request $request, Response $response) {
 })->add(new AuthMiddleware());
 
 $app->put('/ciudades/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id          = (int)$args['id'];
@@ -505,7 +505,7 @@ $app->put('/ciudades/{id:[0-9]+}', function(Request $request, Response $response
 })->add(new AuthMiddleware());
 
 $app->delete('/ciudades/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos.', 403);
     }
     $id = (int)$args['id'];

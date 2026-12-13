@@ -1,16 +1,76 @@
 <?php
 class JWTService {
-    private static $secret = null;
+    private static ?string $secret = null;
+
+    public static function resetSecretCache(): void {
+        self::$secret = null;
+    }
+
+    private static function cargarDotEnv(string $path): array {
+        if (!is_file($path) || !is_readable($path)) {
+            return [];
+        }
+        $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lines)) {
+            return [];
+        }
+        $vars = [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || $trimmed[0] === '#') {
+                continue;
+            }
+            $pos = strpos($trimmed, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $k = trim(substr($trimmed, 0, $pos));
+            $v = trim(substr($trimmed, $pos + 1));
+            $len = strlen($v);
+            if ($len >= 2 && (($v[0] === '"' && $v[$len - 1] === '"') || ($v[0] === "'" && $v[$len - 1] === "'"))) {
+                $v = substr($v, 1, -1);
+            }
+            if ($k !== '') {
+                $vars[$k] = $v;
+            }
+        }
+        return $vars;
+    }
 
     private static function getSecret(): string {
-        if (self::$secret === null) {
-            $secret = getenv('JWT_SECRET');
-            if ($secret === false || $secret === '') {
-                $secret = 'utell_super_secure_production_jwt_secret_key_2026';
-            }
-            self::$secret = $secret;
+        if (self::$secret !== null) {
+            return self::$secret;
         }
-        return self::$secret;
+
+        $candidates = [
+            getenv('JWT_SECRET'),
+            $_ENV['JWT_SECRET'] ?? null,
+            $_SERVER['JWT_SECRET'] ?? null,
+        ];
+
+        foreach ($candidates as $val) {
+            if (is_string($val) && trim($val) !== '') {
+                self::$secret = trim($val);
+                return self::$secret;
+            }
+        }
+
+        $dotEnv = self::cargarDotEnv(__DIR__ . '/../../.env');
+        if (!empty($dotEnv['JWT_SECRET']) && trim((string)$dotEnv['JWT_SECRET']) !== '') {
+            self::$secret = trim((string)$dotEnv['JWT_SECRET']);
+            return self::$secret;
+        }
+
+        $dbCfgPath = __DIR__ . '/../config/db-config.php';
+        if (is_file($dbCfgPath)) {
+            $cfg = require $dbCfgPath;
+            if (is_array($cfg) && !empty($cfg['JWT_SECRET']) && trim((string)$cfg['JWT_SECRET']) !== '') {
+                self::$secret = trim((string)$cfg['JWT_SECRET']);
+                return self::$secret;
+            }
+        }
+
+        throw new RuntimeException('JWT_SECRET no configurado. Defínalo en variables de entorno, api/.env o api/src/config/db-config.php.');
     }
 
     /**

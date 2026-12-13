@@ -9,37 +9,112 @@ class MailService {
     private array $config = [];
 
     private function __construct() {
-        $fileCfg = [];
-        $cfgPath = __DIR__ . '/../config/mail-config.php';
-        if (is_file($cfgPath)) {
-            $loaded = require $cfgPath;
-            if (is_array($loaded)) {
-                $fileCfg = $loaded;
-            }
-        }
+        $dotEnvCfg = $this->cargarDotEnv(__DIR__ . '/../../.env');
+        $mailCfg   = $this->cargarArchivoConfig(__DIR__ . '/../config/mail-config.php');
+        $dbCfg     = $this->cargarArchivoConfig(__DIR__ . '/../config/db-config.php');
 
-        $getVal = static function(string $key, string $default = '') use ($fileCfg): string {
+        $getVal = static function(string $key, string $default = '') use ($dotEnvCfg, $mailCfg, $dbCfg): string {
             $env = getenv($key);
             if ($env !== false && $env !== '') {
                 return (string)$env;
             }
-            return isset($fileCfg[$key]) ? (string)$fileCfg[$key] : $default;
+            if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+                return (string)$_ENV[$key];
+            }
+            if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+                return (string)$_SERVER[$key];
+            }
+            if (isset($dotEnvCfg[$key]) && $dotEnvCfg[$key] !== '') {
+                return (string)$dotEnvCfg[$key];
+            }
+            if (isset($mailCfg[$key]) && $mailCfg[$key] !== '') {
+                return (string)$mailCfg[$key];
+            }
+            if ((strpos($key, 'SMTP_') === 0 || $key === 'APP_URL') && isset($dbCfg[$key]) && $dbCfg[$key] !== '') {
+                return (string)$dbCfg[$key];
+            }
+            return $default;
         };
 
-        $this->config = [
-            'host'      => trim($getVal('SMTP_HOST')),
-            'port'      => (int)($getVal('SMTP_PORT', '587') ?: 587),
-            'user'      => trim($getVal('SMTP_USER')),
-            'pass'      => $getVal('SMTP_PASS'),
-            'secure'    => strtolower(trim($getVal('SMTP_SECURE', 'tls'))),
-            'from'      => trim($getVal('SMTP_FROM')),
-            'from_name' => trim($getVal('SMTP_FROM_NAME', 'U-Tell Comunidad Universitaria')),
-            'app_url'   => rtrim(trim($getVal('APP_URL', 'https://utell-zeta.vercel.app')), '/'),
-        ];
-
-        if ($this->config['from'] === '' && $this->config['user'] !== '') {
-            $this->config['from'] = $this->config['user'];
+        $host   = trim($getVal('SMTP_HOST'));
+        $user   = trim($getVal('SMTP_USER'));
+        $pass   = (string)$getVal('SMTP_PASS');
+        if ($host !== '' && stripos($host, 'gmail.com') !== false) {
+            $pass = preg_replace('/\s+/', '', $pass);
         }
+
+        $from = trim($getVal('SMTP_FROM'));
+        if ($from === '' && $user !== '' && filter_var($user, FILTER_VALIDATE_EMAIL)) {
+            $from = $user;
+        }
+        if ($from === '') {
+            $serverHost = (string)($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+            if (preg_match('/^([a-z0-9\-]+)\.alwaysdata\.net$/i', $serverHost, $m)) {
+                $from = strtolower($m[1]) . '@alwaysdata.net';
+            } else {
+                $from = 'utell@alwaysdata.net';
+            }
+        }
+
+        $appUrl = trim($getVal('APP_URL'));
+        if ($appUrl === '') {
+            $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+            if ($origin !== '' && preg_match('#^https?://[a-z0-9.\-:]+$#i', $origin)) {
+                $appUrl = $origin;
+            } else {
+                $appUrl = 'https://utell-zeta.vercel.app';
+            }
+        }
+
+        $this->config = [
+            'host'      => $host,
+            'port'      => (int)($getVal('SMTP_PORT', '587') ?: 587),
+            'user'      => $user,
+            'pass'      => $pass,
+            'secure'    => strtolower(trim($getVal('SMTP_SECURE', 'tls'))),
+            'from'      => $from,
+            'from_name' => trim($getVal('SMTP_FROM_NAME', 'U-Tell Comunidad Universitaria')),
+            'app_url'   => rtrim($appUrl, '/'),
+        ];
+    }
+
+    private function cargarDotEnv(string $path): array {
+        if (!is_file($path) || !is_readable($path)) {
+            return [];
+        }
+        $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lines)) {
+            return [];
+        }
+        $vars = [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || $trimmed[0] === '#') {
+                continue;
+            }
+            $pos = strpos($trimmed, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $k = trim(substr($trimmed, 0, $pos));
+            $v = trim(substr($trimmed, $pos + 1));
+            $len = strlen($v);
+            if ($len >= 2 && (($v[0] === '"' && $v[$len - 1] === '"') || ($v[0] === "'" && $v[$len - 1] === "'"))) {
+                $v = substr($v, 1, -1);
+            }
+            if ($k !== '') {
+                $vars[$k] = $v;
+            }
+        }
+        return $vars;
+    }
+
+    private function cargarArchivoConfig(string $path): array {
+        if (!is_file($path)) {
+            return [];
+        }
+        $loaded = require $path;
+        return is_array($loaded) ? $loaded : [];
     }
 
     private function __clone() {}
@@ -129,8 +204,18 @@ class MailService {
 HTML;
     }
 
+    public function puedeUsarMailNativo(): bool {
+        if (PHP_SAPI === 'cli' || !function_exists('mail')) {
+            return false;
+        }
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return trim((string)ini_get('sendmail_path')) !== '';
+        }
+        return true;
+    }
+
     /**
-     * Envía el correo de confirmación de cuenta usando SMTP TLS/SSL o retorna modo demo seguro.
+     * Envía el correo de confirmación usando SMTP TLS/SSL o mail() nativo del servidor.
      */
     public function enviarConfirmacionRegistro(
         string $emailDestino,
@@ -143,38 +228,73 @@ HTML;
             . '/?verificar=' . urlencode($tokenJwt)
             . '&email=' . urlencode($emailDestino);
 
-        if (!$this->estaConfiguradoSmtp()) {
-            return [
-                'enviado'      => false,
-                'modo'         => 'demo',
-                'destinatario' => $emailDestino,
-                'verifyUrl'    => $verifyUrl,
-                'error'        => null,
-            ];
+        $asunto    = 'Confirmá tu cuenta en U-Tell';
+        $html      = $this->construirHtmlConfirmacion($nombre, $codigo, $verifyUrl, $tipoPerfil);
+        $smtpError = null;
+
+        if ($this->estaConfiguradoSmtp()) {
+            try {
+                $this->enviarPorSmtp($emailDestino, $asunto, $html);
+                return [
+                    'enviado'      => true,
+                    'modo'         => 'smtp',
+                    'destinatario' => $emailDestino,
+                    'verifyUrl'    => $verifyUrl,
+                    'error'        => null,
+                ];
+            } catch (Exception $e) {
+                $smtpError = $e->getMessage();
+                error_log('MailService SMTP error: ' . $smtpError);
+            }
         }
 
-        $asunto = 'Confirmá tu cuenta en U-Tell';
-        $html   = $this->construirHtmlConfirmacion($nombre, $codigo, $verifyUrl, $tipoPerfil);
-
-        try {
-            $this->enviarPorSmtp($emailDestino, $asunto, $html);
+        if ($this->puedeUsarMailNativo() && $this->enviarPorMailNativo($emailDestino, $asunto, $html)) {
             return [
                 'enviado'      => true,
-                'modo'         => 'smtp',
+                'modo'         => 'mail_nativo',
                 'destinatario' => $emailDestino,
                 'verifyUrl'    => $verifyUrl,
                 'error'        => null,
             ];
-        } catch (Exception $e) {
-            error_log('MailService SMTP fallback: ' . $e->getMessage());
-            return [
-                'enviado'      => false,
-                'modo'         => 'demo',
-                'destinatario' => $emailDestino,
-                'verifyUrl'    => $verifyUrl,
-                'error'        => $e->getMessage(),
-            ];
         }
+
+        return [
+            'enviado'      => false,
+            'modo'         => 'demo',
+            'destinatario' => $emailDestino,
+            'verifyUrl'    => $verifyUrl,
+            'error'        => $smtpError ?? 'SMTP no configurado',
+        ];
+    }
+
+    private function enviarPorMailNativo(string $to, string $subject, string $htmlBody): bool {
+        $fromEmail = filter_var($this->config['from'], FILTER_VALIDATE_EMAIL)
+            ? $this->config['from']
+            : 'utell@alwaysdata.net';
+        $fromName  = str_replace(["\r", "\n"], '', $this->config['from_name']);
+        $toClean   = str_replace(["\r", "\n"], '', trim($to));
+        $subjEnc   = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        $fromEnc   = '=?UTF-8?B?' . base64_encode($fromName) . '?= <' . $fromEmail . '>';
+        $hostMsgId = preg_replace('/[^a-zA-Z0-9.\-]/', '', $_SERVER['SERVER_NAME'] ?? '') ?: 'utell.alwaysdata.net';
+        $msgId     = '<' . bin2hex(random_bytes(8)) . '@' . $hostMsgId . '>';
+
+        $headers = [
+            "Date: " . date('r'),
+            "Message-ID: {$msgId}",
+            "From: {$fromEnc}",
+            "Reply-To: <{$fromEmail}>",
+            "MIME-Version: 1.0",
+            "Content-Type: text/html; charset=UTF-8",
+            "Content-Transfer-Encoding: base64",
+        ];
+        $headersStr = implode("\r\n", $headers);
+        $body       = chunk_split(base64_encode($htmlBody));
+
+        $ok = @mail($toClean, $subjEnc, $body, $headersStr, '-f ' . $fromEmail);
+        if (!$ok) {
+            $ok = @mail($toClean, $subjEnc, $body, $headersStr);
+        }
+        return (bool)$ok;
     }
 
     private function enviarPorSmtp(string $to, string $subject, string $htmlBody): void {
@@ -183,12 +303,24 @@ HTML;
         $secure = $this->config['secure'];
         $remote = ($secure === 'ssl' || $port === 465) ? "ssl://{$host}:{$port}" : "tcp://{$host}:{$port}";
 
-        $socket = @stream_socket_client($remote, $errno, $errstr, 8, STREAM_CLIENT_CONNECT);
+        $sinCaLocal = DIRECTORY_SEPARATOR === '\\'
+            && trim((string)ini_get('openssl.cafile')) === ''
+            && trim((string)ini_get('openssl.capath')) === '';
+
+        $sslOptions = [
+            'peer_name'        => $host,
+            'SNI_enabled'      => true,
+            'verify_peer'      => !$sinCaLocal,
+            'verify_peer_name' => !$sinCaLocal,
+        ];
+        $context = stream_context_create(['ssl' => $sslOptions]);
+
+        $socket = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $context);
         if (!$socket) {
             throw new RuntimeException("No se pudo conectar al servidor SMTP ({$errno}: {$errstr}).");
         }
 
-        stream_set_timeout($socket, 8);
+        stream_set_timeout($socket, 10);
 
         $readResp = static function($sock): string {
             $resp = '';
@@ -217,12 +349,16 @@ HTML;
 
         try {
             $expect($socket, [220]);
-            $ehloHost = $_SERVER['SERVER_NAME'] ?? 'localhost';
+            $ehloHost = preg_replace('/[^a-zA-Z0-9.\-]/', '', (string)($_SERVER['SERVER_NAME'] ?? '')) ?: 'utell.alwaysdata.net';
             $cmd($socket, "EHLO {$ehloHost}", [250]);
 
             if ($secure === 'tls' && $port !== 465) {
                 $cmd($socket, 'STARTTLS', [220]);
-                $cryptoOk = @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+                $cryptoMethod = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+                if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+                    $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+                }
+                $cryptoOk = @stream_socket_enable_crypto($socket, true, $cryptoMethod);
                 if (!$cryptoOk) {
                     throw new RuntimeException('No se pudo negociar STARTTLS con el servidor SMTP.');
                 }
@@ -235,9 +371,10 @@ HTML;
 
             $fromEmail = $this->config['from'];
             $fromName  = str_replace(["\r", "\n"], '', $this->config['from_name']);
-            $toClean   = str_replace(["\r", "\n"], '', $to);
+            $toClean   = str_replace(["\r", "\n"], '', trim($to));
             $subjEnc   = '=?UTF-8?B?' . base64_encode($subject) . '?=';
             $fromEnc   = '=?UTF-8?B?' . base64_encode($fromName) . '?= <' . $fromEmail . '>';
+            $msgId     = '<' . bin2hex(random_bytes(8)) . '@' . $ehloHost . '>';
 
             $cmd($socket, "MAIL FROM:<{$fromEmail}>", [250]);
             $cmd($socket, "RCPT TO:<{$toClean}>", [250, 251]);
@@ -245,7 +382,9 @@ HTML;
 
             $headers = [
                 "Date: " . date('r'),
+                "Message-ID: {$msgId}",
                 "From: {$fromEnc}",
+                "Reply-To: <{$fromEmail}>",
                 "To: <{$toClean}>",
                 "Subject: {$subjEnc}",
                 "MIME-Version: 1.0",

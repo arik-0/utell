@@ -3,7 +3,6 @@ require_once __DIR__ . '/Usuario.php';
 require_once __DIR__ . '/Universidad.php';
 require_once __DIR__ . '/Sede.php';
 require_once __DIR__ . '/Carrera.php';
-require_once __DIR__ . '/Comentario.php';
 
 abstract class Publicacion {
     protected ?int $idPublicacion;
@@ -14,15 +13,10 @@ abstract class Publicacion {
     protected int $cantidadLikes;
     protected string $estado;
 
-    // Relaciones tipadas y listas (alineadas con Diagrama de Dominio y Clases)
     protected ?Usuario $redactor;
     protected ?Universidad $universidad;
     protected ?Sede $sede;
     protected ?Carrera $carrera;
-    /** @var Comentario[] */
-    protected array $comentarios = [];
-    /** @var ReaccionPublicacion[] */
-    protected array $reacciones = [];
 
     public function __construct(
         ?Usuario $redactor,
@@ -77,17 +71,5 @@ abstract class Publicacion {
 
     public function sumarReaccion(): void {
         $this->cantidadLikes++;
-    }
-
-    /** @return Comentario[] */
-    public function getComentarios(): array { return $this->comentarios; }
-    public function agregarComentario(Comentario $comentario): void {
-        $this->comentarios[] = $comentario;
-    }
-
-    /** @return ReaccionPublicacion[] */
-    public function getReacciones(): array { return $this->reacciones; }
-    public function agregarReaccion(ReaccionPublicacion $reaccion): void {
-        $this->reacciones[] = $reaccion;
     }
 }

@@ -49,7 +49,7 @@ $app->post('/respuestas/nuevo', $crearRespuestaHandler)->add(new AuthMiddleware(
 $actualizarRespuestaHandler = function(Request $request, Response $response, array $args) {
     $idRespuesta = (int)$args['id'];
     $idActor     = getAuthUserId($request);
-    $esStaff     = isAuthAdminOrMod($request);
+    $esStaff     = hasAuthPermission($request, 'MODERATE_CONTENT');
     $texto       = trim((string)($request->getParam('texto') ?? ''));
 
     if ($idRespuesta <= 0 || $texto === '') {
@@ -74,7 +74,7 @@ $app->put('/respuestas/{id:[0-9]+}', $actualizarRespuestaHandler)->add(new AuthM
 $eliminarRespuestaHandler = function(Request $request, Response $response, array $args) {
     $idRespuesta = (int)$args['id'];
     $idActor     = getAuthUserId($request);
-    $esStaff     = isAuthAdminOrMod($request);
+    $esStaff     = hasAuthPermission($request, 'MODERATE_CONTENT');
 
     try {
         $ok = RespuestaService::getInstance()->eliminarRespuesta($idRespuesta, $idActor, $esStaff);

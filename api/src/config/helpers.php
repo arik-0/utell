@@ -19,6 +19,12 @@ if (!function_exists('errorResponse')) {
     function errorResponse(Response $response, string $mensajePublico, int $status = 400, ?Throwable $ex = null): Response {
         if ($ex !== null) {
             error_log(sprintf('[U-Tell API %d] %s — %s', $status, $mensajePublico, $ex->getMessage()));
+            if ($status >= 500) {
+                try {
+                    require_once __DIR__ . '/../Services/SerializacionService.php';
+                    SerializacionService::getInstance()->serializarExcepcion($ex, ['status' => $status, 'mensajePublico' => $mensajePublico]);
+                } catch (Throwable $ignored) {}
+            }
         }
         return jsonResponse($response, [
             'error'   => ['text' => $mensajePublico],
@@ -92,5 +98,42 @@ if (!function_exists('isAuthStaff')) {
 if (!function_exists('getClientIp')) {
     function getClientIp(): ?string {
         return $_SERVER['REMOTE_ADDR'] ?? null;
+    }
+}
+
+if (!function_exists('hasAuthPermission')) {
+    /**
+     * Evalúa autorización RBAC real contra el árbol Composite (SeguridadService::tienePermiso).
+     * Para cuentas institucionales directas de tabla `universidades`, habilita únicamente
+     * permisos institucionales acotados sin colisión con IDs de `usuarios`.
+     */
+    function hasAuthPermission(Request $request, string $codigoAccion): bool {
+        static $cache = [];
+        $payload = getAuthPayload($request);
+        $userId  = getAuthUserId($request);
+        if ($userId <= 0) {
+            return false;
+        }
+
+        if (!empty($payload['esUniversidadDirecta'])) {
+            $permisosUni = [
+                'POST_CREATE',
+                'POST_REPLY',
+                'SEND_DIRECT_MESSAGE',
+                'VIEW_INSTITUTION_METRICS',
+                'OFFICIAL_BADGE',
+            ];
+            return in_array($codigoAccion, $permisosUni, true);
+        }
+
+        $key = $userId . ':' . $codigoAccion;
+        if (array_key_exists($key, $cache)) {
+            return $cache[$key];
+        }
+
+        require_once __DIR__ . '/../Services/SeguridadService.php';
+        $ok = SeguridadService::getInstance()->tienePermiso($userId, $codigoAccion);
+        $cache[$key] = $ok;
+        return $ok;
     }
 }

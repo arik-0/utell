@@ -359,4 +359,33 @@ INSERT IGNORE INTO `log_auditoria` (`idLog`, `idUsuario`, `tablaAfectada`, `acci
 (10, 99, 'sistema',        'GENERAR_BACKUP',  NULL, '{"tablas":20,"algoritmo":"SHA-256"}',       'Resguardo transaccional de base de datos',      '2026-10-05 03:00:00', '127.0.0.1'),
 (11, 99, 'usuarios',       'LOGOUT',          '{"sesion":"activa"}', '{"sesion":"cerrada"}',     'Cierre explícito de sesión administrativa',      '2026-10-05 03:05:00', '127.0.0.1');
 
+-- 11. IDIOMAS Y LEYENDAS DINÁMICAS (T05 — OBSERVER)
+INSERT INTO `idiomas` (`idIdioma`, `codigo`, `nombre`, `activo`, `esDefault`) VALUES
+(1, 'es', 'Español', 1, 1),
+(2, 'en', 'English', 1, 0)
+ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`), `activo` = VALUES(`activo`);
+
+INSERT INTO `idioma_leyendas` (`idIdioma`, `clave`, `texto`) VALUES
+(1, 'nav.feed', 'Feed'),
+(1, 'nav.descubrir', 'Descubrir'),
+(1, 'nav.mensajes', 'Mensajes'),
+(1, 'nav.amigos', 'Amigos'),
+(1, 'nav.tablero', 'Tablero'),
+(1, 'nav.moderacion', 'Moderación'),
+(1, 'action.nueva_consulta', 'Nueva Consulta'),
+(1, 'action.nueva_experiencia', 'Nueva Experiencia'),
+(1, 'action.ayuda', 'Ayuda en Línea'),
+(1, 'action.cerrar_sesion', 'Cerrar sesión'),
+(2, 'nav.feed', 'Feed'),
+(2, 'nav.descubrir', 'Discover'),
+(2, 'nav.mensajes', 'Messages'),
+(2, 'nav.amigos', 'Friends'),
+(2, 'nav.tablero', 'Dashboard'),
+(2, 'nav.moderacion', 'Moderation'),
+(2, 'action.nueva_consulta', 'New Question'),
+(2, 'action.nueva_experiencia', 'New Review'),
+(2, 'action.ayuda', 'Online Help'),
+(2, 'action.cerrar_sesion', 'Sign out')
+ON DUPLICATE KEY UPDATE `texto` = VALUES(`texto`);
+
 SET FOREIGN_KEY_CHECKS = 1;

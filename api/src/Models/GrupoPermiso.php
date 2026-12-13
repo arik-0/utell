@@ -15,10 +15,6 @@ class GrupoPermiso extends ComponenteSeguridad {
     private array $hijos = [];
     /** @var Permiso[] */
     private array $permisos = [];
-    /** @var DetalleGrupoPermiso[] */
-    private array $detallesUsuario = [];
-    /** @var GrupoPermisoPermiso[] */
-    private array $detallesPermiso = [];
 
     public function __construct(
         string $nombre,
@@ -40,10 +36,6 @@ class GrupoPermiso extends ComponenteSeguridad {
         return true;
     }
 
-    /**
-     * Agrega cualquier ComponenteSeguridad (Permiso hoja o GrupoPermiso subgrupo),
-     * evitando referencias circulares o duplicación del mismo objeto.
-     */
     public function agregarComponente(ComponenteSeguridad $componente): void {
         if ($componente === $this) {
             return;
@@ -84,20 +76,6 @@ class GrupoPermiso extends ComponenteSeguridad {
         $this->agregarComponente($permiso);
     }
 
-    /** @return DetalleGrupoPermiso[] */
-    public function getDetallesUsuario(): array { return $this->detallesUsuario; }
-    public function agregarDetalleUsuario(DetalleGrupoPermiso $detalle): void { $this->detallesUsuario[] = $detalle; }
-
-    /** @return GrupoPermisoPermiso[] */
-    public function getDetallesPermiso(): array { return $this->detallesPermiso; }
-    public function agregarDetallePermiso(GrupoPermisoPermiso $detalle): void {
-        $this->detallesPermiso[] = $detalle;
-        $this->agregarComponente($detalle->getPermiso());
-    }
-
-    /**
-     * Patrón Composite RBAC: recorre recursivamente hojas y subgrupos hijos.
-     */
     public function tienePermiso(string $codigoAccion): bool {
         $visitados = [];
         return $this->tienePermisoInterno($codigoAccion, $visitados);
@@ -122,10 +100,7 @@ class GrupoPermiso extends ComponenteSeguridad {
         return false;
     }
 
-    /**
-     * Patrón Composite RBAC: consolida recursivamente todos los códigos de permiso del árbol.
-     * @return string[]
-     */
+    /** @return string[] */
     public function obtenerCodigosPermiso(): array {
         $visitados = [];
         return array_values(array_unique($this->obtenerCodigosInterno($visitados)));

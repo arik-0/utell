@@ -14,12 +14,24 @@
  * ============================================================================
  */
 
+if (getenv('JWT_SECRET') === false || getenv('JWT_SECRET') === '') {
+    putenv('JWT_SECRET=test_suite_ephemeral_secret_uai_2026_only_for_cli');
+}
+if (getenv('APP_CRYPTO_KEY') === false || getenv('APP_CRYPTO_KEY') === '') {
+    putenv('APP_CRYPTO_KEY=test_suite_ephemeral_crypto_key_uai_2026_only_for_cli');
+}
+
 require_once __DIR__ . '/../src/Factories/PublicacionFactory.php';
 require_once __DIR__ . '/../src/Models/Mensaje.php';
 require_once __DIR__ . '/../src/Models/GrupoPermiso.php';
 require_once __DIR__ . '/../src/Models/Rol.php';
+require_once __DIR__ . '/../src/Models/IObserverIdioma.php';
 require_once __DIR__ . '/../src/Services/JWTService.php';
 require_once __DIR__ . '/../src/Services/MailService.php';
+require_once __DIR__ . '/../src/Services/CryptoService.php';
+require_once __DIR__ . '/../src/Services/IdiomaService.php';
+require_once __DIR__ . '/../src/Services/IntegridadService.php';
+require_once __DIR__ . '/../src/Services/SerializacionService.php';
 
 echo "================================================================================\n";
 echo " U-TELL — EJECUCION DE PRUEBAS DE CAJA BLANCA Y CAJA NEGRA (PUNTO T09 UAI)\n";
@@ -103,17 +115,36 @@ try {
     registrarResultado('CB-04', 'Ruta 4 (Rama Experiencia)', 'Creación polimórfica de Experiencia', false, $e->getMessage());
 }
 
-// Ruta 5: Entidad Mensaje (CU12) validación de estado inicial 'Enviado' y sanitización
+// Ruta 5: 5ta ruta linealmente independiente de PublicacionFactory::crearEntidad() (titulo no vacío con texto vacío)
+try {
+    $entidadSoloTitulo = PublicacionFactory::crearEntidad([
+        'idUsuario'       => 5,
+        'tipoPublicacion' => 'Consulta',
+        'titulo'          => 'Consulta rápida solo con título',
+        'texto'           => '',
+    ]);
+    $okRuta5 = ($entidadSoloTitulo instanceof Consulta)
+        && $entidadSoloTitulo->getTitulo() === 'Consulta rápida solo con título'
+        && $entidadSoloTitulo->getTexto() === '';
+    registrarResultado('CB-05', 'Ruta 5 (Solo Título)', '5ta ruta independiente: empty(texto)=true y empty(titulo)=false', $okRuta5, json_encode([
+        'tipoPublicacion' => $entidadSoloTitulo->getTipoPublicacion(),
+        'titulo'          => $entidadSoloTitulo->getTitulo(),
+    ], JSON_UNESCAPED_UNICODE));
+} catch (Exception $e) {
+    registrarResultado('CB-05', 'Ruta 5 (Solo Título)', '5ta ruta independiente: empty(texto)=true y empty(titulo)=false', false, $e->getMessage());
+}
+
+// CB-06: Entidad Mensaje (CU12) validación de estado inicial 'Enviado' y sanitización
 try {
     $msg = new Mensaje(5, 8, '  Hola, consulta sobre la carrera  ');
     $ok = ($msg->getIdEmisor() === 5 && $msg->getIdReceptor() === 8 && $msg->getEstadoLectura() === 'Enviado');
-    registrarResultado('CB-05', 'Ruta 5 (Entidad Mensaje)', 'Instanciación de Mensaje en estado inicial Enviado', $ok, json_encode([
+    registrarResultado('CB-06', 'CORE 2 (Entidad Mensaje)', 'Instanciación de Mensaje en estado inicial Enviado', $ok, json_encode([
         'idEmisor'      => $msg->getIdEmisor(),
         'idReceptor'    => $msg->getIdReceptor(),
         'estadoLectura' => $msg->getEstadoLectura()
     ]));
 } catch (Exception $e) {
-    registrarResultado('CB-05', 'Ruta 5 (Entidad Mensaje)', 'Instanciación de Mensaje', false, $e->getMessage());
+    registrarResultado('CB-06', 'CORE 2 (Entidad Mensaje)', 'Instanciación de Mensaje', false, $e->getMessage());
 }
 
 // ============================================================================
@@ -280,6 +311,97 @@ registrarResultado(
     'Generación de plantilla HTML UTF-8 y respaldo seguro en modo demo/SMTP',
     $okMail01,
     json_encode(['modo' => $resMailDemo['modo'], 'htmlValido' => true, 'contieneOtp' => true])
+);
+
+// ============================================================================
+// PARTE 5: ANEXOS T03 (CIFRADO), T05 (OBSERVER), T08 (DVH/DVV) Y A03 (SERIALIZACION)
+// ============================================================================
+echo "--- 5. PRUEBAS DE ANEXOS T03, T05, T08 Y A03 ---\n\n";
+
+// T03-01: Cifrado simétrico AES-256-GCM + detección de manipulación + Bcrypt
+$crypto = CryptoService::getInstance();
+$datoSensible = 'DNI-39123456-UAI-Rosario';
+$cifrado = $crypto->encriptar($datoSensible);
+$descifrado = $crypto->desencriptar($cifrado);
+$hashPass = $crypto->hashearPassword('claveSegura2026');
+$tamperRechazado = false;
+try {
+    $mutado = substr($cifrado, 0, -2) . (substr($cifrado, -2) === 'AA' ? 'BB' : 'AA');
+    $crypto->desencriptar($mutado);
+} catch (RuntimeException $e) {
+    $tamperRechazado = true;
+}
+$okT03 = $crypto->estaEncriptado($cifrado)
+    && $descifrado === $datoSensible
+    && $tamperRechazado
+    && $crypto->verificarPassword('claveSegura2026', $hashPass);
+registrarResultado(
+    'T03-01',
+    'CryptoService AES-256-GCM',
+    'Cifrado/descifrado simétrico autenticado, rechazo de tamper y hash Bcrypt',
+    $okT03,
+    json_encode(['prefijoEnc' => $crypto->estaEncriptado($cifrado), 'tamperRechazado' => $tamperRechazado])
+);
+
+// T05-01: Patrón GoF Observer en IdiomaService
+$observerPrueba = new class implements IObserverIdioma {
+    public string $ultimoCodigo = '';
+    public array $ultimasLeyendas = [];
+    public function actualizarIdioma(string $codigoIdioma, array $leyendas): void {
+        $this->ultimoCodigo = $codigoIdioma;
+        $this->ultimasLeyendas = $leyendas;
+    }
+};
+$idiomaSvc = IdiomaService::getInstance();
+$idiomaSvc->adjuntar($observerPrueba);
+$idiomaSvc->cambiarIdioma('en', ['nav.descubrir' => 'Discover', 'action.ayuda' => 'Online Help']);
+$okT05 = ($observerPrueba->ultimoCodigo === 'en')
+    && (($observerPrueba->ultimasLeyendas['nav.descubrir'] ?? '') === 'Discover');
+$idiomaSvc->desadjuntar($observerPrueba);
+registrarResultado(
+    'T05-01',
+    'Patrón GoF Observer (T05)',
+    'Notificación dinámica a observadores al cambiar idioma sin recursos estáticos',
+    $okT05,
+    json_encode(['codigo' => $observerPrueba->ultimoCodigo, 'leyenda' => $observerPrueba->ultimasLeyendas['nav.descubrir'] ?? null])
+);
+
+// T08-01: Dígitos Verificadores posicionales (DVH y DVV)
+$integSvc = IntegridadService::getInstance();
+$camposTest = ['idUsuario', 'nombre', 'apellido', 'email'];
+$filaBase   = ['idUsuario' => 4, 'nombre' => 'Arik', 'apellido' => 'Yelin', 'email' => 'arikayelin@gmail.com'];
+$filaPermutChar = ['idUsuario' => 4, 'nombre' => 'rAik', 'apellido' => 'Yelin', 'email' => 'arikayelin@gmail.com'];
+$filaPermutCol  = ['idUsuario' => 4, 'nombre' => 'Yelin', 'apellido' => 'Arik', 'email' => 'arikayelin@gmail.com'];
+$dvhBase = $integSvc->calcularDvhFila($filaBase, $camposTest);
+$dvhChar = $integSvc->calcularDvhFila($filaPermutChar, $camposTest);
+$dvhCol  = $integSvc->calcularDvhFila($filaPermutCol, $camposTest);
+$dvv1    = $integSvc->calcularDvvTabla([$dvhBase, $dvhChar]);
+$dvv2    = $integSvc->calcularDvvTabla([$dvhBase]);
+$okT08   = strlen($dvhBase) === 64 && $dvhBase !== $dvhChar && $dvhBase !== $dvhCol && $dvv1 !== $dvv2;
+registrarResultado(
+    'T08-01',
+    'Integridad DVH / DVV (T08)',
+    'Detección posicional de permutación de caracteres/columnas y alteración vertical',
+    $okT08,
+    json_encode(['dvhLen' => strlen($dvhBase), 'detectaChar' => ($dvhBase !== $dvhChar), 'detectaCol' => ($dvhBase !== $dvhCol), 'detectaDvv' => ($dvv1 !== $dvv2)])
+);
+
+// A03-01: Serialización JSON y XML de excepciones
+$serSvc = SerializacionService::getInstance();
+$exDemo = new RuntimeException('Excepción controlada de prueba A03', 503);
+$resJson = $serSvc->serializarExcepcion($exDemo, ['origen' => 'PruebasSoftwareUAI'], 'json');
+$resXml  = $serSvc->serializarExcepcion($exDemo, ['origen' => 'PruebasSoftwareUAI'], 'xml');
+$okA03 = is_file($resJson['ruta']) && is_file($resXml['ruta'])
+    && strpos($resJson['contenido'], 'Excepción controlada de prueba A03') !== false
+    && strpos($resXml['contenido'], '<registroSerializado>') !== false;
+@unlink($resJson['ruta']);
+@unlink($resXml['ruta']);
+registrarResultado(
+    'A03-01',
+    'Serialización JSON/XML (A03)',
+    'Serialización de excepciones en disco con JSON y DOMDocument XML',
+    $okA03,
+    json_encode(['jsonBytes' => $resJson['tamanoBytes'], 'xmlBytes' => $resXml['tamanoBytes']])
 );
 
 echo "================================================================================\n";

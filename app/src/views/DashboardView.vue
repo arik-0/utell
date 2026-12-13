@@ -932,11 +932,13 @@ const exportCurrentDashboardCsv = () => {
   toastStore.success(`Informe exportado: ${rep.filename}`)
 }
 
-const exportCurrentDashboardPdf = () => {
+const exportCurrentDashboardPdf = async () => {
   const rep = buildDashboardExportPayload()
-  const opened = exportReportToPrintPdf(rep)
-  if (!opened) {
-    toastStore.warning('Habilita las ventanas emergentes para generar el PDF del informe.')
+  const ok = await exportReportToPrintPdf({ ...rep, filename: rep.filename.replace(/\.csv$/i, '') })
+  if (ok) {
+    toastStore.success('Informe PDF descargado correctamente.')
+  } else {
+    toastStore.error('No se pudo generar el PDF del informe.')
   }
 }
 

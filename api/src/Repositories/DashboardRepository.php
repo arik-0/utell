@@ -91,7 +91,7 @@ class DashboardRepository {
             LEFT JOIN sedes s ON u.idUniversidad = s.idUniversidad AND s.estado = 'activo'
             LEFT JOIN oferta_academica oa ON s.idSede = oa.idSede
             LEFT JOIN carreras c ON oa.idCarrera = c.idCarrera
-            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad
+            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad AND COALESCE(p.estado, 'activo') = 'activo'
             {$joinExp}
             WHERE u.estado = 'activo'
         ";
@@ -147,7 +147,7 @@ class DashboardRepository {
             FROM universidades u
             LEFT JOIN sedes s ON u.idUniversidad = s.idUniversidad AND s.estado = 'activo'
             LEFT JOIN oferta_academica oa ON s.idSede = oa.idSede
-            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad
+            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad AND COALESCE(p.estado, 'activo') = 'activo'
             {$joinExp}
             WHERE u.estado = 'activo'
             GROUP BY u.idUniversidad, u.nombre, u.email, u.celular
@@ -205,7 +205,7 @@ class DashboardRepository {
             FROM universidades u
             LEFT JOIN sedes s ON u.idUniversidad = s.idUniversidad AND s.estado = 'activo'
             LEFT JOIN oferta_academica oa ON s.idSede = oa.idSede
-            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad
+            LEFT JOIN publicaciones p ON u.idUniversidad = p.idUniversidad AND COALESCE(p.estado, 'activo') = 'activo'
             {$joinExp}
             WHERE u.idUniversidad = :idUniversidad
             GROUP BY u.idUniversidad, u.nombre, u.email, u.celular
@@ -269,7 +269,7 @@ class DashboardRepository {
             JOIN carreras c ON oa.idCarrera = c.idCarrera
             LEFT JOIN ciudades ci ON s.idCiudad = ci.idCiudad
             LEFT JOIN provincias pr ON ci.idProvincia = pr.idProvincia
-            LEFT JOIN publicaciones p ON (p.idSede = s.idSede AND p.idCarrera = c.idCarrera)
+            LEFT JOIN publicaciones p ON (p.idSede = s.idSede AND p.idCarrera = c.idCarrera AND COALESCE(p.estado, 'activo') = 'activo')
             {$joinExp}
             WHERE s.idUniversidad = :idUniversidad
             GROUP BY s.idSede, s.nombre, ci.nombre, pr.nombre, c.idCarrera, c.nombre, oa.descripcion, oa.web, oa.telefono
@@ -308,7 +308,7 @@ class DashboardRepository {
             LEFT JOIN ciudades ci ON s.idCiudad = ci.idCiudad
             LEFT JOIN provincias pr ON ci.idProvincia = pr.idProvincia
             LEFT JOIN oferta_academica oa ON s.idSede = oa.idSede
-            LEFT JOIN publicaciones p ON s.idSede = p.idSede
+            LEFT JOIN publicaciones p ON s.idSede = p.idSede AND COALESCE(p.estado, 'activo') = 'activo'
             {$joinExp}
             WHERE s.idUniversidad = :idUniversidad AND s.estado = 'activo'
             GROUP BY s.idSede, s.nombre, ci.nombre, pr.nombre, s.email, s.telefono, s.web
@@ -375,7 +375,7 @@ class DashboardRepository {
             JOIN carreras c ON oa.idCarrera = c.idCarrera
             LEFT JOIN ciudades ci ON s.idCiudad = ci.idCiudad
             LEFT JOIN provincias pr ON ci.idProvincia = pr.idProvincia
-            LEFT JOIN publicaciones p ON (p.idSede = s.idSede AND p.idCarrera = c.idCarrera)
+            LEFT JOIN publicaciones p ON (p.idSede = s.idSede AND p.idCarrera = c.idCarrera AND COALESCE(p.estado, 'activo') = 'activo')
             {$joinExp}
             WHERE s.idSede = :idSede AND c.idCarrera = :idCarrera
             GROUP BY u.idUniversidad, u.nombre, s.idSede, s.nombre, ci.nombre, pr.nombre, c.idCarrera, c.nombre, oa.descripcion, oa.web, oa.telefono
@@ -430,7 +430,7 @@ class DashboardRepository {
             LEFT JOIN respuestas r ON p.idPublicacion = r.idPublicacion
             LEFT JOIN favoritos f ON p.idPublicacion = f.idPublicacion AND f.estado = 'activo'
             {$joinExp}
-            WHERE p.idSede = :idSede AND p.idCarrera = :idCarrera
+            WHERE p.idSede = :idSede AND p.idCarrera = :idCarrera AND COALESCE(p.estado, 'activo') = 'activo'
             GROUP BY p.idPublicacion, p.tipoPublicacion, p.titulo, p.texto, p.fecha, p.hora, p.resuelta,
                      usr.idUsuario, usr.nombre, usr.apellido, usr.email, usr.tipoPerfil, usr.fotoPerfil{$extraGroupScore}
             ORDER BY p.fecha DESC, p.hora DESC

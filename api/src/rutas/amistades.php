@@ -56,7 +56,7 @@ $app->delete('/amistad/{id:[0-9]+}', function(Request $request, Response $respon
     $authId    = getAuthUserId($request);
 
     try {
-        $result = AmistadService::getInstance()->eliminarAmistad($idAmistad, $authId, isAuthAdminOrMod($request));
+        $result = AmistadService::getInstance()->eliminarAmistad($idAmistad, $authId, hasAuthPermission($request, 'MODERATE_CONTENT'));
         return jsonResponse($response, $result);
     } catch (DomainException $e) {
         return errorResponse($response, $e->getMessage(), 403);
@@ -80,7 +80,7 @@ $app->get('/usuarios/{id:[0-9]+}/solicitudes', function(Request $request, Respon
     $idUsuario = (int)$args['id'];
     $authId    = getAuthUserId($request);
 
-    if ($authId !== $idUsuario && !isAuthAdminOrMod($request)) {
+    if ($authId !== $idUsuario && !hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'No tienes permisos para consultar solicitudes ajenas.', 403);
     }
 
@@ -97,7 +97,7 @@ $app->get('/usuarios/{id:[0-9]+}/relacion/{idOtro:[0-9]+}', function(Request $re
     $idOtro    = (int)$args['idOtro'];
     $authId    = getAuthUserId($request);
 
-    if ($authId !== $idUsuario && $authId !== $idOtro && !isAuthAdminOrMod($request)) {
+    if ($authId !== $idUsuario && $authId !== $idOtro && !hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'No tienes permisos para consultar esta relación.', 403);
     }
 

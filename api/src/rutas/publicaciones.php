@@ -68,8 +68,8 @@ $crearPublicacionHandler = function(Request $request, Response $response) {
     $titulo          = (string)($request->getParam('titulo') ?? '');
     $texto           = (string)($request->getParam('texto') ?? '');
 
-    if ($idUsuario <= 0 || trim($texto) === '') {
-        return errorResponse($response, 'Usuario autenticado y texto son requeridos.', 400);
+    if ($idUsuario <= 0 || (trim($texto) === '' && trim($titulo) === '')) {
+        return errorResponse($response, 'Usuario autenticado y título o texto son requeridos.', 400);
     }
 
     try {
@@ -114,7 +114,7 @@ $app->post('/publicaciones/nuevo', $crearPublicacionHandler)->add(new AuthMiddle
 $actualizarPublicacionHandler = function(Request $request, Response $response, array $args) {
     $idPublicacion = (int)$args['id'];
     $idActor       = getAuthUserId($request);
-    $esStaff       = isAuthAdminOrMod($request);
+    $esStaff       = hasAuthPermission($request, 'MODERATE_CONTENT');
     $datos         = (array)($request->getParsedBody() ?: []);
 
     if (!empty($datos['universidad']) || !empty($datos['sede']) || !empty($datos['carrera'])) {
@@ -149,7 +149,7 @@ $app->put('/publicaciones/{id:[0-9]+}', $actualizarPublicacionHandler)->add(new 
 $eliminarPublicacionHandler = function(Request $request, Response $response, array $args) {
     $idPublicacion = (int)$args['id'];
     $idActor       = getAuthUserId($request);
-    $esStaff       = isAuthAdminOrMod($request);
+    $esStaff       = hasAuthPermission($request, 'MODERATE_CONTENT');
     try {
         $ok = PublicacionService::getInstance()->eliminar($idPublicacion, $idActor, $esStaff);
         return jsonResponse($response, ['success' => $ok, 'mensaje' => 'Publicación eliminada correctamente.']);

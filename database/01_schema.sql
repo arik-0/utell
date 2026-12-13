@@ -63,9 +63,13 @@ CREATE TABLE `permisos` (
 DROP TABLE IF EXISTS `grupos_permiso`;
 CREATE TABLE `grupos_permiso` (
   `idGrupoPermiso` INT(11) NOT NULL AUTO_INCREMENT,
+  `idGrupoPadre`   INT(11) DEFAULT NULL,
   `nombre`         VARCHAR(150) NOT NULL,
   `descripcion`    TEXT DEFAULT NULL,
-  PRIMARY KEY (`idGrupoPermiso`)
+  PRIMARY KEY (`idGrupoPermiso`),
+  KEY `fk_grupo_padre` (`idGrupoPadre`),
+  CONSTRAINT `fk_grupo_padre`
+    FOREIGN KEY (`idGrupoPadre`) REFERENCES `grupos_permiso` (`idGrupoPermiso`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `grupos_permiso_permisos`;
@@ -169,6 +173,7 @@ CREATE TABLE `usuarios` (
   `emailVerificado`    TINYINT(1) NOT NULL DEFAULT 1,
   `codigoVerificacion` VARCHAR(12) DEFAULT NULL,
   `verificacionExpira` DATETIME DEFAULT NULL,
+  `dvh`                VARCHAR(64) DEFAULT NULL,
   PRIMARY KEY (`idUsuario`),
   UNIQUE KEY `uq_usuario_email`   (`email`),
   KEY `fk_usuario_ciudad`         (`idCiudad`),
@@ -246,6 +251,7 @@ CREATE TABLE `publicaciones` (
   `puntuacionInfraestructura` TINYINT DEFAULT NULL,
   `puntuacionAcademica`       TINYINT DEFAULT NULL,
   `estado`                    VARCHAR(20) NOT NULL DEFAULT 'activo',
+  `dvh`                       VARCHAR(64) DEFAULT NULL,
   PRIMARY KEY (`idPublicacion`),
   KEY `fk_pub_usuario`           (`idUsuario`),
   KEY `idx_pub_tipo_fecha`       (`tipoPublicacion`, `fecha`),
@@ -357,6 +363,44 @@ CREATE TABLE `log_auditoria` (
   KEY `fk_auditoria_usuario` (`idUsuario`),
   CONSTRAINT `fk_auditoria_usuario`
     FOREIGN KEY (`idUsuario`) REFERENCES `usuarios` (`idUsuario`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 8. GESTIÓN DE MÚLTIPLES IDIOMAS (T05 — OBSERVER)
+-- ----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `idioma_leyendas`;
+DROP TABLE IF EXISTS `idiomas`;
+CREATE TABLE `idiomas` (
+  `idIdioma`  INT(11) NOT NULL AUTO_INCREMENT,
+  `codigo`    VARCHAR(10) NOT NULL,
+  `nombre`    VARCHAR(80) NOT NULL,
+  `activo`    TINYINT(1) NOT NULL DEFAULT 1,
+  `esDefault` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`idIdioma`),
+  UNIQUE KEY `uq_idioma_codigo` (`codigo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `idioma_leyendas` (
+  `idLeyenda` INT(11) NOT NULL AUTO_INCREMENT,
+  `idIdioma`  INT(11) NOT NULL,
+  `clave`     VARCHAR(100) NOT NULL,
+  `texto`     VARCHAR(500) NOT NULL,
+  PRIMARY KEY (`idLeyenda`),
+  UNIQUE KEY `uq_idioma_clave` (`idIdioma`, `clave`),
+  CONSTRAINT `fk_leyenda_idioma`
+    FOREIGN KEY (`idIdioma`) REFERENCES `idiomas` (`idIdioma`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 9. GESTIÓN DE DÍGITOS VERIFICADORES VERTICALES (T08 — INTEGRIDAD)
+-- ----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `digitos_verificadores_verticales`;
+CREATE TABLE `digitos_verificadores_verticales` (
+  `nombreTabla`        VARCHAR(60) NOT NULL,
+  `dvv`                VARCHAR(64) NOT NULL,
+  `totalRegistros`     INT(11) NOT NULL DEFAULT 0,
+  `fechaActualizacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`nombreTabla`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Limpieza de tablas legadas redundantes si existían previamente

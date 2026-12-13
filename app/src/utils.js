@@ -268,12 +268,13 @@ export function exportToCsv(filename, headers = [], rows = []) {
 }
 
 /**
- * Generates a print-ready A4 HTML report with KPIs, optional Chart.js PNG and table,
- * triggering window.print() so the user can save directly as PDF.
+ * Genera y DESCARGA un informe PDF real (A4 horizontal) con KPIs, gráfico Chart.js
+ * opcional y tabla, usando las librerías de terceros jsPDF y jspdf-autotable
+ * (no utiliza la impresora virtual del navegador).
  * @param {object} report
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-export function exportReportToPrintPdf({
+export async function exportReportToPrintPdf({
   title = 'Informe U-Tell',
   subtitle = '',
   meta = [],
@@ -281,112 +282,141 @@ export function exportReportToPrintPdf({
   chartDataUrl = null,
   chartTitle = '',
   tableHeaders = [],
-  tableRows = []
+  tableRows = [],
+  filename = ''
 } = {}) {
-  const win = window.open('', '_blank', 'width=1120,height=780')
-  if (!win) return false
+  try {
+    const [{ jsPDF }, autoTableModule] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable')
+    ])
+    const autoTable = autoTableModule.default || autoTableModule.autoTable
 
-  const kpisHtml = kpis.length
-    ? `<div class="kpis-grid">${kpis.map(k => `
-        <div class="kpi-box">
-          <div class="kpi-lbl">${escapeHtml(k.label)}</div>
-          <div class="kpi-val">${escapeHtml(k.value)}</div>
-        </div>
-      `).join('')}</div>`
-    : ''
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+    const pageW = doc.internal.pageSize.getWidth()
+    const pageH = doc.internal.pageSize.getHeight()
+    const margin = 12
+    let y = 14
 
-  const chartHtml = chartDataUrl
-    ? `<div class="chart-box">
-         ${chartTitle ? `<div class="section-hdr">${escapeHtml(chartTitle)}</div>` : ''}
-         <img src="${chartDataUrl}" alt="Gráfico del informe" />
-       </div>`
-    : ''
+    doc.setFillColor(229, 90, 43)
+    doc.rect(margin, y - 5, 52, 6, 'F')
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8)
+    doc.text('U-TELL - REPORTE EXPORTABLE', margin + 2, y - 0.8)
 
-  const metaHtml = meta.length
-    ? `<div class="meta-row">${meta.map(m => `<span>${escapeHtml(m)}</span>`).join(' • ')}</div>`
-    : ''
+    y += 8
+    doc.setTextColor(15, 23, 42)
+    doc.setFontSize(16)
+    doc.text(String(title), margin, y)
 
-  const formatCell = (cell) => {
-    const raw = cell === null || cell === undefined || cell === '' ? '—' : String(cell)
-    const upper = raw.trim().toUpperCase()
-    if (upper === 'VERDE') return `<span class="sem sem-verde">VERDE</span>`
-    if (upper === 'AMARILLO') return `<span class="sem sem-amarillo">AMARILLO</span>`
-    if (upper === 'ROJO') return `<span class="sem sem-rojo">ROJO</span>`
-    if (upper === 'SIN DATOS' || upper === 'SIN_DATOS') return `<span class="sem sem-gris">Sin datos</span>`
-    return escapeHtml(raw)
+    if (subtitle) {
+      y += 6
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(10)
+      doc.setTextColor(71, 85, 105)
+      doc.text(String(subtitle), margin, y, { maxWidth: pageW - margin * 2 })
+    }
+
+    const emitido = `Emitido: ${new Date().toLocaleString('es-AR')}`
+    doc.setFontSize(8.5)
+    doc.setTextColor(71, 85, 105)
+    const metaLines = [...meta.map(String), emitido]
+    metaLines.forEach((line, idx) => {
+      doc.text(line, pageW - margin, 12 + idx * 4, { align: 'right' })
+    })
+
+    y += 5
+    doc.setDrawColor(229, 90, 43)
+    doc.setLineWidth(0.6)
+    doc.line(margin, y, pageW - margin, y)
+    y += 5
+
+    if (kpis.length) {
+      const gap = 3
+      const perRow = Math.min(kpis.length, 6)
+      const boxW = (pageW - margin * 2 - gap * (perRow - 1)) / perRow
+      kpis.forEach((k, idx) => {
+        const col = idx % perRow
+        const row = Math.floor(idx / perRow)
+        const x = margin + col * (boxW + gap)
+        const by = y + row * 17
+        doc.setFillColor(248, 250, 252)
+        doc.setDrawColor(203, 213, 225)
+        doc.roundedRect(x, by, boxW, 14, 1.5, 1.5, 'FD')
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(7)
+        doc.setTextColor(100, 116, 139)
+        doc.text(String(k.label).toUpperCase(), x + 2.5, by + 4.5, { maxWidth: boxW - 5 })
+        doc.setFontSize(11)
+        doc.setTextColor(15, 23, 42)
+        doc.text(String(k.value ?? ''), x + 2.5, by + 11, { maxWidth: boxW - 5 })
+      })
+      y += Math.ceil(kpis.length / perRow) * 17 + 2
+    }
+
+    if (chartDataUrl) {
+      const chartH = 62
+      if (y + chartH + 10 > pageH - 14) {
+        doc.addPage()
+        y = 14
+      }
+      if (chartTitle) {
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(10)
+        doc.setTextColor(30, 41, 59)
+        doc.text(String(chartTitle), margin, y + 3)
+        y += 6
+      }
+      try {
+        const props = doc.getImageProperties(chartDataUrl)
+        const ratio = props.width / props.height
+        const imgH = Math.min(chartH, (pageW - margin * 2) / ratio)
+        const imgW = imgH * ratio
+        doc.addImage(chartDataUrl, 'PNG', margin + (pageW - margin * 2 - imgW) / 2, y, imgW, imgH)
+        y += imgH + 6
+      } catch (_) {
+        y += 2
+      }
+    }
+
+    if (tableHeaders.length) {
+      autoTable(doc, {
+        startY: y,
+        head: [tableHeaders.map(String)],
+        body: tableRows.map(r => r.map(c => (c === null || c === undefined || c === '' ? '-' : String(c)))),
+        theme: 'grid',
+        margin: { left: margin, right: margin, bottom: 14 },
+        styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, overflow: 'linebreak', lineColor: [203, 213, 225] },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        didParseCell: (data) => {
+          if (data.section !== 'body') return
+          const v = String(data.cell.raw || '').trim().toUpperCase()
+          if (v === 'VERDE') data.cell.styles.textColor = [6, 95, 70]
+          else if (v === 'AMARILLO') data.cell.styles.textColor = [146, 64, 14]
+          else if (v === 'ROJO') data.cell.styles.textColor = [153, 27, 27]
+        }
+      })
+    }
+
+    const total = doc.internal.getNumberOfPages()
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(100, 116, 139)
+      doc.text('Documento generado desde U-Tell', margin, pageH - 6)
+      doc.text(`Pagina ${i} de ${total}`, pageW - margin, pageH - 6, { align: 'right' })
+    }
+
+    const slug = String(filename || title)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase()
+    doc.save(`${slug || 'informe_utell'}_${new Date().toISOString().slice(0, 10)}.pdf`)
+    return true
+  } catch (err) {
+    console.error('No se pudo generar el PDF del informe:', err)
+    return false
   }
-
-  const tableHtml = tableHeaders.length
-    ? `<table>
-         <thead><tr>${tableHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-         <tbody>${tableRows.map(r => `<tr>${r.map(c => `<td>${formatCell(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-       </table>`
-    : ''
-
-  const fechaGen = new Date().toLocaleString('es-AR')
-
-  win.document.open()
-  win.document.write(`<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <title>${escapeHtml(title)}</title>
-  <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #0F172A; margin: 0; padding: 12px; font-size: 11px; }
-    .rep-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #E55A2B; padding-bottom: 10px; margin-bottom: 14px; }
-    .brand-tag { display: inline-block; background: #E55A2B; color: #fff; font-weight: 800; font-size: 10px; padding: 3px 8px; border-radius: 4px; letter-spacing: .5px; margin-bottom: 4px; }
-    h1 { margin: 0; font-size: 18px; color: #0F172A; }
-    .sub { margin: 3px 0 0; font-size: 11.5px; color: #475569; }
-    .meta-row { font-size: 10px; color: #475569; text-align: right; line-height: 1.5; }
-    .kpis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .kpi-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px; background: #F8FAFC; }
-    .kpi-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #64748B; }
-    .kpi-val { font-size: 15px; font-weight: 800; color: #0F172A; margin-top: 2px; }
-    .chart-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; margin-bottom: 14px; text-align: center; page-break-inside: avoid; }
-    .section-hdr { font-size: 12px; font-weight: 700; text-align: left; margin-bottom: 8px; color: #1E293B; }
-    .chart-box img { max-width: 100%; max-height: 210px; object-fit: contain; }
-    table { width: 100%; border-collapse: collapse; font-size: 10px; }
-    thead { display: table-header-group; }
-    th { background: #1E293B; color: #FFFFFF; text-align: left; padding: 6px 7px; font-weight: 700; border: 1px solid #1E293B; }
-    td { padding: 5px 7px; border: 1px solid #CBD5E1; vertical-align: top; word-break: break-word; }
-    tbody tr:nth-child(even) { background: #F8FAFC; }
-    .sem { display: inline-block; padding: 2px 6px; border-radius: 999px; font-weight: 700; font-size: 9px; }
-    .sem-verde { background: #D1FAE5; color: #065F46; }
-    .sem-amarillo { background: #FEF3C7; color: #92400E; }
-    .sem-rojo { background: #FEE2E2; color: #991B1B; }
-    .sem-gris { background: #F1F5F9; color: #64748B; }
-    .rep-foot { margin-top: 10px; font-size: 9.5px; color: #64748B; text-align: right; }
-  </style>
-</head>
-<body>
-  <div class="rep-head">
-    <div>
-      <span class="brand-tag">U-TELL • REPORTE EXPORTABLE</span>
-      <h1>${escapeHtml(title)}</h1>
-      ${subtitle ? `<p class="sub">${escapeHtml(subtitle)}</p>` : ''}
-    </div>
-    <div>
-      ${metaHtml}
-      <div class="meta-row">Emitido: ${escapeHtml(fechaGen)}</div>
-    </div>
-  </div>
-  ${kpisHtml}
-  ${chartHtml}
-  ${tableHtml}
-  <div class="rep-foot">Documento generado desde U-Tell</div>
-</body>
-</html>`)
-  win.document.close()
-
-  setTimeout(() => {
-    try {
-      win.focus()
-      win.print()
-    } catch (_) {}
-  }, 250)
-
-  return true
 }
-

@@ -1,12 +1,21 @@
 <?php
 require_once __DIR__ . '/../Repositories/SeguridadRepository.php';
+require_once __DIR__ . '/../Repositories/ModeracionRepository.php';
+require_once __DIR__ . '/../Repositories/AuditoriaRepository.php';
+require_once __DIR__ . '/../Repositories/BackupRepository.php';
 
 class SeguridadService {
     private static $instance = null;
     private SeguridadRepository $repo;
+    private ModeracionRepository $moderacionRepo;
+    private AuditoriaRepository $auditoriaRepo;
+    private BackupRepository $backupRepo;
 
     private function __construct() {
-        $this->repo = new SeguridadRepository();
+        $this->repo           = new SeguridadRepository();
+        $this->moderacionRepo = new ModeracionRepository($this->repo);
+        $this->auditoriaRepo  = new AuditoriaRepository();
+        $this->backupRepo     = new BackupRepository();
     }
 
     private function __clone() {}
@@ -95,45 +104,46 @@ class SeguridadService {
     }
 
     public function moderarPublicacion(int $idModerador, int $idPublicacion, string $accion, ?string $motivo = null): array {
-        if (!$this->tienePermiso($idModerador, 'MODERATE_CONTENT')) {
-            throw new DomainException("Acceso denegado: Se requieren permisos de moderador o administrador.");
-        }
-        return $this->repo->moderarPublicacion($idModerador, $idPublicacion, $accion, $motivo);
+        return $this->moderacionRepo->moderarPublicacion($idModerador, $idPublicacion, $accion, $motivo);
     }
 
     public function obtenerPublicacionesModerables(): array {
-        return $this->repo->obtenerPublicacionesModerables();
+        return $this->moderacionRepo->obtenerPublicacionesModerables();
     }
 
     public function obtenerUsuariosAdmin(): array {
-        return $this->repo->obtenerUsuariosAdmin();
+        return $this->moderacionRepo->obtenerUsuariosAdmin();
     }
 
     public function actualizarUsuarioAdmin(int $idUsuario, array $datos, ?int $idActor = null): bool {
-        return $this->repo->actualizarUsuarioAdmin($idUsuario, $datos, $idActor);
+        return $this->moderacionRepo->actualizarUsuarioAdmin($idUsuario, $datos, $idActor);
     }
 
     public function cambiarRolUsuario(int $idUsuario, int $idRol, ?int $idActor = null): bool {
-        return $this->repo->cambiarRolUsuario($idUsuario, $idRol, $idActor);
+        return $this->moderacionRepo->cambiarRolUsuario($idUsuario, $idRol, $idActor);
     }
 
     public function cambiarEstadoUsuario(int $idUsuario, string $accion, ?int $idActor = null): bool {
-        return $this->repo->cambiarEstadoUsuario($idUsuario, $accion, $idActor);
+        return $this->moderacionRepo->cambiarEstadoUsuario($idUsuario, $accion, $idActor);
     }
 
     public function resetearClaveUsuario(int $idUsuario, string $nuevaClave, ?int $idActor = null): bool {
-        return $this->repo->resetearClaveUsuario($idUsuario, $nuevaClave, $idActor);
+        return $this->moderacionRepo->resetearClaveUsuario($idUsuario, $nuevaClave, $idActor);
     }
 
     public function recuperarClavePorEmail(string $email, string $fNac, string $nuevaClave): bool {
-        return $this->repo->recuperarClavePorEmail($email, $fNac, $nuevaClave);
+        return $this->moderacionRepo->recuperarClavePorEmail($email, $fNac, $nuevaClave);
     }
 
     public function obtenerLogsAuditoria(): array {
-        return $this->repo->obtenerLogsAuditoria();
+        return $this->auditoriaRepo->obtenerLogsAuditoria();
+    }
+
+    public function recomponerDesdeAuditoria(int $idLog, ?int $idActor = null): array {
+        return $this->auditoriaRepo->recomponerDesdeAuditoria($idLog, $idActor);
     }
 
     public function generarBackupSql(?int $idActor = null): array {
-        return $this->repo->generarBackupSql($idActor);
+        return $this->backupRepo->generarBackupSql($idActor);
     }
 }

@@ -139,10 +139,11 @@ class AuthService {
                     'idRol'      => 6,
                     'fotoPerfil' => 'https://images.unsplash.com/photo-1562774053-701939374585?w=200&auto=format&fit=crop&q=80',
                     'token'      => JWTService::generarToken([
-                        'idUsuario'  => (int)$uni->idUniversidad,
-                        'email'      => $uni->email,
-                        'tipoPerfil' => 'Universidad',
-                        'idRol'      => 6,
+                        'idUsuario'            => (int)$uni->idUniversidad,
+                        'email'                => $uni->email,
+                        'tipoPerfil'           => 'Universidad',
+                        'idRol'                => 6,
+                        'esUniversidadDirecta' => true,
                     ]),
                     'permisos'   => ['POST_CREATE', 'POST_REPLY', 'SEND_DIRECT_MESSAGE', 'VIEW_INSTITUTION_METRICS', 'OFFICIAL_BADGE'],
                 ];
@@ -351,7 +352,6 @@ class AuthService {
                 'requiereVerificacion' => false,
                 'emailEnviado'         => false,
                 'modoEnvio'            => 'admin',
-                'codigoDemo'           => null,
             ];
         }
 
@@ -381,7 +381,6 @@ class AuthService {
             'requiereVerificacion' => true,
             'emailEnviado'         => $resMail['enviado'],
             'modoEnvio'            => $resMail['modo'],
-            'codigoDemo'           => $resMail['modo'] === 'demo' ? $despacho['codigo'] : null,
         ];
     }
 
@@ -506,10 +505,9 @@ class AuthService {
             'email'        => $user->email,
             'emailEnviado' => $resMail['enviado'],
             'modoEnvio'    => $resMail['modo'],
-            'codigoDemo'   => $resMail['modo'] === 'demo' ? $despacho['codigo'] : null,
             'mensaje'      => $resMail['enviado']
-                ? 'Te enviamos un nuevo código de confirmación a tu correo.'
-                : 'Se generó un nuevo código de verificación en modo demo.',
+                ? 'Te enviamos un nuevo código de confirmación a tu correo electrónico.'
+                : 'No se pudo enviar el correo de confirmación. Verificá la configuración SMTP del servidor e intentá nuevamente.',
         ];
     }
 }

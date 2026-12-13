@@ -3,8 +3,6 @@ require_once __DIR__ . '/Publicacion.php';
 
 class Consulta extends Publicacion {
     private bool $estadoResuelta;
-    /** @var Respuesta[] */
-    private array $respuestas = [];
 
     public function __construct(
         ?Usuario $redactor,
@@ -46,12 +44,5 @@ class Consulta extends Publicacion {
 
     public function getEstadoResuelta(): bool {
         return $this->estadoResuelta;
-    }
-
-    /** @return Respuesta[] */
-    public function getRespuestas(): array { return $this->respuestas; }
-    public function agregarRespuesta(Respuesta $respuesta): void {
-        $this->respuestas[] = $respuesta;
-        $this->agregarComentario($respuesta);
     }
 }

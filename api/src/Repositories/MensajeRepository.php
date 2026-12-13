@@ -119,16 +119,25 @@ class MensajeRepository {
     }
 
     public function obtenerChat(int $idUsuario, int $idContacto): array {
-        // 1. Marcar como leídos los mensajes que envió el contacto a este usuario
-        $updateStmt = $this->db->prepare(
-            "UPDATE mensajedirecto 
-             SET leido = 1 
-             WHERE idEmisor = :contacto AND idReceptor = :usuario AND leido = 0"
-        );
-        $updateStmt->execute([':contacto' => $idContacto, ':usuario' => $idUsuario]);
+        // 1. Marcar como leídos los mensajes que envió el contacto a este usuario (con fechaLectura)
+        try {
+            $updateStmt = $this->db->prepare(
+                "UPDATE mensajedirecto 
+                 SET leido = 1, fechaLectura = NOW() 
+                 WHERE idEmisor = :contacto AND idReceptor = :usuario AND leido = 0"
+            );
+            $updateStmt->execute([':contacto' => $idContacto, ':usuario' => $idUsuario]);
+        } catch (Exception $e) {
+            $updateStmt = $this->db->prepare(
+                "UPDATE mensajedirecto 
+                 SET leido = 1 
+                 WHERE idEmisor = :contacto AND idReceptor = :usuario AND leido = 0"
+            );
+            $updateStmt->execute([':contacto' => $idContacto, ':usuario' => $idUsuario]);
+        }
 
         // 2. Obtener el historial visible para este usuario
-        $sql = "SELECT idMensajeDirecto, idEmisor, idReceptor, fechaMensaje, horaMensaje, textoMensaje, leido
+        $sql = "SELECT idMensajeDirecto, idEmisor, idReceptor, fechaMensaje, horaMensaje, textoMensaje, leido, fechaLectura
                 FROM mensajedirecto
                 WHERE (idEmisor = :id1 AND idReceptor = :id2 AND COALESCE(ocultoEmisor, 0) = 0)
                    OR (idEmisor = :id3 AND idReceptor = :id4 AND COALESCE(ocultoReceptor, 0) = 0)
@@ -152,7 +161,7 @@ class MensajeRepository {
                 $stmt->execute($params);
                 return $stmt->fetchAll(PDO::FETCH_ASSOC);
             } catch (Exception $inner) {
-                $sqlFb = "SELECT idMensajeDirecto, idEmisor, idReceptor, fechaMensaje, horaMensaje, textoMensaje, leido
+                $sqlFb = "SELECT idMensajeDirecto, idEmisor, idReceptor, fechaMensaje, horaMensaje, textoMensaje, leido, fechaLectura
                           FROM mensajedirecto
                           WHERE (idEmisor = :id1 AND idReceptor = :id2)
                              OR (idEmisor = :id3 AND idReceptor = :id4)

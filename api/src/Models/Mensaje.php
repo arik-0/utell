@@ -1,15 +1,12 @@
 <?php
-require_once __DIR__ . '/VisibilidadMensaje.php';
 
 /**
- * Entidad de Dominio: Mensaje
+ * Entidad de Dominio: Mensaje (mensajería directa con visibilidad unilateral).
  */
 class Mensaje {
     private ?int $idMensaje;
     private int $idEmisor;
     private int $idReceptor;
-    private ?Persona $emisor = null;
-    private ?Conversacion $conversacion = null;
     private string $contenidoTexto;
     private string $fechaMensaje;
     private string $horaMensaje;
@@ -17,8 +14,8 @@ class Mensaje {
     private ?string $fechaLectura = null;
     private string $estadoLectura; // 'Enviado' | 'Entregado' | 'Leido'
     private bool $leido;
-    /** @var VisibilidadMensaje[] */
-    private array $visibilidades = [];
+    private bool $ocultoEmisor;
+    private bool $ocultoReceptor;
 
     public function __construct(
         int $idEmisor,
@@ -28,28 +25,24 @@ class Mensaje {
         ?string $horaMensaje = null,
         bool $leido = false,
         ?int $idMensaje = null,
-        ?Persona $emisor = null,
-        ?Conversacion $conversacion = null
+        bool $ocultoEmisor = false,
+        bool $ocultoReceptor = false
     ) {
         $this->idMensaje      = $idMensaje;
         $this->idEmisor       = $idEmisor;
         $this->idReceptor     = $idReceptor;
-        $this->emisor         = $emisor;
-        $this->conversacion   = $conversacion;
         $this->contenidoTexto = trim($contenidoTexto);
         $this->fechaMensaje   = $fechaMensaje ?? date('Y-m-d');
         $this->horaMensaje    = $horaMensaje ?? date('H:i:s');
         $this->leido          = $leido;
         $this->estadoLectura  = $leido ? 'Leido' : 'Enviado';
+        $this->ocultoEmisor   = $ocultoEmisor;
+        $this->ocultoReceptor = $ocultoReceptor;
     }
 
     public function getIdMensaje(): ?int { return $this->idMensaje; }
     public function getIdEmisor(): int { return $this->idEmisor; }
     public function getIdReceptor(): int { return $this->idReceptor; }
-    public function getEmisor(): ?Persona { return $this->emisor; }
-    public function setEmisor(?Persona $emisor): void { $this->emisor = $emisor; }
-    public function getConversacion(): ?Conversacion { return $this->conversacion; }
-    public function setConversacion(?Conversacion $conversacion): void { $this->conversacion = $conversacion; }
     public function getContenidoTexto(): string { return $this->contenidoTexto; }
     public function getFechaMensaje(): string { return $this->fechaMensaje; }
     public function getHoraMensaje(): string { return $this->horaMensaje; }
@@ -57,20 +50,25 @@ class Mensaje {
     public function getFechaLectura(): ?string { return $this->fechaLectura; }
     public function isLeido(): bool { return $this->leido; }
     public function getEstadoLectura(): string { return $this->estadoLectura; }
+    public function isOcultoEmisor(): bool { return $this->ocultoEmisor; }
+    public function isOcultoReceptor(): bool { return $this->ocultoReceptor; }
 
-    /** @return VisibilidadMensaje[] */
-    public function getVisibilidades(): array { return $this->visibilidades; }
-    public function agregarVisibilidad(VisibilidadMensaje $visibilidad): void {
-        $this->visibilidades[] = $visibilidad;
+    public function ocultarParaUsuario(int $idUsuario): void {
+        if ($idUsuario === $this->idEmisor) {
+            $this->ocultoEmisor = true;
+        } elseif ($idUsuario === $this->idReceptor) {
+            $this->ocultoReceptor = true;
+        }
     }
 
     public function esVisiblePara(int $idUsuario): bool {
-        foreach ($this->visibilidades as $vis) {
-            if ($vis->getIdUsuario() === $idUsuario && $vis->isOculto()) {
-                return false;
-            }
+        if ($idUsuario === $this->idEmisor) {
+            return !$this->ocultoEmisor;
         }
-        return true;
+        if ($idUsuario === $this->idReceptor) {
+            return !$this->ocultoReceptor;
+        }
+        return false;
     }
 
     public function marcarEntregado(): void {
@@ -95,7 +93,10 @@ class Mensaje {
             'horaMensaje'      => $this->horaMensaje,
             'textoMensaje'     => $this->contenidoTexto,
             'leido'            => $this->leido ? 1 : 0,
+            'fechaLectura'     => $this->fechaLectura,
             'estadoLectura'    => $this->estadoLectura,
+            'ocultoEmisor'     => $this->ocultoEmisor ? 1 : 0,
+            'ocultoReceptor'   => $this->ocultoReceptor ? 1 : 0,
         ];
     }
 }

@@ -3,11 +3,16 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 
 require_once __DIR__ . '/../Services/SeguridadService.php';
+require_once __DIR__ . '/../Services/IntegridadService.php';
+require_once __DIR__ . '/../Services/SerializacionService.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
-// GET Permisos de un usuario
+// GET Permisos de un usuario (requiere JWT: propio usuario o staff autorizado)
 $app->get('/usuarios/{id:[0-9]+}/permisos', function(Request $request, Response $response, array $args) {
     $idUsuario = (int)$args['id'];
+    if (getAuthUserId($request) !== $idUsuario && !hasAuthPermission($request, 'MODERATE_CONTENT')) {
+        return errorResponse($response, 'No autorizado para consultar los permisos de otro usuario.', 403);
+    }
     try {
         $svc      = SeguridadService::getInstance();
         $permisos = $svc->obtenerPermisosUsuario($idUsuario);
@@ -22,7 +27,7 @@ $app->get('/usuarios/{id:[0-9]+}/permisos', function(Request $request, Response 
     } catch (Exception $e) {
         return errorResponse($response, 'Error al consultar los permisos del usuario.', 500, $e);
     }
-});
+})->add(new AuthMiddleware());
 
 // GET Roles
 $app->get('/roles', function(Request $request, Response $response) {
@@ -31,11 +36,11 @@ $app->get('/roles', function(Request $request, Response $response) {
     } catch (Exception $e) {
         return errorResponse($response, 'Error al consultar los roles.', 500, $e);
     }
-});
+})->add(new AuthMiddleware());
 
 // POST Crear Rol
 $app->post('/roles', function(Request $request, Response $response) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para crear roles.', 403);
     }
     $nombreRol = trim((string)($request->getParam('nombreRol') ?? ''));
@@ -52,7 +57,7 @@ $app->post('/roles', function(Request $request, Response $response) {
 
 // PUT Modificar Rol
 $app->put('/roles/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar roles.', 403);
     }
     $idRol     = (int)$args['id'];
@@ -75,7 +80,7 @@ $app->put('/roles/{id:[0-9]+}', function(Request $request, Response $response, a
 
 // DELETE Eliminar Rol
 $app->delete('/roles/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para eliminar roles.', 403);
     }
     $idRol = (int)$args['id'];
@@ -99,11 +104,11 @@ $app->get('/permisos', function(Request $request, Response $response) {
     } catch (Exception $e) {
         return errorResponse($response, 'Error al consultar el catálogo de permisos.', 500, $e);
     }
-});
+})->add(new AuthMiddleware());
 
 // POST Crear permiso atómico
 $app->post('/permisos', function(Request $request, Response $response) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para crear permisos.', 403);
     }
     $nombre       = trim((string)($request->getParam('nombre') ?? ''));
@@ -121,7 +126,7 @@ $app->post('/permisos', function(Request $request, Response $response) {
 
 // PUT Modificar permiso atómico
 $app->put('/permisos/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar permisos.', 403);
     }
     $idPermiso    = (int)$args['id'];
@@ -145,7 +150,7 @@ $app->put('/permisos/{id:[0-9]+}', function(Request $request, Response $response
 
 // DELETE Eliminar permiso atómico
 $app->delete('/permisos/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para eliminar permisos.', 403);
     }
     $idPermiso = (int)$args['id'];
@@ -169,11 +174,11 @@ $app->get('/grupos-permiso', function(Request $request, Response $response) {
     } catch (Exception $e) {
         return errorResponse($response, 'Error al consultar los grupos de permiso.', 500, $e);
     }
-});
+})->add(new AuthMiddleware());
 
 // POST Crear grupo de permisos
 $app->post('/grupos-permiso', function(Request $request, Response $response) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para gestionar grupos.', 403);
     }
     $nombre       = trim((string)($request->getParam('nombre') ?? ''));
@@ -193,7 +198,7 @@ $app->post('/grupos-permiso', function(Request $request, Response $response) {
 
 // PUT Modificar grupo de permisos
 $app->put('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar grupos.', 403);
     }
     $idGrupo      = (int)$args['id'];
@@ -214,7 +219,7 @@ $app->put('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $re
 
 // DELETE Eliminar grupo de permisos
 $app->delete('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
         return errorResponse($response, 'Se requieren permisos de administrador para eliminar grupos.', 403);
     }
     $idGrupo = (int)$args['id'];
@@ -230,7 +235,7 @@ $app->delete('/grupos-permiso/{id:[0-9]+}', function(Request $request, Response 
 
 // POST Asignar grupo de permiso a usuario (acumula múltiples grupos por usuario)
 $app->post('/usuarios/{id:[0-9]+}/grupos', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'Se requieren permisos de administrador para asignar grupos.', 403);
     }
 
@@ -250,7 +255,7 @@ $app->post('/usuarios/{id:[0-9]+}/grupos', function(Request $request, Response $
 
 // DELETE Desvincular un grupo de permiso de un usuario (mantiene sus demás grupos)
 $app->delete('/usuarios/{id:[0-9]+}/grupos/{idGrupo:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'Se requieren permisos de administrador para desvincular grupos.', 403);
     }
 
@@ -270,7 +275,7 @@ $app->delete('/usuarios/{id:[0-9]+}/grupos/{idGrupo:[0-9]+}', function(Request $
 
 // PUT Asignar rol a usuario
 $app->put('/usuarios/{id:[0-9]+}/rol', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'Se requieren permisos de administrador para cambiar roles.', 403);
     }
 
@@ -295,7 +300,7 @@ $app->put('/usuarios/{id:[0-9]+}/rol', function(Request $request, Response $resp
 
 // PUT Cambiar estado de cuenta
 $app->put('/usuarios/{id:[0-9]+}/estado', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Se requieren permisos administrativos para modificar estados de cuenta.', 403);
     }
 
@@ -313,7 +318,7 @@ $app->put('/usuarios/{id:[0-9]+}/estado', function(Request $request, Response $r
 
 // PUT Resetear clave de usuario administrativamente
 $app->put('/usuarios/{id:[0-9]+}/reset-clave', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'Se requieren permisos de administrador para resetear contraseñas.', 403);
     }
 
@@ -358,7 +363,7 @@ $app->post('/moderacion/publicacion', function(Request $request, Response $respo
 
 // GET Publicaciones para moderación
 $app->get('/moderacion/publicaciones', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Acceso restringido al equipo de moderación.', 403);
     }
 
@@ -372,7 +377,7 @@ $app->get('/moderacion/publicaciones', function(Request $request, Response $resp
 
 // GET Listado de usuarios para panel de administración
 $app->get('/moderacion/usuarios', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Acceso restringido a administradores y moderadores.', 403);
     }
 
@@ -386,7 +391,7 @@ $app->get('/moderacion/usuarios', function(Request $request, Response $response)
 
 // PUT Editar datos completos de un usuario desde administración (ABM Usuarios)
 $app->put('/moderacion/usuarios/{id:[0-9]+}', function(Request $request, Response $response, array $args) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'MANAGE_USERS')) {
         return errorResponse($response, 'Se requieren permisos de administrador para modificar usuarios.', 403);
     }
     $idUsuario = (int)$args['id'];
@@ -406,7 +411,7 @@ $app->put('/moderacion/usuarios/{id:[0-9]+}', function(Request $request, Respons
 
 // GET Registro de auditoría transversal
 $app->get('/moderacion/auditoria', function(Request $request, Response $response) {
-    if (!isAuthAdminOrMod($request)) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
         return errorResponse($response, 'Acceso restringido al registro de auditoría.', 403);
     }
 
@@ -418,9 +423,26 @@ $app->get('/moderacion/auditoria', function(Request $request, Response $response
     }
 })->add(new AuthMiddleware());
 
+// POST Recomponer estado anterior desde log de auditoría (T06b)
+$app->post('/moderacion/auditoria/{id:[0-9]+}/recomponer', function(Request $request, Response $response, array $args) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
+        return errorResponse($response, 'Se requieren permisos de administrador para recomponer estados.', 403);
+    }
+
+    $idLog = (int)$args['id'];
+    try {
+        $res = SeguridadService::getInstance()->recomponerDesdeAuditoria($idLog, getAuthUserId($request));
+        return jsonResponse($response, $res);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error interno al recomponer el estado desde auditoría.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
 // GET Exportar Resguardo SQL
 $app->get('/moderacion/backup/exportar', function(Request $request, Response $response) {
-    if (!isAuthAdmin($request)) {
+    if (!hasAuthPermission($request, 'SYSTEM_BACKUP')) {
         return errorResponse($response, 'Se requieren permisos de administrador para generar resguardos.', 403);
     }
 
@@ -429,5 +451,58 @@ $app->get('/moderacion/backup/exportar', function(Request $request, Response $re
         return jsonResponse($response, $backup);
     } catch (Exception $e) {
         return errorResponse($response, 'Error al generar el resguardo de base de datos.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// GET Verificar integridad de base de datos (T08 — DVH/DVV previo al login)
+$app->get('/seguridad/integridad', function(Request $request, Response $response) {
+    try {
+        $estado = IntegridadService::getInstance()->verificarIntegridadGlobal();
+        return jsonResponse($response, $estado, $estado['integro'] ? 200 : 409);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error al verificar la integridad de la base de datos.', 500, $e);
+    }
+});
+
+// POST Recalcular Dígitos Verificadores DVH/DVV (T08)
+$app->post('/seguridad/integridad/recalcular', function(Request $request, Response $response) {
+    if (!hasAuthPermission($request, 'RBAC_COMPOSITE_ADMIN')) {
+        return errorResponse($response, 'Se requieren permisos administrativos para recalcular dígitos verificadores.', 403);
+    }
+    try {
+        return jsonResponse($response, IntegridadService::getInstance()->recalcularTodo(getAuthUserId($request)));
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error al recalcular dígitos verificadores.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// GET Listar archivos serializados (A03)
+$app->get('/moderacion/serializados', function(Request $request, Response $response) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
+        return errorResponse($response, 'Acceso restringido al equipo de moderación.', 403);
+    }
+    try {
+        return jsonResponse($response, SerializacionService::getInstance()->listarArchivos());
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error al listar archivos serializados.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// POST Generar archivo serializado de entidad o auditoría (A03)
+$app->post('/moderacion/serializar', function(Request $request, Response $response) {
+    if (!hasAuthPermission($request, 'MODERATE_CONTENT')) {
+        return errorResponse($response, 'Acceso restringido al equipo de moderación.', 403);
+    }
+    $tipo    = trim((string)($request->getParam('tipo') ?? 'AuditoriaSnapshot'));
+    $formato = trim((string)($request->getParam('formato') ?? 'json'));
+    $datos   = $request->getParam('datos');
+    if (!is_array($datos)) {
+        $datos = SeguridadService::getInstance()->obtenerLogsAuditoria();
+    }
+    try {
+        $res = SerializacionService::getInstance()->serializarEntidad($tipo, $datos, $formato);
+        return jsonResponse($response, ['success' => true] + $res, 201);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error al serializar información.', 500, $e);
     }
 })->add(new AuthMiddleware());

@@ -1,7 +1,8 @@
 <template>
   <div class="app-layout" :class="{ 'auth-layout': isAuthRoute, 'fullwidth-layout': isFullWidthRoute }">
-    <!-- Global Toast Notifications -->
+    <!-- Global Toast Notifications & Online Help (D02) -->
     <ToastContainer />
+    <HelpModal v-model="showHelpModal" />
 
     <!-- DESKTOP SIDEBAR (Visible on Desktop >= 768px when authenticated) -->
     <aside class="desktop-sidebar" v-if="showDesktopSidebar">
@@ -16,32 +17,32 @@
         <nav class="sidebar-nav">
           <router-link to="/feed" class="sidebar-link" :class="{ active: isActive('/feed') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            <span>Feed</span>
+            <span>{{ idiomaStore.t('nav.feed', 'Feed') }}</span>
           </router-link>
 
           <router-link to="/publicaciones" class="sidebar-link" :class="{ active: isActive('/publicaciones') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>
-            <span>Descubrir</span>
+            <span>{{ idiomaStore.t('nav.descubrir', 'Descubrir') }}</span>
           </router-link>
 
           <router-link to="/mensajes" class="sidebar-link" :class="{ active: isActive('/mensajes') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            <span>Mensajes</span>
+            <span>{{ idiomaStore.t('nav.mensajes', 'Mensajes') }}</span>
           </router-link>
 
           <router-link to="/amigos" class="sidebar-link" :class="{ active: isActive('/amigos') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span>Amigos</span>
+            <span>{{ idiomaStore.t('nav.amigos', 'Amigos') }}</span>
           </router-link>
 
           <router-link v-if="isStaffOrInstitution" to="/dashboard" class="sidebar-link" :class="{ active: isActive('/dashboard') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-            <span>Tablero</span>
+            <span>{{ idiomaStore.t('nav.tablero', 'Tablero') }}</span>
           </router-link>
 
           <router-link v-if="authStore.isModeratorOrAdmin" to="/moderacion" class="sidebar-link" :class="{ active: isActive('/moderacion') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Moderación</span>
+            <span>{{ idiomaStore.t('nav.moderacion', 'Moderación') }}</span>
           </router-link>
         </nav>
 
@@ -51,11 +52,11 @@
         <div class="sidebar-cta-group">
           <router-link to="/create-consulta" class="btn btn-primary sidebar-create-btn">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <span>Nueva Consulta</span>
+            <span>{{ idiomaStore.t('action.nueva_consulta', 'Nueva Consulta') }}</span>
           </router-link>
           <router-link v-if="authStore.canCreateExperiencia" to="/create-experiencia" class="btn btn-secondary sidebar-create-btn">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span>Nueva Experiencia</span>
+            <span>{{ idiomaStore.t('action.nueva_experiencia', 'Nueva Experiencia') }}</span>
           </router-link>
         </div>
       </div>
@@ -71,6 +72,20 @@
         </div>
 
         <div class="sidebar-bottom-actions">
+          <select
+            :value="idiomaStore.codigo"
+            @change="handleIdiomaChange($event.target.value)"
+            aria-label="Seleccionar idioma"
+            title="Cambiar idioma dinámicamente (T05)"
+            style="border:1px solid var(--border-light);background:var(--bg-subtle);color:var(--text-primary);border-radius:var(--radius-sm);padding:4px 6px;font-size:0.74rem;font-weight:700;cursor:pointer;"
+          >
+            <option v-for="lang in idiomaStore.idiomas" :key="lang.codigo" :value="lang.codigo">
+              {{ String(lang.codigo).toUpperCase() }}
+            </option>
+          </select>
+          <button class="sidebar-icon-btn" @click="showHelpModal = true" :title="idiomaStore.t('action.ayuda', 'Ayuda en línea')" aria-label="Abrir ayuda en línea">
+            <img src="/img/ayuda.svg" alt="Ayuda" style="width:18px;height:18px;object-fit:contain;" />
+          </button>
           <button class="sidebar-icon-btn" @click="handleToggleTheme" :title="themeStore.isDark ? 'Activar modo claro' : 'Activar modo oscuro'" aria-label="Cambiar tema">
             <svg v-if="themeStore.isDark" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -128,6 +143,10 @@
           <p class="rail-footer">
             Comparte dudas sobre materias, docentes y sedes. Califica tu facultad para orientar a nuevos ingresantes universitarios.
           </p>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;" @click="showHelpModal = true">
+            <img src="/img/ayuda.svg" alt="Ayuda" style="width:15px;height:15px;object-fit:contain;" />
+            <span>Ayuda en Línea</span>
+          </button>
         </div>
 
         <!-- Footer & Copyright -->
@@ -210,17 +229,21 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './store/auth'
 import { useToastStore } from './store/toast'
 import { useThemeStore } from './store/theme'
+import { useIdiomaStore } from './store/idioma'
 import { getProfilePic } from './utils'
 import api from './api'
 import ToastContainer from './components/ToastContainer.vue'
+import HelpModal from './components/HelpModal.vue'
 
 const route      = useRoute()
 const router     = useRouter()
 const authStore  = useAuthStore()
 const toastStore = useToastStore()
 const themeStore = useThemeStore()
+const idiomaStore = useIdiomaStore()
 
 const showFabMenu      = ref(false)
+const showHelpModal    = ref(false)
 const topUniversidades = ref([])
 
 const toggleFab = () => {
@@ -263,6 +286,11 @@ const handleToggleTheme = () => {
   toastStore.info(newTheme === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro activado', 2000)
 }
 
+const handleIdiomaChange = async (codigo) => {
+  await idiomaStore.cambiarIdioma(codigo)
+  toastStore.info(`Idioma activo: ${String(codigo).toUpperCase()}`, 1800)
+}
+
 const handleLogout = () => {
   authStore.logout()
   toastStore.info('Sesión cerrada.')
@@ -286,6 +314,10 @@ const fetchTopUniversidades = async () => {
 
 onMounted(() => {
   fetchTopUniversidades()
+  idiomaStore.cargarIdiomas()
+  if (idiomaStore.codigo !== 'es') {
+    idiomaStore.cambiarIdioma(idiomaStore.codigo)
+  }
 })
 </script>
 

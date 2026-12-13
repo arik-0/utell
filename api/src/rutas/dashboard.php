@@ -38,7 +38,7 @@ $app->post('/dashboard/login', function (Request $request, Response $response) {
 
 // 2. NIVEL 1: VISTA GLOBAL / PANORÁMICA DE UNIVERSIDADES
 $app->get('/dashboard/global', function (Request $request, Response $response) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);
     }
 
@@ -53,7 +53,7 @@ $app->get('/dashboard/global', function (Request $request, Response $response) {
 
 // 3. NIVEL 2: DRILL-DOWN UNIVERSIDAD (SEDES Y CARRERAS)
 $app->get('/dashboard/universidad/{id:[0-9]+}', function (Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);
     }
 
@@ -73,7 +73,7 @@ $app->get('/dashboard/universidad/{id:[0-9]+}', function (Request $request, Resp
 
 // 4. NIVEL 3: DRILL-DOWN DETALLE CARRERA/SEDE (PUBLICACIONES E INTERACCIONES)
 $app->get('/dashboard/carrera-detalle/{idSede:[0-9]+}/{idCarrera:[0-9]+}', function (Request $request, Response $response, array $args) {
-    if (!isAuthStaff($request)) {
+    if (!hasAuthPermission($request, 'VIEW_INSTITUTION_METRICS')) {
         return jsonResponse($response, ["error" => true, "mensaje" => "Acceso denegado: Se requieren permisos institucionales o administrativos."], 403);
     }
 

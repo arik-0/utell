@@ -2,9 +2,13 @@
 require_once __DIR__ . '/Persona.php';
 require_once __DIR__ . '/Credencial.php';
 require_once __DIR__ . '/Ciudad.php';
-require_once __DIR__ . '/Universidad.php';
-require_once __DIR__ . '/Carrera.php';
+require_once __DIR__ . '/Rol.php';
 
+/**
+ * Entidad de Dominio: Usuario.
+ * Desacoplada de agregados externos (Publicacion, Mensaje, Amistad, Universidad, Carrera);
+ * conserva únicamente su identidad, credencial, rol y referencias escalares DTO.
+ */
 class Usuario extends Persona {
     private ?int $idUsuario;
     private Credencial $credencial;
@@ -13,21 +17,10 @@ class Usuario extends Persona {
     private int $idCiudad;
     private ?int $idUniversidad;
     private ?int $idCarrera;
-    private ?Universidad $universidad = null;
-    private ?Carrera $carrera = null;
 
-    // Propiedades opcionales
     private ?string $fotoPerfil;
     private ?string $descripcion;
     private ?string $trayectoria;
-
-    // Relaciones tipadas y listas
-    /** @var Amistad[] */
-    private array $amigos = [];
-    /** @var InscripcionAcademica[] */
-    private array $inscripciones = [];
-    /** @var DetalleGrupoPermiso[] */
-    private array $asignacionesGrupo = [];
 
     public function __construct(
         string $nombre,
@@ -45,14 +38,11 @@ class Usuario extends Persona {
         ?int $idUniversidad = null,
         ?int $idCarrera = null,
         ?Ciudad $ciudad = null,
-        ?Universidad $universidad = null,
-        ?Carrera $carrera = null,
         ?Rol $rol = null
     ) {
         parent::__construct($nombre, $apellido, $fNac, $celular, $ciudad);
 
-        // Composición bidireccional con Credencial
-        $this->credencial    = new Credencial($email, $password, 'activo', $this);
+        $this->credencial    = new Credencial($email, $password, 'activo');
         $this->tipoPerfil    = $tipoPerfil;
         $this->idCiudad      = $idCiudad;
         $this->idUsuario     = $idUsuario;
@@ -61,14 +51,11 @@ class Usuario extends Persona {
         $this->trayectoria   = $trayectoria;
         $this->idUniversidad = $idUniversidad;
         $this->idCarrera     = $idCarrera;
-        $this->universidad   = $universidad;
-        $this->carrera       = $carrera;
         $this->rol           = $rol;
     }
 
     public function getIdUsuario(): ?int { return $this->idUsuario; }
 
-    // Delegación a Credencial
     public function getEmail(): string { return $this->credencial->getEmail(); }
     public function getPassword(): string { return $this->credencial->getPasswordHash(); }
     public function getCredencial(): Credencial { return $this->credencial; }
@@ -81,10 +68,6 @@ class Usuario extends Persona {
     public function getIdCiudad(): int { return $this->idCiudad; }
     public function getIdUniversidad(): ?int { return $this->idUniversidad; }
     public function getIdCarrera(): ?int { return $this->idCarrera; }
-    public function getUniversidad(): ?Universidad { return $this->universidad; }
-    public function setUniversidad(?Universidad $universidad): void { $this->universidad = $universidad; }
-    public function getCarrera(): ?Carrera { return $this->carrera; }
-    public function setCarrera(?Carrera $carrera): void { $this->carrera = $carrera; }
 
     public function getFotoPerfil(): ?string { return $this->fotoPerfil; }
     public function getDescripcion(): ?string { return $this->descripcion; }
@@ -94,18 +77,6 @@ class Usuario extends Persona {
         $this->descripcion = $desc;
         $this->trayectoria = $tray;
     }
-
-    /** @return Amistad[] */
-    public function getAmigos(): array { return $this->amigos; }
-    public function agregarAmigo($amistad): void { $this->amigos[] = $amistad; }
-
-    /** @return InscripcionAcademica[] */
-    public function getInscripciones(): array { return $this->inscripciones; }
-    public function agregarInscripcion(InscripcionAcademica $inscripcion): void { $this->inscripciones[] = $inscripcion; }
-
-    /** @return DetalleGrupoPermiso[] */
-    public function getAsignacionesGrupo(): array { return $this->asignacionesGrupo; }
-    public function agregarAsignacionGrupo(DetalleGrupoPermiso $detalle): void { $this->asignacionesGrupo[] = $detalle; }
 
     public function esEstudianteValidado(): bool {
         return in_array($this->tipoPerfil, ['Estudiante', 'Docente', 'Graduado'], true);

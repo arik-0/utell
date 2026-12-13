@@ -150,12 +150,14 @@ export const useAuthStore = defineStore('auth', {
 
     // Logout
     logout() {
-      const uid = this.user?.idUsuario || 0
-      const mail = this.user?.email || ''
+      const token = this.user?.token || ''
+      const uid   = this.user?.idUsuario || 0
       this.user = null
       localStorage.removeItem('utell_user')
-      if (uid > 0) {
-        api.post('/logout', { idUsuario: uid, email: mail }).catch(() => {})
+      if (uid > 0 && token) {
+        api.post('/logout', {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        }).catch(() => {})
       }
     }
   }

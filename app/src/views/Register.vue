@@ -51,19 +51,14 @@
 
       <div v-if="step === 4" class="register-form">
         <div class="step-content">
-          <div class="verify-banner">
+          <div class="verify-banner" :class="{ 'is-warning': !verificacionInfo.emailEnviado }">
             <strong>¡Cuenta creada para {{ verificacionInfo.email }}!</strong>
             <p v-if="verificacionInfo.emailEnviado">
-              Te enviamos un correo electrónico con el código de verificación de 6 dígitos y un enlace de activación.
+              Te enviamos un correo electrónico con el código de verificación de 6 dígitos y un enlace de activación. Si no lo ves en tu bandeja principal, revisá Spam o Correo no deseado.
             </p>
             <p v-else>
-              Ingresa el código de verificación de 6 dígitos para confirmar tu correo e iniciar sesión.
+              No se pudo despachar el correo desde este servidor. Configurá las credenciales SMTP en <code>api/.env</code> y presioná "Reenviar código de confirmación".
             </p>
-          </div>
-
-          <div v-if="verificacionInfo.codigoDemo" class="demo-code-box">
-            <span>Código de verificación generado:</span>
-            <strong>{{ verificacionInfo.codigoDemo }}</strong>
           </div>
 
           <form @submit.prevent="confirmarCodigoRegistro" class="step-content">
@@ -293,8 +288,7 @@ const isResending = ref(false)
 const verificacionInfo = ref({
   email: '',
   emailEnviado: false,
-  modoEnvio: 'demo',
-  codigoDemo: ''
+  modoEnvio: 'smtp'
 })
 
 const countries = ref([])
@@ -596,12 +590,15 @@ const handleRegister = async () => {
       verificacionInfo.value = {
         email: data.email || form.value.email,
         emailEnviado: Boolean(data.emailEnviado),
-        modoEnvio: data.modoEnvio || 'demo',
-        codigoDemo: data.codigoDemo || ''
+        modoEnvio: data.modoEnvio || 'smtp'
       }
       codigoVerificacion.value = ''
       step.value = 4
-      toastStore.info(data.mensaje || 'Revisa tu correo electrónico para confirmar tu cuenta.', 4500)
+      if (verificacionInfo.value.emailEnviado) {
+        toastStore.success(data.mensaje || 'Te enviamos un código de 6 dígitos a tu correo electrónico.', 4500)
+      } else {
+        toastStore.warning(data.mensaje || 'Cuenta creada, pero no se pudo enviar el correo de confirmación.', 5000)
+      }
       return
     }
 
@@ -655,9 +652,12 @@ const reenviarCodigoRegistro = async () => {
       return
     }
     verificacionInfo.value.emailEnviado = Boolean(res.data?.emailEnviado)
-    verificacionInfo.value.modoEnvio = res.data?.modoEnvio || 'demo'
-    verificacionInfo.value.codigoDemo = res.data?.codigoDemo || ''
-    toastStore.info(res.data?.mensaje || 'Código reenviado.')
+    verificacionInfo.value.modoEnvio = res.data?.modoEnvio || 'smtp'
+    if (verificacionInfo.value.emailEnviado) {
+      toastStore.success(res.data?.mensaje || 'Te enviamos un nuevo código de confirmación a tu correo electrónico.')
+    } else {
+      toastStore.warning(res.data?.mensaje || 'No se pudo enviar el correo de confirmación.', 5000)
+    }
   } catch (error) {
     errorMessage.value = error?.response?.data?.mensaje || 'No se pudo reenviar el código.'
     toastStore.error(errorMessage.value)
@@ -1041,25 +1041,8 @@ const reenviarCodigoRegistro = async () => {
   line-height: 1.45;
 }
 
-.demo-code-box {
-  background: #FFF7ED;
-  border: 1px dashed #FB923C;
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  font-size: 12px;
-  color: #9A3412;
-}
-
-.demo-code-box strong {
-  font-family: monospace;
-  font-size: 24px;
-  letter-spacing: 5px;
-  color: #C2410C;
+.verify-banner.is-warning {
+  border-color: #F59E0B;
 }
 
 .code-input {

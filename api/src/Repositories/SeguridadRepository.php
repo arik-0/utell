@@ -14,7 +14,7 @@ class SeguridadRepository {
 
     private function obtenerRolDuenoId(): int {
         try {
-            $id = $this->db->query("SELECT idRol FROM roles WHERE nombreRol = 'Dueño' LIMIT 1")->fetchColumn();
+            $id = $this->db->query("SELECT idRol FROM roles WHERE nombreRol = 'DueÃ±o' LIMIT 1")->fetchColumn();
             if ($id) {
                 return (int)$id;
             }
@@ -36,7 +36,7 @@ class SeguridadRepository {
             return null;
         }
         $idRolDueno = $this->obtenerRolDuenoId();
-        $row['esDueno'] = ($row['tipoPerfil'] === 'Dueño' || $row['nombreRol'] === 'Dueño' || (int)$row['idRol'] === $idRolDueno);
+        $row['esDueno'] = ($row['tipoPerfil'] === 'DueÃ±o' || $row['nombreRol'] === 'DueÃ±o' || (int)$row['idRol'] === $idRolDueno);
         $row['esAdmin'] = ($row['esDueno'] || (int)$row['idRol'] === 1 || $row['tipoPerfil'] === 'Administrador');
         return $row;
     }
@@ -56,12 +56,12 @@ class SeguridadRepository {
     }
 
     /**
-     * Patrón GoF Composite RBAC: construye el árbol en memoria con todos los GrupoPermiso
-     * asignados al usuario (soporte de múltiples grupos por usuario y subgrupos anidados).
+     * PatrÃ³n GoF Composite RBAC: construye el Ã¡rbol en memoria con todos los GrupoPermiso
+     * asignados al usuario (soporte de mÃºltiples grupos por usuario y subgrupos anidados).
      */
     public function construirArbolCompositeUsuario(int $idUsuario): GrupoPermiso {
         $this->asegurarTablasRbac();
-        $raizUsuario = new GrupoPermiso("Usuario_{$idUsuario}", "Composición RBAC de múltiples grupos");
+        $raizUsuario = new GrupoPermiso("Usuario_{$idUsuario}", "ComposiciÃ³n RBAC de mÃºltiples grupos");
 
         try {
             $rowsGrupos = $this->db->query("SELECT * FROM grupos_permiso ORDER BY idGrupoPermiso ASC")->fetchAll(PDO::FETCH_ASSOC);
@@ -86,7 +86,7 @@ class SeguridadRepository {
                 }
             }
 
-            // Enlazar jerarquía Composite entre grupos (herencia de subgrupos vía idGrupoPadre)
+            // Enlazar jerarquÃ­a Composite entre grupos (herencia de subgrupos vÃ­a idGrupoPadre)
             foreach ($rowsGrupos as $g) {
                 $idG = (int)$g['idGrupoPermiso'];
                 $idPadre = !empty($g['idGrupoPadre']) ? (int)$g['idGrupoPadre'] : 0;
@@ -130,7 +130,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Obtiene la lista consolidada de códigos de permiso para un usuario (RBAC Composite).
+     * Obtiene la lista consolidada de cÃ³digos de permiso para un usuario (RBAC Composite).
      */
     public function obtenerPermisosUsuario(int $idUsuario): array {
         $this->asegurarTablasRbac();
@@ -146,11 +146,11 @@ class SeguridadRepository {
             'SEND_DIRECT_MESSAGE',
         ], $arbol->obtenerCodigosPermiso());
 
-        if (in_array($user['tipoPerfil'], ['Estudiante', 'Docente', 'Graduado', 'Dueño'], true)) {
+        if (in_array($user['tipoPerfil'], ['Estudiante', 'Docente', 'Graduado', 'DueÃ±o'], true)) {
             $permisos[] = 'RATE_UNIVERSITY';
         }
 
-        if (in_array($user['tipoPerfil'], ['Institución', 'Universidad', 'Facultad', 'Docente', 'Dueño'], true) || (int)$user['idRol'] === 6) {
+        if (in_array($user['tipoPerfil'], ['InstituciÃ³n', 'Universidad', 'Facultad', 'Docente', 'DueÃ±o'], true) || (int)$user['idRol'] === 6) {
             $permisos[] = 'VIEW_INSTITUTION_METRICS';
             $permisos[] = 'OFFICIAL_BADGE';
         }
@@ -227,8 +227,8 @@ class SeguridadRepository {
         $stmtOld->execute([':id' => $idRol]);
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
-        if (($old['nombreRol'] ?? '') === 'Dueño' && trim($nombreRol) !== 'Dueño') {
-            throw new DomainException("No se puede renombrar el rol supremo Dueño.");
+        if (($old['nombreRol'] ?? '') === 'DueÃ±o' && trim($nombreRol) !== 'DueÃ±o') {
+            throw new DomainException("No se puede renombrar el rol supremo DueÃ±o.");
         }
 
         $nombreLimpio = trim($nombreRol);
@@ -254,7 +254,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
 
-        if (in_array($idRol, [1, 2, 3], true) || ($old['nombreRol'] ?? '') === 'Dueño') {
+        if (in_array($idRol, [1, 2, 3], true) || ($old['nombreRol'] ?? '') === 'DueÃ±o') {
             throw new DomainException("No se puede eliminar un rol base o protegido del sistema ('{$old['nombreRol']}').");
         }
 
@@ -274,7 +274,7 @@ class SeguridadRepository {
         return $ok;
     }
 
-    private function asegurarTablasRbac(): void {
+    public function asegurarTablasRbac(): void {
         if ($this->rbacVerificado) {
             return;
         }
@@ -304,10 +304,10 @@ class SeguridadRepository {
                     (4,  'Moderar Contenido',                'MODERATE_CONTENT'),
                     (5,  'Gestionar Usuarios',               'MANAGE_USERS'),
                     (6,  'Enviar Mensajes Directos',         'SEND_DIRECT_MESSAGE'),
-                    (7,  'Ver Métricas Institucionales',     'VIEW_INSTITUTION_METRICS'),
+                    (7,  'Ver MÃ©tricas Institucionales',     'VIEW_INSTITUTION_METRICS'),
                     (8,  'Insignia Oficial Verificada',      'OFFICIAL_BADGE'),
-                    (9,  'Eliminar Cualquier Publicación',   'DELETE_ANY_POST'),
-                    (10, 'Administración Total del Sistema', 'ADMIN_FULL')
+                    (9,  'Eliminar Cualquier PublicaciÃ³n',   'DELETE_ANY_POST'),
+                    (10, 'AdministraciÃ³n Total del Sistema', 'ADMIN_FULL')
                 ");
             }
 
@@ -322,17 +322,17 @@ class SeguridadRepository {
                 ");
             }
 
-            // Asegurar permiso supremo OWNER_FULL y rol Dueño (solo si aún no existen)
+            // Asegurar permiso supremo OWNER_FULL y rol DueÃ±o (solo si aÃºn no existen)
             $stmtOwnerPerm = $this->db->prepare("SELECT idPermiso FROM permisos WHERE codigoAccion = 'OWNER_FULL' LIMIT 1");
             $stmtOwnerPerm->execute();
             $idPermOwner = (int)$stmtOwnerPerm->fetchColumn();
             if ($idPermOwner === 0) {
                 $extras = [
-                    ['Control Supremo de Dueño del Sistema', 'OWNER_FULL'],
+                    ['Control Supremo de DueÃ±o del Sistema', 'OWNER_FULL'],
                     ['Gestionar Administradores',            'MANAGE_ADMINS'],
-                    ['Gestionar Dueños del Sistema',         'MANAGE_OWNERS'],
+                    ['Gestionar DueÃ±os del Sistema',         'MANAGE_OWNERS'],
                     ['Generar Resguardos SQL',               'SYSTEM_BACKUP'],
-                    ['Administrar Jerarquía RBAC Composite', 'RBAC_COMPOSITE_ADMIN'],
+                    ['Administrar JerarquÃ­a RBAC Composite', 'RBAC_COMPOSITE_ADMIN'],
                 ];
                 $stmtInsPerm = $this->db->prepare("INSERT IGNORE INTO permisos (nombre, codigoAccion) VALUES (:n, :c)");
                 foreach ($extras as $ex) {
@@ -342,33 +342,33 @@ class SeguridadRepository {
                 $idPermOwner = (int)$stmtOwnerPerm->fetchColumn();
             }
 
-            $stmtRolDueno = $this->db->prepare("SELECT idRol FROM roles WHERE nombreRol = 'Dueño' LIMIT 1");
+            $stmtRolDueno = $this->db->prepare("SELECT idRol FROM roles WHERE nombreRol = 'DueÃ±o' LIMIT 1");
             $stmtRolDueno->execute();
             $idRolDueno = (int)$stmtRolDueno->fetchColumn();
             if ($idRolDueno === 0) {
                 try {
-                    $this->db->exec("INSERT INTO roles (idRol, nombreRol) VALUES (7, 'Dueño')");
+                    $this->db->exec("INSERT INTO roles (idRol, nombreRol) VALUES (7, 'DueÃ±o')");
                     $idRolDueno = 7;
                 } catch (Exception $e) {
-                    $this->db->exec("INSERT IGNORE INTO roles (nombreRol) VALUES ('Dueño')");
+                    $this->db->exec("INSERT IGNORE INTO roles (nombreRol) VALUES ('DueÃ±o')");
                     $stmtRolDueno->execute();
                     $idRolDueno = (int)$stmtRolDueno->fetchColumn();
                 }
             }
 
-            // Asegurar grupo compuesto 'Dueños del Sistema' heredando grupo 1 (Administradores Generales)
-            $stmtGrpDueno = $this->db->prepare("SELECT idGrupoPermiso FROM grupos_permiso WHERE nombre = 'Dueños del Sistema' LIMIT 1");
+            // Asegurar grupo compuesto 'DueÃ±os del Sistema' heredando grupo 1 (Administradores Generales)
+            $stmtGrpDueno = $this->db->prepare("SELECT idGrupoPermiso FROM grupos_permiso WHERE nombre = 'DueÃ±os del Sistema' LIMIT 1");
             $stmtGrpDueno->execute();
             $idGrpDueno = (int)$stmtGrpDueno->fetchColumn();
             $grupoDuenoRecienCreado = false;
             if ($idGrpDueno === 0) {
                 $grupoDuenoRecienCreado = true;
                 try {
-                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion, idGrupoPadre) VALUES ('Dueños del Sistema', 'Propietarios con derechos aumentados (hereda Composite de Administradores Generales)', 1)");
+                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion, idGrupoPadre) VALUES ('DueÃ±os del Sistema', 'Propietarios con derechos aumentados (hereda Composite de Administradores Generales)', 1)");
                     $stmtInsGrp->execute();
                     $idGrpDueno = (int)$this->db->lastInsertId();
                 } catch (Exception $e) {
-                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion) VALUES ('Dueños del Sistema', 'Propietarios con derechos aumentados')");
+                    $stmtInsGrp = $this->db->prepare("INSERT INTO grupos_permiso (nombre, descripcion) VALUES ('DueÃ±os del Sistema', 'Propietarios con derechos aumentados')");
                     $stmtInsGrp->execute();
                     $idGrpDueno = (int)$this->db->lastInsertId();
                 }
@@ -381,15 +381,15 @@ class SeguridadRepository {
                 }
             }
 
-            // Promover inicialmente la cuenta de Arik Yelin (solo cuando se crea el grupo Dueños por primera vez y nadie tiene aún el rol Dueño)
+            // Promover inicialmente la cuenta de Arik Yelin (solo cuando se crea el grupo DueÃ±os por primera vez y nadie tiene aÃºn el rol DueÃ±o)
             if ($grupoDuenoRecienCreado && $idRolDueno > 0 && $idGrpDueno > 0) {
-                $cntDuenos = (int)$this->db->query("SELECT COUNT(*) FROM usuarios WHERE idRol = {$idRolDueno} OR tipoPerfil = 'Dueño'")->fetchColumn();
+                $cntDuenos = (int)$this->db->query("SELECT COUNT(*) FROM usuarios WHERE idRol = {$idRolDueno} OR tipoPerfil = 'DueÃ±o'")->fetchColumn();
                 if ($cntDuenos === 0) {
                     $stmtArik = $this->db->prepare("SELECT idUsuario FROM usuarios WHERE LOWER(email) = 'arikayelin@gmail.com' OR idUsuario = 4 ORDER BY CASE WHEN LOWER(email) = 'arikayelin@gmail.com' THEN 0 ELSE 1 END LIMIT 1");
                     $stmtArik->execute();
                     $idArik = (int)$stmtArik->fetchColumn();
                     if ($idArik > 0) {
-                        $this->db->prepare("UPDATE usuarios SET idRol = :rol, tipoPerfil = 'Dueño' WHERE idUsuario = :id")
+                        $this->db->prepare("UPDATE usuarios SET idRol = :rol, tipoPerfil = 'DueÃ±o' WHERE idUsuario = :id")
                                  ->execute([':rol' => $idRolDueno, ':id' => $idArik]);
                         foreach ([$idGrpDueno, 1, 3] as $gid) {
                             $this->vincularGrupoSiNoExiste($idArik, (int)$gid);
@@ -448,7 +448,7 @@ class SeguridadRepository {
         $codigoLimpio = strtoupper(trim($codigoAccion));
         $origCode = $old['codigoAccion'] ?? '';
         if (in_array($origCode, ['ADMIN_FULL', 'OWNER_FULL'], true) && $codigoLimpio !== $origCode) {
-            throw new DomainException("No se puede modificar el código del permiso crítico {$origCode}.");
+            throw new DomainException("No se puede modificar el cÃ³digo del permiso crÃ­tico {$origCode}.");
         }
         $stmt = $this->db->prepare("UPDATE permisos SET nombre = :nombre, codigoAccion = :codigo WHERE idPermiso = :id");
         $ok = $stmt->execute([':nombre' => $nombreLimpio, ':codigo' => $codigoLimpio, ':id' => $idPermiso]);
@@ -472,7 +472,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
         if (in_array($old['codigoAccion'] ?? '', ['ADMIN_FULL', 'OWNER_FULL'], true)) {
-            throw new DomainException("No se puede eliminar el permiso crítico {$old['codigoAccion']}.");
+            throw new DomainException("No se puede eliminar el permiso crÃ­tico {$old['codigoAccion']}.");
         }
 
         $stmt = $this->db->prepare("DELETE FROM permisos WHERE idPermiso = :id");
@@ -506,7 +506,7 @@ class SeguridadRepository {
             $nodos[$idG] = new GrupoPermiso((string)$row['nombre'], (string)($row['descripcion'] ?? ''), $idG, $idPadre);
         }
 
-        // Hidratar nodos Composite para resolver también permisos efectivos/heredados
+        // Hidratar nodos Composite para resolver tambiÃ©n permisos efectivos/heredados
         try {
             $rowsRel = $this->db->query("
                 SELECT gpp.idGrupoPermiso, p.idPermiso, p.nombre, p.codigoAccion
@@ -559,7 +559,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Crea un nuevo grupo de permisos (compuesto Composite opcional vía idGrupoPadre).
+     * Crea un nuevo grupo de permisos (compuesto Composite opcional vÃ­a idGrupoPadre).
      */
     public function crearGrupoPermiso(string $nombre, string $descripcion, array $idsPermisos = [], ?int $idActor = null, ?int $idGrupoPadre = null): array {
         $this->asegurarTablasRbac();
@@ -633,7 +633,7 @@ class SeguridadRepository {
         $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
         if (!$old) return false;
 
-        if ($idGrupo === 1 || ($old['nombre'] ?? '') === 'Dueños del Sistema') {
+        if ($idGrupo === 1 || ($old['nombre'] ?? '') === 'DueÃ±os del Sistema') {
             throw new DomainException("No se puede eliminar un grupo base del sistema ('{$old['nombre']}').");
         }
 
@@ -670,7 +670,7 @@ class SeguridadRepository {
                 }
             }
         } catch (Exception $e) {
-            // Si la tabla grupos_permiso_permisos no existe en algún entorno antiguo, continúa sin romper
+            // Si la tabla grupos_permiso_permisos no existe en algÃºn entorno antiguo, continÃºa sin romper
         }
     }
 
@@ -705,7 +705,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Desvincula uno de los grupos asignados a un usuario conservando sus demás grupos.
+     * Desvincula uno de los grupos asignados a un usuario conservando sus demÃ¡s grupos.
      */
     public function revocarGrupoDeUsuario(int $idUsuario, int $idGrupoPermiso, ?int $idActor = null): bool {
         $stmt = $this->db->prepare("DELETE FROM detalle_grupo_permiso WHERE idUsuario = :u AND idGrupoPermiso = :g");
@@ -725,7 +725,7 @@ class SeguridadRepository {
     }
 
     /**
-     * Sincroniza la lista múltiple de grupos RBAC de un usuario.
+     * Sincroniza la lista mÃºltiple de grupos RBAC de un usuario.
      */
     public function sincronizarGruposUsuario(int $idUsuario, array $idsGrupos, ?int $idActor = null): void {
         $stmtOld = $this->db->prepare("SELECT idGrupoPermiso FROM detalle_grupo_permiso WHERE idUsuario = :u");
@@ -744,7 +744,7 @@ class SeguridadRepository {
             (new AuditoriaRepository())->registrar(
                 $idActor,
                 'SINCRONIZAR_GRUPOS_USUARIO',
-                "Grupos múltiples del usuario #{$idUsuario} actualizados",
+                "Grupos mÃºltiples del usuario #{$idUsuario} actualizados",
                 'detalle_grupo_permiso',
                 null,
                 json_encode($prev),
@@ -754,100 +754,9 @@ class SeguridadRepository {
     }
 
     /**
-     * Modera una publicación mediante baja lógica, cierre o reactivación con trazabilidad.
+     * Valida derechos jerÃ¡rquicos aumentados del rol DueÃ±o vs Administrador comÃºn.
      */
-    public function moderarPublicacion(int $idModerador, int $idPublicacion, string $accion, ?string $motivo = null): array {
-        if (!$this->tienePermiso($idModerador, 'MODERATE_CONTENT')) {
-            throw new DomainException("Acceso denegado: Se requieren permisos de moderador o administrador.");
-        }
-
-        // Capturar estado original antes de transformar
-        $stmtPrev = $this->db->prepare("SELECT idPublicacion, titulo, estado, resuelta FROM publicaciones WHERE idPublicacion = :id LIMIT 1");
-        $stmtPrev->execute([':id' => $idPublicacion]);
-        $prevRow = $stmtPrev->fetch(PDO::FETCH_ASSOC);
-        $valorOriginal = $prevRow ? json_encode(['estado' => $prevRow['estado'] ?? 'activo', 'resuelta' => (int)($prevRow['resuelta'] ?? 0)], JSON_UNESCAPED_UNICODE) : null;
-
-        $auditoria = new AuditoriaRepository();
-
-        if ($accion === 'eliminar') {
-            $stmtDel = $this->db->prepare("UPDATE publicaciones SET estado = 'eliminado' WHERE idPublicacion = :id");
-            $stmtDel->execute([':id' => $idPublicacion]);
-
-            $valorNuevo = json_encode(['estado' => 'eliminado', 'motivo' => $motivo ?: 'Contenido inapropiado'], JSON_UNESCAPED_UNICODE);
-            $auditoria->registrar(
-                $idModerador,
-                'DELETE_PUBLICACION',
-                "Moderada por ID {$idModerador}. Motivo: " . ($motivo ?: 'Contenido inapropiado') . ". Post: {$idPublicacion}",
-                'publicaciones',
-                null,
-                $valorOriginal,
-                $valorNuevo
-            );
-
-            return ['success' => true, 'mensaje' => 'Publicación dada de baja por el equipo de moderación.'];
-        } elseif ($accion === 'cerrar') {
-            $stmtUpd = $this->db->prepare("UPDATE publicaciones SET resuelta = 1 WHERE idPublicacion = :id");
-            $stmtUpd->execute([':id' => $idPublicacion]);
-
-            $valorNuevo = json_encode(['estado' => $prevRow['estado'] ?? 'activo', 'resuelta' => 1], JSON_UNESCAPED_UNICODE);
-            $auditoria->registrar(
-                $idModerador,
-                'CERRAR_PUBLICACION',
-                "Cerrada/resuelta por ID {$idModerador}. Post: {$idPublicacion}",
-                'publicaciones',
-                null,
-                $valorOriginal,
-                $valorNuevo
-            );
-
-            return ['success' => true, 'mensaje' => 'Publicación cerrada/resuelta con éxito.'];
-        } elseif ($accion === 'reactivar') {
-            $stmtReac = $this->db->prepare("UPDATE publicaciones SET estado = 'activo', resuelta = 0 WHERE idPublicacion = :id");
-            $stmtReac->execute([':id' => $idPublicacion]);
-
-            $valorNuevo = json_encode(['estado' => 'activo', 'resuelta' => 0], JSON_UNESCAPED_UNICODE);
-            $auditoria->registrar(
-                $idModerador,
-                'REACTIVAR_PUBLICACION',
-                "Reactivada por ID {$idModerador}. Post: {$idPublicacion}",
-                'publicaciones',
-                null,
-                $valorOriginal,
-                $valorNuevo
-            );
-
-            return ['success' => true, 'mensaje' => 'Publicación reactivada como activa en el muro.'];
-        }
-
-        throw new InvalidArgumentException("Acción de moderación no reconocida.");
-    }
-
-    /**
-     * Listado completo de publicaciones para panel de moderación.
-     */
-    public function obtenerPublicacionesModerables(): array {
-        $sql = "SELECT p.idPublicacion, p.idUsuario, p.tipoPublicacion, p.titulo, p.fecha, p.hora,
-                       p.idUniversidad, p.idSede, p.idCarrera,
-                       p.puntuacionClima, p.puntuacionInfraestructura, p.puntuacionAcademica,
-                       p.texto, COALESCE(p.estado, 'activo') as estado, COALESCE(p.resuelta, 0) as resuelta,
-                       u.nombre, u.apellido, u.email, u.fotoPerfil, u.tipoPerfil,
-                       uni.nombre as nombreUniversidad,
-                       c.nombre as nombreCarrera,
-                       (SELECT COUNT(*) FROM respuestas r WHERE r.idPublicacion = p.idPublicacion) as cantidadRespuestas,
-                       (SELECT COUNT(*) FROM favoritos f WHERE f.idPublicacion = p.idPublicacion AND f.estado = 'activo') as likes
-                FROM publicaciones p
-                INNER JOIN usuarios u ON p.idUsuario = u.idUsuario
-                LEFT JOIN universidades uni ON p.idUniversidad = uni.idUniversidad
-                LEFT JOIN carreras c ON p.idCarrera = c.idCarrera
-                ORDER BY p.idPublicacion DESC
-                LIMIT 150";
-        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Valida derechos jerárquicos aumentados del rol Dueño vs Administrador común.
-     */
-    private function verificarAutoridadSobreUsuario(int $idObjetivo, ?int $idActor, ?int $nuevoIdRol = null, ?string $nuevoTipoPerfil = null): void {
+    public function verificarAutoridadSobreUsuario(int $idObjetivo, ?int $idActor, ?int $nuevoIdRol = null, ?string $nuevoTipoPerfil = null): void {
         $target = $this->obtenerResumenUsuarioSeguridad($idObjetivo);
         if (!$target) {
             return;
@@ -856,372 +765,17 @@ class SeguridadRepository {
         $idRolDueno   = $this->obtenerRolDuenoId();
 
         if ($target['esDueno'] && !$actorEsDueno) {
-            throw new DomainException("Acceso denegado: Solo un Dueño del sistema puede modificar o gestionar cuentas de Dueño.");
+            throw new DomainException("Acceso denegado: Solo un DueÃ±o del sistema puede modificar o gestionar cuentas de DueÃ±o.");
         }
 
         $targetEsAdmin = ((int)$target['idRol'] === 1 || $target['tipoPerfil'] === 'Administrador');
         if ($targetEsAdmin && !$target['esDueno'] && !$actorEsDueno && $idActor !== $idObjetivo) {
-            throw new DomainException("Privilegio insuficiente: Solo el rol Dueño puede modificar, bloquear, resetear o cambiar el rol de un Administrador.");
+            throw new DomainException("Privilegio insuficiente: Solo el rol DueÃ±o puede modificar, bloquear, resetear o cambiar el rol de un Administrador.");
         }
 
-        $intentaPromoverDueno = ($nuevoIdRol !== null && $nuevoIdRol === $idRolDueno) || ($nuevoTipoPerfil === 'Dueño');
+        $intentaPromoverDueno = ($nuevoIdRol !== null && $nuevoIdRol === $idRolDueno) || ($nuevoTipoPerfil === 'DueÃ±o');
         if ($intentaPromoverDueno && !$actorEsDueno) {
-            throw new DomainException("Solo un Dueño del sistema puede asignar el rol o perfil Dueño.");
+            throw new DomainException("Solo un DueÃ±o del sistema puede asignar el rol o perfil DueÃ±o.");
         }
-    }
-
-    /**
-     * Listado de usuarios con roles, múltiples grupos RBAC y estados para administración.
-     */
-    public function obtenerUsuariosAdmin(): array {
-        $this->asegurarTablasRbac();
-        $sql = "SELECT u.idUsuario, u.nombre, u.apellido, u.email, u.celular, u.fNac,
-                       u.tipoPerfil, u.idRol, u.idUniversidad, u.idCarrera,
-                       COALESCE(u.estadoCuenta, 'activo') as estadoCuenta,
-                       COALESCE(r.nombreRol, u.tipoPerfil) as nombreRol,
-                       u.fotoPerfil,
-                       uni.nombre as nombreUniversidad,
-                       (SELECT COUNT(*) FROM publicaciones p WHERE p.idUsuario = u.idUsuario) as totalPublicaciones
-                FROM usuarios u
-                LEFT JOIN roles r ON u.idRol = r.idRol
-                LEFT JOIN universidades uni ON u.idUniversidad = uni.idUniversidad
-                ORDER BY u.idUsuario DESC
-                LIMIT 200";
-        $usuarios = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-
-        $gruposPorUsuario = [];
-        try {
-            $rowsGrp = $this->db->query("
-                SELECT dgp.idUsuario, gp.idGrupoPermiso, gp.nombre
-                FROM detalle_grupo_permiso dgp
-                INNER JOIN grupos_permiso gp ON dgp.idGrupoPermiso = gp.idGrupoPermiso
-                ORDER BY gp.idGrupoPermiso ASC
-            ")->fetchAll(PDO::FETCH_ASSOC);
-            foreach ($rowsGrp as $rg) {
-                $uid = (int)$rg['idUsuario'];
-                $gruposPorUsuario[$uid][] = [
-                    'idGrupoPermiso' => (int)$rg['idGrupoPermiso'],
-                    'nombre'         => $rg['nombre'],
-                ];
-            }
-        } catch (Exception $e) {}
-
-        foreach ($usuarios as &$u) {
-            $u['grupos'] = $gruposPorUsuario[(int)$u['idUsuario']] ?? [];
-        }
-        return $usuarios;
-    }
-
-    /**
-     * Actualización integral de datos de un usuario desde el panel administrativo.
-     */
-    public function actualizarUsuarioAdmin(int $idUsuario, array $datos, ?int $idActor = null): bool {
-        $stmtOld = $this->db->prepare("
-            SELECT idUsuario, nombre, apellido, email, celular, fNac, tipoPerfil, idRol, idUniversidad, idCarrera,
-                   COALESCE(estadoCuenta, 'activo') AS estadoCuenta
-            FROM usuarios
-            WHERE idUsuario = :id LIMIT 1
-        ");
-        $stmtOld->execute([':id' => $idUsuario]);
-        $old = $stmtOld->fetch(PDO::FETCH_ASSOC);
-        if (!$old) {
-            return false;
-        }
-
-        $nombre        = trim((string)($datos['nombre'] ?? $old['nombre']));
-        $apellido      = trim((string)($datos['apellido'] ?? $old['apellido']));
-        $email         = trim((string)($datos['email'] ?? $old['email']));
-        $celular       = array_key_exists('celular', $datos) ? ($datos['celular'] ?: null) : $old['celular'];
-        $fNac          = !empty($datos['fNac']) ? $datos['fNac'] : $old['fNac'];
-        $tipoPerfil    = trim((string)($datos['tipoPerfil'] ?? $old['tipoPerfil']));
-        $idRol         = !empty($datos['idRol']) ? (int)$datos['idRol'] : (int)$old['idRol'];
-        $idUniversidad = array_key_exists('idUniversidad', $datos) ? (!empty($datos['idUniversidad']) ? (int)$datos['idUniversidad'] : null) : ($old['idUniversidad'] ? (int)$old['idUniversidad'] : null);
-        $idCarrera     = array_key_exists('idCarrera', $datos) ? (!empty($datos['idCarrera']) ? (int)$datos['idCarrera'] : null) : ($old['idCarrera'] ? (int)$old['idCarrera'] : null);
-        $estadoCuenta  = !empty($datos['estadoCuenta']) ? trim((string)$datos['estadoCuenta']) : $old['estadoCuenta'];
-
-        $this->verificarAutoridadSobreUsuario($idUsuario, $idActor, $idRol, $tipoPerfil);
-
-        $sql = "UPDATE usuarios
-                SET nombre = :nombre, apellido = :apellido, email = :email, celular = :celular,
-                    fNac = :fNac, tipoPerfil = :tipoPerfil, idRol = :idRol,
-                    idUniversidad = :idUni, idCarrera = :idCar, estadoCuenta = :estado
-                WHERE idUsuario = :id";
-        $stmt = $this->db->prepare($sql);
-        $ok = $stmt->execute([
-            ':nombre'     => $nombre,
-            ':apellido'   => $apellido,
-            ':email'      => $email,
-            ':celular'    => $celular,
-            ':fNac'       => $fNac,
-            ':tipoPerfil' => $tipoPerfil,
-            ':idRol'      => $idRol,
-            ':idUni'      => $idUniversidad,
-            ':idCar'      => $idCarrera,
-            ':estado'     => $estadoCuenta,
-            ':id'         => $idUsuario,
-        ]);
-
-        if ($ok) {
-            if (isset($datos['grupos']) && is_array($datos['grupos'])) {
-                $this->sincronizarGruposUsuario($idUsuario, $datos['grupos'], $idActor);
-            }
-            $nuevo = [
-                'nombre' => $nombre, 'apellido' => $apellido, 'email' => $email,
-                'tipoPerfil' => $tipoPerfil, 'idRol' => $idRol,
-                'idUniversidad' => $idUniversidad, 'idCarrera' => $idCarrera,
-                'estadoCuenta' => $estadoCuenta,
-            ];
-            (new AuditoriaRepository())->registrar(
-                $idActor,
-                'MODIFICAR_USUARIO_ADMIN',
-                "Usuario #{$idUsuario} ({$email}) modificado administrativamente",
-                'usuarios',
-                null,
-                json_encode($old, JSON_UNESCAPED_UNICODE),
-                json_encode($nuevo, JSON_UNESCAPED_UNICODE)
-            );
-        }
-        return $ok;
-    }
-
-    /**
-     * Asignación de rol a un usuario con registro de valorOriginal y valorNuevo.
-     */
-    public function cambiarRolUsuario(int $idUsuario, int $idRol, ?int $idActor = null): bool {
-        $this->verificarAutoridadSobreUsuario($idUsuario, $idActor, $idRol, null);
-
-        $stmtPrev = $this->db->prepare("
-            SELECT u.idRol, u.tipoPerfil, r.nombreRol
-            FROM usuarios u
-            LEFT JOIN roles r ON u.idRol = r.idRol
-            WHERE u.idUsuario = :id LIMIT 1
-        ");
-        $stmtPrev->execute([':id' => $idUsuario]);
-        $prev = $stmtPrev->fetch(PDO::FETCH_ASSOC);
-
-        $stmtNewRol = $this->db->prepare("SELECT nombreRol FROM roles WHERE idRol = :idRol LIMIT 1");
-        $stmtNewRol->execute([':idRol' => $idRol]);
-        $nuevoNombreRol = $stmtNewRol->fetchColumn() ?: "Rol #{$idRol}";
-
-        $stmt = $this->db->prepare("UPDATE usuarios SET idRol = :rol WHERE idUsuario = :id");
-        $ok = $stmt->execute([':rol' => $idRol, ':id' => $idUsuario]);
-        if ($ok) {
-            $valorOrig = $prev ? json_encode(['idRol' => (int)$prev['idRol'], 'nombreRol' => $prev['nombreRol'] ?? $prev['tipoPerfil']], JSON_UNESCAPED_UNICODE) : null;
-            $valorNuevo = json_encode(['idRol' => $idRol, 'nombreRol' => $nuevoNombreRol], JSON_UNESCAPED_UNICODE);
-
-            (new AuditoriaRepository())->registrar(
-                $idActor,
-                'CAMBIAR_ROL',
-                "Usuario #{$idUsuario}: rol cambiado de '" . ($prev['nombreRol'] ?? $prev['idRol'] ?? 'N/A') . "' a '{$nuevoNombreRol}'",
-                'usuarios',
-                null,
-                $valorOrig,
-                $valorNuevo
-            );
-        }
-        return $ok;
-    }
-
-    /**
-     * Bloquea o reactiva una cuenta de usuario con trazabilidad y protección jerárquica (Dueño > Admin).
-     */
-    public function cambiarEstadoUsuario(int $idUsuario, string $accion, ?int $idActor = null): bool {
-        $stmtPrev = $this->db->prepare("SELECT idUsuario, email, idRol, tipoPerfil, COALESCE(estadoCuenta, 'activo') AS estadoCuenta FROM usuarios WHERE idUsuario = :id LIMIT 1");
-        $stmtPrev->execute([':id' => $idUsuario]);
-        $prev = $stmtPrev->fetch(PDO::FETCH_ASSOC);
-
-        $esBloquear = ($accion === 'bloquear' || $accion === 'inactivo');
-        if ($esBloquear && $idActor !== null && $idUsuario === $idActor) {
-            throw new DomainException("No puedes bloquear tu propia cuenta activa.");
-        }
-        $this->verificarAutoridadSobreUsuario($idUsuario, $idActor, null, null);
-        if ($esBloquear && $prev && ((int)($prev['idRol'] ?? 0) === 1 || ($prev['tipoPerfil'] ?? '') === 'Administrador')) {
-            $actorEsDueno = ($idActor !== null && $idActor > 0) ? $this->esUsuarioDueno($idActor) : false;
-            if (!$actorEsDueno) {
-                throw new DomainException("Solo el rol Dueño puede bloquear una cuenta de Administrador.");
-            }
-        }
-
-        $nuevoEstado = $esBloquear ? 'inactivo' : 'activo';
-        $stmt = $this->db->prepare("UPDATE usuarios SET estadoCuenta = :estado WHERE idUsuario = :id");
-        $ok = $stmt->execute([':estado' => $nuevoEstado, ':id' => $idUsuario]);
-
-        if ($ok) {
-            $valorOrig = $prev ? json_encode(['estadoCuenta' => $prev['estadoCuenta']], JSON_UNESCAPED_UNICODE) : null;
-            $valorNuevo = json_encode(['estadoCuenta' => $nuevoEstado], JSON_UNESCAPED_UNICODE);
-
-            (new AuditoriaRepository())->registrar(
-                $idActor,
-                $nuevoEstado === 'inactivo' ? 'BLOQUEAR_USUARIO' : 'REACTIVAR_USUARIO',
-                "Estado de cuenta de usuario #{$idUsuario} (" . ($prev['email'] ?? '') . ") cambiado a '{$nuevoEstado}'",
-                'usuarios',
-                null,
-                $valorOrig,
-                $valorNuevo
-            );
-        }
-        return $ok;
-    }
-
-    /**
-     * Reseteo administrativo de clave de un usuario (derechos aumentados de Dueño sobre Admins).
-     */
-    public function resetearClaveUsuario(int $idUsuario, string $nuevaClave, ?int $idActor = null): bool {
-        $stmtPrev = $this->db->prepare("SELECT idUsuario, email, idRol, tipoPerfil FROM usuarios WHERE idUsuario = :id LIMIT 1");
-        $stmtPrev->execute([':id' => $idUsuario]);
-        $prev = $stmtPrev->fetch(PDO::FETCH_ASSOC);
-        if (!$prev) {
-            throw new DomainException("El usuario especificado no existe.");
-        }
-        $this->verificarAutoridadSobreUsuario($idUsuario, $idActor, null, null);
-
-        $hash = password_hash($nuevaClave, PASSWORD_BCRYPT);
-        $stmt = $this->db->prepare("UPDATE usuarios SET password = :pass WHERE idUsuario = :id");
-        $ok = $stmt->execute([':pass' => $hash, ':id' => $idUsuario]);
-
-        if ($ok) {
-            (new AuditoriaRepository())->registrar(
-                $idActor,
-                'RESETEAR_CLAVE',
-                "Clave reseteada administrativamente para usuario #{$idUsuario} ({$prev['email']})",
-                'usuarios',
-                null,
-                json_encode(['passwordHash' => '***HASH_ANTERIOR***']),
-                json_encode(['passwordHash' => '***NUEVO_HASH_BCRYPT***'])
-            );
-        }
-        return $ok;
-    }
-
-    /**
-     * Recuperación de clave por parte del usuario validando email y fecha de nacimiento.
-     */
-    public function recuperarClavePorEmail(string $email, string $fNac, string $nuevaClave): bool {
-        $stmt = $this->db->prepare("SELECT idUsuario, email, fNac FROM usuarios WHERE email = :email LIMIT 1");
-        $stmt->execute([':email' => trim($email)]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$user) {
-            throw new DomainException("No se encontró ninguna cuenta asociada a ese correo electrónico.");
-        }
-
-        if (!empty($fNac) && !empty($user['fNac']) && $user['fNac'] !== '0000-00-00' && $user['fNac'] !== $fNac) {
-            throw new DomainException("La fecha de nacimiento ingresada no coincide con nuestros registros.");
-        }
-
-        $hash = password_hash($nuevaClave, PASSWORD_BCRYPT);
-        $stmtUpd = $this->db->prepare("UPDATE usuarios SET password = :pass WHERE idUsuario = :id");
-        $ok = $stmtUpd->execute([':pass' => $hash, ':id' => (int)$user['idUsuario']]);
-
-        if ($ok) {
-            (new AuditoriaRepository())->registrar(
-                (int)$user['idUsuario'],
-                'RECUPERAR_CLAVE',
-                "Recuperación de contraseña completada para {$user['email']}",
-                'usuarios',
-                null,
-                json_encode(['passwordHash' => '***HASH_ANTERIOR***']),
-                json_encode(['passwordHash' => '***RECUPERADO_BCRYPT***'])
-            );
-        }
-        return $ok;
-    }
-
-    /**
-     * Consulta del historial de auditoría transversal tolerante a esquemas.
-     */
-    public function obtenerLogsAuditoria(): array {
-        $sql = "SELECT a.*, u.nombre, u.apellido, u.email, u.tipoPerfil
-                FROM log_auditoria a
-                LEFT JOIN usuarios u ON a.idUsuario = u.idUsuario
-                ORDER BY a.idLog DESC
-                LIMIT 200";
-        $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($rows as &$r) {
-            $r['detalles']      = $r['detalle'] ?? $r['detalles'] ?? '';
-            $r['valorOriginal'] = $r['valorOriginal'] ?? null;
-            $r['valorNuevo']    = $r['valorNuevo'] ?? null;
-            $r['ip']            = $r['ip'] ?? '127.0.0.1';
-        }
-        return $rows;
-    }
-
-    /**
-     * Genera un volcado SQL completo (Resguardo / Backup) con firma de integridad SHA-256.
-     */
-    public function generarBackupSql(?int $idActor = null): array {
-        $tablas = [];
-        $stmtTables = $this->db->query("SHOW TABLES");
-        while ($row = $stmtTables->fetch(PDO::FETCH_NUM)) {
-            $tablas[] = $row[0];
-        }
-
-        $fecha = date('Y-m-d H:i:s');
-        $sqlDump  = "-- ============================================================================\n";
-        $sqlDump .= "-- U-TELL — RESGUARDO TRANSACCIONAL DE BASE DE DATOS\n";
-        $sqlDump .= "-- Fecha de generación: {$fecha}\n";
-        $sqlDump .= "-- Generado por Usuario ID: " . ($idActor ?? 0) . "\n";
-        $sqlDump .= "-- ============================================================================\n\n";
-        $sqlDump .= "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n\n";
-
-        $resumenTablas = [];
-        $totalRegistros = 0;
-
-        foreach ($tablas as $tabla) {
-            $stmtCreate = $this->db->query("SHOW CREATE TABLE `{$tabla}`");
-            $createRow = $stmtCreate->fetch(PDO::FETCH_NUM);
-            $createSql = $createRow[1] ?? '';
-
-            $sqlDump .= "-- Estructura de tabla `{$tabla}`\n";
-            $sqlDump .= "DROP TABLE IF EXISTS `{$tabla}`;\n";
-            $sqlDump .= $createSql . ";\n\n";
-
-            $stmtRows = $this->db->query("SELECT * FROM `{$tabla}`");
-            $rows = $stmtRows->fetchAll(PDO::FETCH_ASSOC);
-            $count = count($rows);
-            $totalRegistros += $count;
-            $resumenTablas[] = ['tabla' => $tabla, 'registros' => $count];
-
-            if ($count > 0) {
-                $sqlDump .= "-- Datos de tabla `{$tabla}` ({$count} registros)\n";
-                foreach ($rows as $r) {
-                    $cols = array_map(fn($c) => "`{$c}`", array_keys($r));
-                    $vals = array_map(function($v) {
-                        if ($v === null) return 'NULL';
-                        return $this->db->quote((string)$v);
-                    }, array_values($r));
-                    $sqlDump .= "INSERT INTO `{$tabla}` (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ");\n";
-                }
-                $sqlDump .= "\n";
-            }
-        }
-
-        $sqlDump .= "SET FOREIGN_KEY_CHECKS = 1;\n";
-        $sqlDump .= "-- Dump completed on {$fecha}\n";
-
-        $sha256 = hash('sha256', $sqlDump);
-        $nombreArchivo = 'utell_backup_' . date('Ymd_His') . '.sql';
-
-        (new AuditoriaRepository())->registrar(
-            $idActor,
-            'BACKUP_SISTEMA',
-            "Resguardo SQL completo generado ({$nombreArchivo}). Tablas: " . count($tablas) . ", Registros: {$totalRegistros}. SHA-256: " . substr($sha256, 0, 16) . "...",
-            'sistema',
-            null,
-            null,
-            json_encode(['archivo' => $nombreArchivo, 'tablas' => count($tablas), 'registros' => $totalRegistros, 'sha256' => $sha256])
-        );
-
-        return [
-            'nombreArchivo'  => $nombreArchivo,
-            'fechaHora'      => $fecha,
-            'totalTablas'    => count($tablas),
-            'totalRegistros' => $totalRegistros,
-            'resumenTablas'  => $resumenTablas,
-            'sha256'         => $sha256,
-            'tamanioBytes'   => strlen($sqlDump),
-            'contenidoSql'   => $sqlDump
-        ];
     }
 }
