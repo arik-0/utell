@@ -1,192 +1,213 @@
-# Guía de Estudio y Defensa Final — U-TELL (Ingeniería de Software / Trabajo de Diploma)
+# Guía de Estudio y Defensa Final — U-TELL (v2.3 — Diciembre 2026)
 
 > [!TIP]
-> **Cómo usar esta guía:** Está organizada en el mismo orden en que el **Ing. Pablo Audoglio** y el tribunal evalúan la defensa oral: **1) Guion de presentación (15 min)**, **2) Machete teórico-práctico por punto de la rúbrica**, **3) Las 15 preguntas clásicas del tribunal con respuesta exacta** y **4) El recorrido paso a paso para la Demo en vivo**.
+> **Cómo usar esta guía (actualizada a Carpeta v2.3):** Está armada específicamente para una defensa oral de **5 a 10 minutos** ante el **Ing. Pablo Audoglio** (Localización Roca), donde la cátedra prioriza **Módulo de Seguridad, Patrones GoF y Arquitectura desacoplada**. Contiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas del tribunal** y **6) Recorrido Demo en vivo**.
 
 ---
 
-## 1. Guion para tu Exposición Oral (Estructura de 15 minutos)
+## 1. Guion para tu Exposición Oral (5 a 10 minutos — Foco en Seguridad y Patrones)
 
-### Minuto 0 a 2 — El Problema, la Motivación y el Objetivo (Puntos G00, G01, G02)
+### Minuto 0 a 1 — El Problema, Alcance y Despliegue Real (`G00`–`G02`)
 * **Qué decir:**
-  * *"Buenas tardes. Mi proyecto es **U-Tell (UT)**, una plataforma colaborativa de orientación y experiencia universitaria enfocada inicialmente en las universidades de Rosario y expandible a nivel nacional."*
-  * **Motivación (¿Por qué?):** *"Hoy un estudiante de último año de secundaria elige qué y dónde estudiar basándose en folletos publicitarios o comentarios dispersos en redes sociales sin verificar. Esa asimetría de información genera frustración vocacional y una alta tasa de deserción en el primer año."*
-  * **Objetivo General:** *"Desarrollar e implementar una plataforma que centralice experiencias validadas de estudiantes y docentes y habilite el contacto directo con los aspirantes para mejorar su toma de decisiones y reducir la deserción temprana."*
+  * *"Buenas tardes. Mi proyecto es **U-Tell (UT)**, una plataforma colaborativa de orientación vocacional y experiencia universitaria centrada inicialmente en Rosario y su zona de influencia."*
+  * **Motivación:** *"Hoy un aspirante elige carrera e institución con folletos o comentarios sueltos sin verificar, lo que genera desorientación y deserción temprana en el primer año."*
+  * **Producto y producción real:** *"Integra las dos iteraciones: en **Ingeniería de Software (CU1–CU11)** el muro polimórfico de Consultas y Experiencias calificadas + Dashboard BI institucional; en **Trabajo de Diploma (CU12–CU13)** la mensajería privada regulada por vínculo habilitante y visibilidad unilateral. Hoy está **desplegado en la nube** (Frontend SPA en Vercel, API REST en AlwaysData con MySQL InnoDB y CI/CD desde GitHub)."*
 
-### Minuto 2 a 5 — Gestión del Proyecto: Métricas y Riesgos (Punto G05)
-* **Métricas (UCP):**
-  * *"Para estimar el esfuerzo utilicé **Puntos de Casos de Uso (UCP)** sobre los **13 Casos de Uso (`CU1–CU13`)** y **4 actores** del sistema. Obtuve un peso de actores sin ajustar `UAW = 11` y de casos de uso `UUCW = 150` (`UUCP = 161`). Aplicando el factor técnico `TCF = 1.125` (por arquitectura desacoplada, seguridad JWT y rendimiento) y el ambiental `ECF = 0.725`, el tamaño funcional resultó en **`131.32 UCP`**, equivalentes a **`420 horas hombre`** (`3.2 hh/UCP`) distribuidas en 5 fases."*
-* **Gestión de Riesgos:**
-  * *"Evalué los riesgos por `Probabilidad × Impacto` en escala de 1 a 25, fijando la **Línea Base en `ER ≥ 9`**. Los 4 riesgos sobre la línea base fueron: 1) Inyección SQL / vulneración de endpoints (`ER = 15`), 2) Falsa identidad académica en reseñas (`ER = 12`), 3) Desfase de esquema de BD en despliegues (`ER = 12`) y 4) Spam en mensajería privada (`ER = 9`). Para cada uno definí planes de Prevención, Minimización, Contingencia e Indicadores de Monitoreo."*
+### Minuto 1 a 3 — Arquitectura N-Capas, Desacoplamiento y Métricas (`T01`, `G05`)
+* **Arquitectura sin ORM:**
+  * *"Es una arquitectura Cliente-Servidor desacoplada en 5 capas lógicas: **Frontend SPA en Vue 3** (`13` vistas y `5` componentes) vía HTTPS/JSON hacia una **API REST en PHP 8 + Slim 3** (`124` endpoints en `11` módulos de rutas + `AuthMiddleware`) → **Capa de Negocio** (`14` Services, `PublicacionFactory`, `DashboardFacade`, `Strategies`) → **Dominio POO puro** (`21` clases de entidad + `IObserverIdioma`) → **Capa de Persistencia** (`13` Repositories con **PDO Prepared Statements nativos, sin ORM**) → **MySQL InnoDB (`23` tablas en 3FN)**."*
+* **Desacoplamiento (respuesta directa a la observación de clase dios / efecto telaraña):**
+  * *"En la Capa de Dominio, `Usuario` hereda de `Persona` y solo referencia `Credencial`, `Ciudad` y `Rol`. No mantiene colecciones hacia `Publicacion`, `Mensaje`, `Amistad` ni `log_auditoria`, evitando el efecto telaraña; y la persistencia administrativa se separó en `SeguridadRepository`, `BackupRepository` y `ModeracionRepository` para mantener alta cohesión."*
+* **Métricas y Riesgos (en 20 segundos):**
+  * *"En estimación dio **`131.32 UCP` (`420 horas hombre`)** sobre `13` Casos de Uso y `4` actores. En Riesgos fijé la línea base en **`ER >= 9`**, quedando 4 riesgos críticos (SQLi/endpoints `ER=15`, falsa identidad académica `ER=12`, desfase de esquema `ER=12` y spam `ER=9`) con planes de prevención, mitigación y contingencia."*
 
-### Minuto 5 a 8 — Las 2 Iteraciones CORE y el Diseño UML (Punto N00)
-* **Iteración 1 (Ingeniería de Software) — Publicaciones e Interacciones (`CU1–CU11`):**
-  * *"Es el núcleo de contenido de U-Tell. Discrimina polimórficamente entre una **Consulta** (pregunta abierta que puede publicar cualquier aspirante) y una **Experiencia** (reseña restringida a Estudiantes, Graduados y Docentes verificados, que exige calificar del 1 al 5 **Rigor Académico**, **Infraestructura** y **Clima**). El muro incorpora estrategias dinámicas de ordenamiento y **filtros avanzados en cascada** por Universidad, Sede y Carrera."*
-* **Iteración 2 (Trabajo de Diploma) — Mensajería Privada Directa (`CU12`, `CU13`):**
-  * *"Cierra el circuito de orientación directa. Incorpora la regla de negocio de **Vínculo Habilitante**: para evitar spam, solo podés enviar mensajes si existe una **Amistad activa (`CU11`)** o si participa un **Postulante** consultando a un perfil académico validado. Modela además la máquina de estados del mensaje (`Enviado → Entregado → Leído`) y el borrado unilateral («Eliminar para mí»)."*
+### Minuto 3 a 6 — Módulo de Seguridad Integral (`T02`, `T03`, `T04`, `T06`, `T07`, `T08`)
+* **1. Autenticación y Sesiones (`T02`):**
+  * *"Login tradicional y con Google OAuth emitiendo **JWT firmado con HMAC-SHA256** (`JWTService`) cuya clave proviene exclusivamente de variables de entorno / `api/.env` / `db-config.php` (cero secretos hardcodeados). `AuthMiddleware` valida el token en cada ruta protegida y las contraseñas se almacenan con **Bcrypt** (`password_hash`)."*
+* **2. Cifrado Simétrico Autenticado (`T03`):**
+  * *"[`CryptoService`](file:///c:/xampp/htdocs/utell/api/src/Services/CryptoService.php) (Singleton) aplica **AES-256-GCM** con prefijo `enc:v1:`, IV aleatorio de 12 bytes y authentication tag de 16 bytes para datos sensibles, detectando cualquier manipulación del ciphertext."*
+* **3. Autorización RBAC con Patrón Composite (`T04`):**
+  * *"[`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) unifica hojas atómicas ([`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php)) y compuestos ([`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) con `idGrupoPadre` recursivo, detección de ciclos por `spl_object_id` y asignación de múltiples grupos en `detalle_grupo_permiso`). Se valida en backend con `SeguridadService::tienePermiso()`, se renderiza como árbol recursivo (`GrupoTreeNode.vue`) en Moderación y protege al rol supremo **`Dueño`** (`idRol = 7`)."*
+* **4. Auditoría T06a/T06b, Backup T07 e Integridad DVH/DVV T08:**
+  * *"Bitácora `log_auditoria` registra `LOGIN`, `LOGOUT`, `LOGIN_INSTITUCION` y cada cambio administrativo serializando **`valorOriginal -> valorNuevo`**, con **recomposición de estado** (`AuditoriaRepository::recomponerDesdeAuditoria()`). Además, tenemos descarga de backup SQL con **`SHA-256`** (`BackupRepository`), y **Dígitos Verificadores posicionales DVH y DVV** (`IntegridadService`) que ponderan valor, posición de carácter e índice de columna para detectar altas, bajas o permutaciones hechas directo por fuera del sistema."*
 
-### Minuto 8 a 11 — Arquitectura N-Capas y los Patrones GoF (Punto T01)
-* **Arquitectura:** *"Cliente Web **SPA en Vue.js 3** (Pinia, Vue Router, Axios, Chart.js) totalmente desacoplado que consume vía HTTPS/JSON una **API REST en PHP 8 + Slim 3** (`115` endpoints) estructurada en N-Capas: Rutas/Controladores + Middlewares (`AuthMiddleware`) → Capa de Servicios (`10` Services) / Facades / Factories / Strategies → Capa de Dominio (Modelos encapsulados) → Capa de Acceso a Datos (Repositorios con PDO Prepared Statements) → MySQL InnoDB (`20` tablas)."*
-* **Los 5 Patrones GoF implementados en código (cubriendo Creacional, Estructural y Comportamiento):**
-  1. **Creacional:** **`Factory Method`** en [`PublicacionFactory`](file:///c:/xampp/htdocs/utell/api/src/Factories/PublicacionFactory.php) (instancia y normaliza `Experiencia` vs. `Consulta`) + **`Singleton`** en [`db::getInstance()`](file:///c:/xampp/htdocs/utell/api/src/config/db.php) y [`MailService::getInstance()`](file:///c:/xampp/htdocs/utell/api/src/Services/MailService.php).
-  2. **Estructural:** **`Facade`** en [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php) (unifica los 3 niveles de *Drill-Down* del Tablero BI) + **`Composite`** en [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) / [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) / [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) (jerarquía RBAC recursiva con `idGrupoPadre` y múltiples grupos por usuario).
-  3. **De Comportamiento:** **`Strategy`** en [`IFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/IFeedStrategy.php) ([`ParaTiFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/ParaTiFeedStrategy.php) por afinidad académica vs. [`TuRedFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/TuRedFeedStrategy.php) por red de amigos).
+### Minuto 6 a 8 — Los 6 Patrones GoF y Diferenciadores Carpeta Modelo
+* *"Apliqué **6 patrones GoF** (2 por cada categoría clásica):"*
+  1. **Creacionales:** `Singleton` (`db`, `MailService`, `DashboardFacade`, `CryptoService`, `IdiomaService`, `IntegridadService`, `SerializacionService`) + `Factory Method` (`PublicacionFactory::crearEntidad()`).
+  2. **Estructurales:** `Composite` (`ComponenteSeguridad` / `Permiso` / `GrupoPermiso`) + `Facade` (`DashboardFacade` para los 3 niveles BI).
+  3. **Comportamiento:** `Strategy` (`IFeedStrategy` → `ParaTiFeedStrategy` vs. `TuRedFeedStrategy`) + `Observer` (`IdiomaService` + `IObserverIdioma` para **Multi-idioma dinámico T05** desde BD sin archivos estáticos).
+* *"Y como cumplimiento integral de Carpeta Modelo 2020.1 sumé también **Instalador CLI** (`install.php`, A01), **Exportación PDF** en Tablero y Auditoría (A02), **Serialización JSON/XML** (`SerializacionService`, A03) y **Ayuda en Línea** (`HelpModal.vue`, D02)."*
 
-### Minuto 11 a 15 — Seguridad, Registro Institucional, Tablero BI, Auditoría, Resguardo y Pruebas (T02–T09 + Demo)
-* Mostrar en vivo:
-  * **Registro y Confirmación de Email (`Register.vue` + `MailService.php`):** selección entre *Comunidad* o *Cuenta Universidad* (con alta de nueva institución) y verificación por OTP de 6 dígitos o enlace JWT.
-  * **Tablero BI ([`DashboardView.vue`](file:///c:/xampp/htdocs/utell/app/src/views/DashboardView.vue)):** 3 niveles de *Drill-Down*, semáforo institucional, gráficos Chart.js y **exportación en CSV y PDF**.
-  * **Panel de Seguridad, ABM, Auditoría y Resguardo ([`ModeracionView.vue`](file:///c:/xampp/htdocs/utell/app/src/views/ModeracionView.vue)):** con sus **6 pestañas** (*Publicaciones*, *Usuarios y Claves*, *Roles, Grupos y Permisos*, *Catálogos ABM*, *Auditoría T06* con exportación CSV/PDF y *Resguardo T07* SQL + `SHA-256`).
-  * **Cierre en consola (`PruebasSoftwareUAI.php`):** ejecución en vivo de los **`14 / 14` casos automatizados (`100% PASS`)**.
-
----
-
-## 2. Machete Conceptual por Punto de la Cátedra (Lo que tenés que saber distinguir)
-
-### A. Diferencias Clave en los Diagramas UML (Correcciones típicas de Audoglio)
-| Artefacto | Qué muestra | Regla de Oro de la Cátedra |
-| :--- | :--- | :--- |
-| **Diagrama de Actividad** | El flujo de trabajo del proceso de negocio paso a paso. | Debe hacerse **con calles (*swimlanes*)** separando quién ejecuta cada acción (Usuario, Interfaz SPA, API/Servicios, Base de Datos), nunca como bloques sueltos. |
-| **Diagrama de Transición de Estados** | Los estados por los que pasa **una sola entidad** a lo largo de su vida (ej. `Mensaje`: *Enviado → Entregado → Leído → Oculto*). | Las flechas son **eventos/transiciones** y debe incluir **notas con las reglas de negocio** que gobiernan el cambio de estado. |
-| **Diagrama de Casos de Uso** | Interacción funcional entre Actores y el Sistema. | No atomizar acciones triviales. **`<<include>>`** = paso obligatorio reutilizable (la flecha apunta al caso incluido, ej. *Validar Autenticación*, *Registrar Auditoría*). **`<<extend>>`** = comportamiento opcional/condicional (la flecha apunta desde la extensión hacia el caso base, ej. *Modificar Perfil* extiende a *Gestionar Perfil*). |
-| **Diagrama de Dominio Actualizado** | Las clases conceptuales del problema y cómo se asocian. | **¡PROHIBIDO poner métodos y prohibido poner `idForaneo` como atributo!** En lugar de poner `idUniversidad: int` dentro de `Publicacion`, se dibuja la línea de asociación hacia la clase `Universidad` con su multiplicidad (`*` a `1`). |
-| **Diagrama de Clases de Diseño** | La estructura orientada a objetos real del software. | **Lleva atributos (con visibilidad `-`, `#`, `+`) y lleva métodos.** Muestra la herencia (`Persona ◁─ Usuario`; `Publicacion` abstracta `◁─ Experiencia` y `Consulta`; `ComponenteSeguridad ◁─ Permiso` y `GrupoPermiso`) y las clases `Service` y `Repository`. |
-| **Diagrama de Robustez (ICONIX)** | El puente entre el Análisis (Qué) y el Diseño (Cómo). | Conecta los 4 estereotipos: **Actor → Boundary** (Vistas `.vue`) **→ Control** (Rutas/Servicios `.php`) **→ Entity** (Modelos/Tablas). Regla: un Actor solo habla con un Boundary; una Entity solo habla con un Control. |
-| **DER (Entidad-Relación)** | El modelo físico relacional implementado en MySQL. | Acá **sí** van las tablas físicas (`20` tablas), las claves primarias (`PK`), las claves foráneas (`FK`) y la cardinalidad pata de gallo (`1:N`, `N:M` resueltas con tablas intermedias como `detalle_grupo_permiso`, `grupos_permiso_permisos` y `oferta_academica`). |
+### Minuto 8 a 10 — Cierre con Demo y Pruebas (`T09`)
+* Mostrar en vivo: Feed (`Strategy`), `/mensajes` (`Vínculo Habilitante` + `Eliminar para mí`), `/dashboard` (`Drill-Down` + PDF), `/moderacion` (`Composite TreeView`, `Auditoría`, `Backup`, `Integridad DVH/DVV`) y ejecutar en consola `php api/tests/PruebasSoftwareUAI.php` → **`19 / 19 CASOS DE PRUEBA EXITOSOS (100% PASS)`**.
 
 ---
 
-### B. Los Patrones GoF de U-Tell Explicados en 30 Segundos Cada Uno
+## 2. Arquitectura y Desacoplamiento (`T01` + Observación del Profesor)
 
-1. **Patrón Creacional — `Factory Method` ([`PublicacionFactory`](file:///c:/xampp/htdocs/utell/api/src/Factories/PublicacionFactory.php)):**
-   * **Problema que resuelve:** Evitar que `PublicacionService` tenga lógica acoplada para validar e instanciar distintos tipos de publicaciones (`Experiencia` vs. `Consulta`).
-   * **Cómo funciona en U-Tell:** `PublicacionFactory::crear($datos)` recibe el payload crudo, verifica las invariantes comunes (`idUsuario > 0`, `texto` y `titulo` no vacíos) y bifurca la parametrización: si es `Experiencia`, normaliza y acota los tres puntajes (`puntuacionClima`, `puntuacionInfraestructura`, `puntuacionAcademica`) en el rango `[1.0..5.0]`; si es `Consulta`, inicializa `resuelta = false`.
-   * *(Bonus Creacional)*: **`Singleton`** en [`db::getInstance()`](file:///c:/xampp/htdocs/utell/api/src/config/db.php) (única conexión PDO por request) y [`MailService::getInstance()`](file:///c:/xampp/htdocs/utell/api/src/Services/MailService.php) (configuración SMTP compartida).
+### Mapa Real de Capas (`v2.3`)
 
-2. **Patrón Estructural — `Facade` ([`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php)):**
-   * **Problema que resuelve:** El Tablero Ejecutivo BI necesita cruzar 6 tablas (`universidades`, `sedes`, `oferta_academica`, `carreras`, `publicaciones`, `respuestas`), calcular promedios ponderados, clasificar semáforos (`VERDE`, `AMARILLO`, `ROJO`) y armar 3 niveles de *Drill-Down*. Si el controlador o el frontend llamaran a cada repositorio por separado, habría un acoplamiento extremo.
-   * **Cómo funciona en U-Tell:** `DashboardFacade` expone 3 métodos simples de alto nivel (`obtenerPanoramaGlobal()`, `obtenerDesgloseUniversidad($idUni)`, `obtenerDetalleCarrera($idSede, $idCarrera)`) que encapsulan toda la complejidad analítica y devuelven el JSON listo para Chart.js y para exportar a CSV/PDF.
-   * *(Segundo Patrón Estructural)*: **`Composite`** en [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) (abstracto), [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) (hoja) y [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) (compuesto). Permite tratar de forma uniforme permisos atómicos, grupos con jerarquía padre-hijo (`idGrupoPadre`, con validación anti-ciclos en `SeguridadRepository`) y múltiples grupos asignados a un mismo usuario en `detalle_grupo_permiso`, respetando además la protección jerárquica del rol **`Dueño`** (`idRol = 7`).
+```text
+[1. Presentación — Frontend SPA]   Vue 3 + Pinia + Vue Router + Axios + Chart.js (Vercel)
+                                   13 vistas en app/src/views/ + 5 componentes (HelpModal, GrupoTreeNode...)
+               │  HTTPS / JSON + Bearer JWT
+               ▼
+[2. Exposición / Controladores]    PHP 8 + Slim 3 — 124 endpoints en 11 módulos (api/src/rutas/*.php + index.php)
+                                   + AuthMiddleware (verifica JWT HMAC-SHA256)
+               │
+               ▼
+[3. Negocio / Aplicación]          14 Services (api/src/Services/) + PublicacionFactory
+                                   + DashboardFacade + Strategies (IFeedStrategy)
+               │
+               ▼
+[4. Dominio (POO Pura)]            21 clases de entidad + IObserverIdioma (api/src/Models/)
+                                   Encapsulamiento, herencia, Composite RBAC, sin SQL adentro
+               │
+               ▼
+[5. Acceso a Datos / Persistencia] 13 Repositories (api/src/Repositories/) + db::getInstance()
+                                   100% PDO nativo con Prepared Statements (sin ORM de terceros)
+               │
+               ▼
+[Base de Datos]                    MySQL InnoDB — 23 tablas en 3FN (database/01_schema.sql — AlwaysData)
+```
 
-3. **Patrón de Comportamiento — `Strategy` ([`IFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/IFeedStrategy.php)):**
-   * **Problema que resuelve:** El muro principal (CU4) debe poder cambiar su algoritmo de recomendación dinámicamente sin llenar `PublicacionService` de `if/else` gigantes.
-   * **Cómo funciona en U-Tell:** Define la interfaz `IFeedStrategy` con el método `obtenerFeed(int $idUsuario): array`. Tiene dos estrategias concretas: [`ParaTiFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/ParaTiFeedStrategy.php) (ordena por afinidad académica y relevancia general) y [`TuRedFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/TuRedFeedStrategy.php) (filtra exclusivamente publicaciones de amigos activos en la tabla `amigos`). `PublicacionService::obtenerFeedSegunEstrategia(IFeedStrategy $strategy, $idUsuario)` delega la ejecución polimórficamente y luego aplica los filtros opcionales del feed.
-
----
-
-### C. Pruebas de Caja Blanca y Caja Negra (Punto T09 — Explicación Matemática)
-
-#### 1. Caja Blanca (Método de la Ruta Básica de McCabe sobre `PublicacionFactory::crear()`)
-* **Qué evalúa:** La estructura interna del código del método `PublicacionFactory::crear()` (todas las sentencias y todas las decisiones lógicas `if/else` al menos una vez).
-* **Cómo calculaste la Complejidad Ciclomática `V(G)` (sincronizado con Sección 20 de tu PDF):**
-  En el grafo de flujo de control (CFG) de `PublicacionFactory::crear()` tenemos **`N = 10` nodos**, **`E = 13` aristas** y **`P = 4` nodos predicado** (`N2`: `idUsuario <= 0`, `N4`: `empty(texto)`, `N5`: `empty(titulo)`, `N6`: `tipo === 'Experiencia'`).
-  Las 3 fórmulas de McCabe dan siempre el mismo número:
-  1. **Por Aristas y Nodos:** `V(G) = E - N + 2 = 13 - 10 + 2 = 5`
-  2. **Por Nodos Predicado:** `V(G) = P + 1 = 4 + 1 = 5`
-  3. **Por Regiones del grafo:** `V(G) = 4 regiones cerradas + 1 región externa = 5`
-* **Qué significa `V(G) = 5`:** Que existen exactamente **5 caminos linealmente independientes** (cada uno introduce al menos una arista nueva) y por lo tanto se necesitan como mínimo **5 casos de prueba (`CB-01` a `CB-05`)** para lograr el `100%` de cobertura de ramas. Como `V(G) = 5 ≤ 10`, el método tiene baja complejidad, bajo riesgo y alta mantenibilidad según el estándar de McCabe.
-
-#### 2. Caja Negra (Partición Equivalente + Análisis de Valores Límite)
-* **Qué evalúa:** Las entradas y salidas según la especificación funcional, sin mirar el código interno.
-* **Partición Equivalente:** Divide el dominio de entrada en clases válidas e inválidas (para los puntajes de una `Experiencia` cuyo rango válido es `[1..5]`: Partición Inválida Inferior `< 1`, Partición Válida `[1..5]`, Partición Inválida Superior `> 5`).
-* **Análisis de Valores Límite (AVL):** Como la mayoría de los errores ocurren en las fronteras, se prueban los bordes exactos y sus adyacentes: **`0`** (`mín - 1`), **`1`** (`mín`), **`5`** (`máx`) y **`6`** (`máx + 1`).
-
-#### 3. Suite Automatizada Ejecutable ([`api/tests/PruebasSoftwareUAI.php`](file:///c:/xampp/htdocs/utell/api/tests/PruebasSoftwareUAI.php))
-Al ejecutar `php api/tests/PruebasSoftwareUAI.php` corren **14 casos de prueba verificables (`14 / 14 PASS`)**:
-* **`CB-01` a `CB-05`:** las 5 rutas de Caja Blanca (validaciones de `PublicacionFactory::crear()` + instanciación inicial de `Mensaje`).
-* **`CN-01` a `CN-05`:** Caja Negra PE + AVL sobre puntajes (`0/-2 → 1.0`, `1 → 1.0`, `4/5/4`, `5 → 5.0`, `6/10/99 → 5.0`).
-* **`CMP-01` y `CMP-02`:** resolución recursiva del patrón GoF `Composite` (`Permiso`, `GrupoPermiso` anidado, múltiples grupos por usuario) y privilegios del rol `Dueño` (`idRol = 7`).
-* **`VER-01` y `MAIL-01`:** token JWT HS256 + OTP de 6 dígitos para confirmación de email y generación HTML UTF-8 / respaldo demo de `MailService`.
+### Cómo defender el desacoplamiento de `Usuario` y la diferencia entre Clases vs. DER
+* **En OO ([`Usuario.php`](file:///c:/xampp/htdocs/utell/api/src/Models/Usuario.php)):** `Usuario extends Persona` y conoce **únicamente** `Credencial`, `Ciudad` y `Rol` (más los escalares DTO `idCiudad`, `idUniversidad`, `idCarrera`). **No** tiene arrays de `Publicacion`, `Mensaje`, `Amistad` ni `Auditoria`. Las navegaciones inversas van desde los agregados (`Publicacion` conoce a su `$autor`, `Mensaje` conoce emisor/receptor, o vía `UsuarioRepository`/`PublicacionRepository`).
+* **En el DER (`database/01_schema.sql`):** Las claves foráneas que apuntan a `usuarios(idUsuario)` en `publicaciones`, `respuestas`, `amigos`, `mensajedirecto`, `inscripciones`, `detalle_grupo_permiso` y `log_auditoria` son **integridad referencial relacional obligatoria en 3FN**, no acoplamiento de clases OO.
+* **Repositorios cohesionados:** Lo que antes estaba concentrado en `SeguridadRepository` ahora está repartido en [`SeguridadRepository.php`](file:///c:/xampp/htdocs/utell/api/src/Repositories/SeguridadRepository.php) (RBAC/roles/grupos/permisos), [`ModeracionRepository.php`](file:///c:/xampp/htdocs/utell/api/src/Repositories/ModeracionRepository.php) (moderación de posts y ABM administrativo de usuarios) y [`BackupRepository.php`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) (exportación SQL + SHA-256).
 
 ---
 
-## 3. Las 15 Preguntas Clásicas del Tribunal (y cómo responderlas con solvencia)
+## 3. Los 6 Patrones GoF Explicados en 30 Segundos Cada Uno
 
-1. **«¿Por qué elegiste una arquitectura SPA + API REST en N-Capas en lugar de un monolito PHP tradicional con vistas mezcladas?»**
-   > *Respuesta:* Por el principio de **Separación de Responsabilidades (*Separation of Concerns*)** y escalabilidad. Al desacoplar la presentación en Vue.js 3 de la lógica de negocio en PHP Slim, el frontend solo maneja estado visual reactivo, mientras que la API REST centraliza las reglas de negocio, la seguridad JWT y el acceso a datos por PDO. Si mañana queremos sumar una app móvil nativa (incluso tenemos la base con Capacitor), consume exactamente los mismos `115` endpoints REST sin reescribir el backend.
-
-2. **«¿Cómo prevenís la Inyección SQL (SQLi) y el robo de sesiones en U-Tell?»**
-   > *Respuesta:* En tres niveles:
-   > 1) **Acceso a Datos:** La única capa que toca MySQL es `Repositories`, y el `100%` de las consultas usan **PDO Prepared Statements** (`$this->db->prepare()` con parámetros nombrados `:id`), separando el árbol sintáctico SQL de los datos ingresados.
-   > 2) **Contraseñas:** Jamás se guardan en texto plano; se hashean con **Bcrypt (`password_hash` con `PASSWORD_BCRYPT`)** y se validan con `password_verify`.
-   > 3) **Sesiones y Autorización:** Tokens **JWT firmados con HMAC-SHA256 (`JWTService`)** verificados en cada ruta protegida por `AuthMiddleware`, sumado a la validación de permisos RBAC en `SeguridadService`.
-
-3. **«¿Por qué en tu base de datos las publicaciones y los usuarios no se borran con `DELETE FROM` cuando un usuario elimina su cuenta o un moderador baja un post?»**
-   > *Respuesta:* Porque aplicamos **Baja Lógica (*Soft Delete*)** mediante `estadoCuenta = 'inactivo'` en `usuarios` y `estado = 'eliminado'` en `publicaciones`. Si hiciéramos un borrado físico (`DELETE`), destruiríamos la integridad referencial histórica, alteraríamos los promedios estadísticos del Tablero Ejecutivo BI y perderíamos la evidencia forense en `log_auditoria`.
-
-4. **«¿Cómo resolviste en la Iteración 2 el requisito de que un usuario pueda borrar un mensaje privado sin que se le borre al otro participante?»**
-   > *Respuesta:* Como el mensaje es un único registro compartido entre emisor y receptor en la tabla `mensajedirecto`, implementé **banderas de visibilidad unilateral** (`ocultoEmisor` y `ocultoReceptor`). Cuando un usuario ejecuta `DELETE /mensajes/{id}/visibilidad` («Eliminar para mí»), `MensajeRepository::ocultarMensaje()` evalúa si el actor es emisor o receptor y activa únicamente su flag (`ocultoEmisor = 1` o `ocultoReceptor = 1`). Así el mensaje desaparece de su chat pero se preserva intacto para el interlocutor y para auditoría.
-
-5. **«¿Qué es la regla del Vínculo Habilitante en el Caso de Uso 12 (Enviar Mensaje)?»**
-   > *Respuesta:* Es una regla de privacidad para evitar spam sin perder el propósito de orientación vocacional. `AmistadRepository::verificarVinculoHabilitante()` autoriza el envío de un mensaje privado solo en dos casos: **a)** si entre ambos usuarios existe una amistad en estado `aceptada` (CU11), o **b)** si la conversación involucra un perfil de **Postulante** consultando a un perfil académico validado. Si no se cumple, devuelve `HTTP 403` y la interfaz ofrece enviar la solicitud de amistad con un clic.
-
-6. **«¿Cuál es la diferencia entre Prevención, Minimización y Contingencia en tu matriz de Gestión de Riesgos?»**
-   > *Respuesta:*
-   > * **Prevención** actúa *antes* de que el riesgo ocurra para **reducir su Probabilidad** (ej. exigir rol verificado `Estudiante`/`Docente` y correo confirmado para calificar una institución).
-   > * **Minimización (Mitigación)** busca **reducir el Impacto** si falla la prevención (ej. moderación comunitaria y filtros).
-   > * **Contingencia** es el plan reactivo que se ejecuta **después de que el riesgo ocurrió** (ej. baja lógica del post apócrifo y degradación de rol desde Moderación, dejando rastro en `log_auditoria`).
-
-7. **«Explicame cómo cumple tu sistema el Punto T06 de Auditoría (Trazabilidad, Login-Logout y Reportes).»**
-   > *Respuesta:*
-   > 1) **Trazabilidad de transformaciones:** Cuando un administrador o moderador cambia el rol de un usuario (`PUT /usuarios/{id}/rol`), actualiza grupos, modifica permisos o modera un post, `SeguridadRepository` / `AuditoriaRepository` consulta primero el estado actual en BD, lo serializa en JSON en **`valorOriginal`**, ejecuta el cambio y guarda el nuevo JSON en **`valorNuevo`** junto con `idUsuario` actor, `fechaHora` e `ip`.
-   > 2) **Login-Logout:** Tanto `POST /login` (exitoso o fallido) como `POST /logout` registran el evento en `log_auditoria`.
-   > 3) **Reporte:** En `/moderacion` (pestaña *Auditoría T06*) se visualiza la bitácora filtrada con comparativa *Antes → Después* y botones de **exportación CSV y PDF**.
-
-8. **«¿Cómo aporta valor para la toma de decisiones tu Tablero de Reportes (Punto A02)?»**
-   > *Respuesta:* Es un **Tablero Ejecutivo de Inteligencia de Negocios (BI)** con **Drill-Down en 3 niveles**, **semaforización automática** y **exportación CSV/PDF**:
-   > * **Nivel 1 (Macro):** Cruza todas las universidades activas, calcula el índice global y asigna semáforo (`VERDE ≥ 4.5`, `AMARILLO ≥ 3.5`, `ROJO < 3.5`) comparando Rigor Académico, Clima e Infraestructura con Chart.js.
-   > * **Nivel 2 (Meso):** Al hacer clic en una universidad, desglosa sus **Sedes y Carreras** para detectar qué carrera puntual tracciona hacia arriba o abajo el promedio.
-   > * **Nivel 3 (Micro):** Al hacer clic en una carrera, muestra las **reseñas granulares** que justifican ese puntaje, permitiendo decisiones basadas en evidencia trazable y exportables a **CSV o PDF con los gráficos incluidos**.
-
-9. **«¿Por qué elegiste la política de resguardo GFS con `--single-transaction` y hash `SHA-256` en el Punto T07?»**
-   > *Respuesta:* Porque todas las tablas usan **InnoDB**. El volcado con `--single-transaction` toma una instantánea consistente sin bloquear lecturas ni escrituras de usuarios conectados. Además, generamos una firma **`SHA-256`** sobre el `.sql`: antes de restaurar ante una contingencia, verificamos el hash para garantizar integridad y ausencia de adulteración. También implementamos la generación y descarga de Backup SQL + `SHA-256` en 1 clic dentro de `/moderacion`.
-
-10. **«¿Cómo modelaste la herencia de Usuarios y de Publicaciones en la base de datos vs. en las clases PHP?»**
-    > *Respuesta:* En la **Capa de Dominio (PHP)** tenemos herencia pura: `Usuario` extiende de `Persona`, `Experiencia` y `Consulta` extienden de `Publicacion`, y `Permiso`/`GrupoPermiso` extienden de `ComponenteSeguridad`. En **MySQL** aplicamos **Single Table Inheritance** sobre `publicaciones` discriminada por `tipoPublicacion` (`'Experiencia'` vs. `'Consulta'`). Esto evita `JOINs` costosos en el feed mezclado y simplifica las FK de `respuestas` y `favoritos`.
-
-11. **«¿Cómo funciona el Patrón Composite en Seguridad (T02/T03) y cómo protegés al usuario principal del sistema?»**
-    > *Respuesta:* Definimos la clase abstracta [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php), la hoja [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) y el compuesto [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php), que soporta jerarquía padre-hijo mediante `idGrupoPadre` (con validación anti-ciclos en `SeguridadRepository`). Un mismo usuario puede pertenecer a **uno o varios grupos simultáneamente** mediante la tabla `detalle_grupo_permiso`, y el método recursivo `obtenerCodigosPermiso()` consolida los permisos efectivos sin duplicados. Además, existe el rol supremo **`Dueño`** (`idRol = 7`), bloqueado para que ningún Administrador o Moderador pueda modificarlo, quitarle su rol o eliminarlo.
-
-12. **«¿Qué alcance tiene el ABM de datos y cómo se da de alta una universidad nueva?»**
-    > *Respuesta:* Desde la pestaña **Catálogos ABM** en `/moderacion` existe ABM completo de **Universidades** (con contraseña institucional opcional), **Sedes**, **Carreras**, **Oferta Académica** y **Geografía** (Países, Provincias y Ciudades), todo auditado y sobre PDO. Además, en el registro público (`/register`), el **Paso 1** permite elegir **Cuenta Universidad** y en el **Paso 2** incluye la opción **«+ Registrar nueva universidad»** para que una institución pueda darse de alta directamente al crear su cuenta oficial.
-
-13. **«¿Cómo implementaste la confirmación por correo electrónico al registrarse sin depender de servicios pagos que puedan fallar en la demo?»**
-    > *Respuesta:* Al registrarse (`POST /auth/register`), `AuthService` guarda al usuario con `emailVerificado = 0`, genera un **código OTP numérico de 6 dígitos** (con vigencia de 24 h) y un **token JWT firmado**, y delega el envío a [`MailService`](file:///c:/xampp/htdocs/utell/api/src/Services/MailService.php). `MailService` utiliza sockets SMTP nativos con TLS/SSL cuando hay variables `SMTP_*` configuradas, y si no están definidas activa automáticamente un **modo demostración seguro** que devuelve el código/enlace sin bloquear el alta ni la evaluación. Si alguien intenta loguearse sin confirmar, la API responde `403` (`requiereVerificacion`) y `Login.vue` abre el modal de verificación o reenvío.
-
-14. **«¿Qué diferencia hay entre las estrategias del Feed y los filtros agregados en el frontend?»**
-    > *Respuesta:* Las estrategias ([`ParaTiFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/ParaTiFeedStrategy.php) y [`TuRedFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/TuRedFeedStrategy.php)) definen **cómo se selecciona y prioriza** el conjunto base de publicaciones en el backend (afinidad académica vs. red de amigos). Sobre esa base, el panel de **Filtros Avanzados** en [`Feed.vue`](file:///c:/xampp/htdocs/utell/app/src/views/Feed.vue) permite cruzar dinámicamente por **Universidad**, **Sede en cascada**, **Carrera** y criterio de ordenamiento (*Relevancia, Recientes, Más Likes, Más Comentarios, Mejor Puntaje*).
-
-15. **«¿Por qué combinaste Caja Blanca y Caja Negra en el Punto T09 y qué verifica tu script `PruebasSoftwareUAI.php`?»**
-    > *Respuesta:* Porque son técnicas complementarias: la **Caja Blanca** (Ruta Básica de McCabe sobre `PublicacionFactory::crear()`, `V(G) = 5`) garantiza que cada sentencia y rama lógica del código fue ejecutada; la **Caja Negra** (Partición Equivalente + AVL en `0, 1, 5, 6`) valida el comportamiento frente a fronteras de negocio sin mirar la implementación. Al ejecutar `php api/tests/PruebasSoftwareUAI.php`, se corren en segundos **14 pruebas reales** (`CB-01..05`, `CN-01..05`, `CMP-01..02`, `VER-01` y `MAIL-01`) con `14 / 14 PASS`.
+| Categoría | Patrón | Clases reales en U-Tell | Qué problema resuelve y cómo funciona |
+|---|---|---|---|
+| **Creacional** | **Singleton** | [`db`](file:///c:/xampp/htdocs/utell/api/src/config/db.php), [`MailService`](file:///c:/xampp/htdocs/utell/api/src/Services/MailService.php), [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php), [`CryptoService`](file:///c:/xampp/htdocs/utell/api/src/Services/CryptoService.php), [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php), [`IntegridadService`](file:///c:/xampp/htdocs/utell/api/src/Services/IntegridadService.php), [`SerializacionService`](file:///c:/xampp/htdocs/utell/api/src/Services/SerializacionService.php) | Garantiza una única instancia compartida (ej. una sola conexión PDO por request en `db::getInstance()`, con constructor privado, `__clone` bloqueado y reintento ante límites `1040`/`1203`). |
+| **Creacional** | **Factory Method** | [`PublicacionFactory`](file:///c:/xampp/htdocs/utell/api/src/Factories/PublicacionFactory.php) → [`Experiencia`](file:///c:/xampp/htdocs/utell/api/src/Models/Experiencia.php) / [`Consulta`](file:///c:/xampp/htdocs/utell/api/src/Models/Consulta.php) (hijas de [`Publicacion`](file:///c:/xampp/htdocs/utell/api/src/Models/Publicacion.php)) | Desacopla `PublicacionService` de la instanciación polimórfica. `crearEntidad()` valida invariantes (`idUsuario > 0`, título o texto no vacíos) y crea `Experiencia` (acotando 3 puntajes a `[1.0..5.0]`) o `Consulta` (`resuelta = false`). |
+| **Estructural** | **Composite** | [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) → [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) (Leaf) + [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) (Composite) | Trata uniformemente permisos atómicos y grupos jerárquicos anidados (`idGrupoPadre`). `tienePermiso()` y `obtenerCodigosPermiso()` recorren el árbol recursivamente con guarda `$visitados` por `spl_object_id` anti-ciclos. |
+| **Estructural** | **Facade** | [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php) | Oculta la complejidad del Tablero BI y sus consultas cruzadas en `DashboardRepository` + `AuditoriaRepository`, exponiendo 4 operaciones simples: `autenticarAcceso()`, `obtenerPanoramaGlobal()`, `obtenerDesgloseUniversidad()` y `obtenerDetalleCarrera()`. |
+| **Comportamiento** | **Strategy** | [`IFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/IFeedStrategy.php) → [`ParaTiFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/ParaTiFeedStrategy.php) y [`TuRedFeedStrategy`](file:///c:/xampp/htdocs/utell/api/src/Strategies/TuRedFeedStrategy.php) | Permite intercambiar dinámicamente el algoritmo del feed (afinidad académica vs. publicaciones de amigos) sin llenar `PublicacionService` de condicionales ni violar Abierto/Cerrado (OCP). |
+| **Comportamiento** | **Observer** | [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php) (Subject) + [`IObserverIdioma`](file:///c:/xampp/htdocs/utell/api/src/Models/IObserverIdioma.php) (Observer) | Cumple `T05`: ante `cambiarIdioma($codigo)`, carga las leyendas dinámicas desde `IdiomaRepository` (tablas `idiomas` e `idioma_leyendas`) y llama a `notificar()` ejecutando `actualizarIdioma()` en cada observador suscripto. |
 
 ---
 
-## 4. Recorrido Sugerido para la Demo en Vivo (10 Minutos sin Fallos)
+## 4. Machete Conceptual: UML y Pruebas de Software (`T09`)
+
+### A. Reglas de Oro de Audoglio en Diagramas UML
+| Artefacto | Qué muestra | Qué mira el profesor al corregir |
+|---|---|---|
+| **Diagrama de Actividad** | Flujo de negocio paso a paso. | Siempre con **calles (*swimlanes*)** separando Usuario, SPA, API/Servicios y BD. |
+| **Diagrama de Transición de Estados** | Ciclo de vida de **una entidad** (`Mensaje`: *Enviado → Entregado → Leído → Oculto*). | Flechas = eventos; incluir notas con reglas de negocio (ej. flag unilateral). |
+| **Diagrama de Casos de Uso** | Actores vs. funcionalidades de valor. | Usar *"Buscar en el sistema"*, nunca *"Buscar en la BD"*. **`<<include>>`** apunta al caso incluido obligatorio; **`<<extend>>`** apunta desde la extensión hacia el caso base. |
+| **Dominio Actualizado** | Clases conceptuales y asociaciones. | **Prohibido** poner métodos o FKs (`idUniversidad`) como atributo; se dibuja la asociación con multiplicidad. El módulo de seguridad modela bien `Composite`. |
+| **Clases de Diseño** | Clases OO reales de código. | Lleva visibilidad (`-`, `#`, `+`), atributos, métodos, herencias, `Services`, `Factories`, `Facades`, `Strategies` y `Repositories`. **`Usuario` desacoplado.** |
+| **Robustez (ICONIX)** | Puente Análisis → Diseño. | `Actor → Boundary (.vue) → Control (Ruta/Service) → Entity (Modelo)`. Nunca `Actor ↔ Entity`. |
+| **DER (Entidad-Relación)** | Modelo físico relacional MySQL. | `23` tablas en 3FN con PK, FK, cardinalidades completas y tablas asociativas (`detalle_grupo_permiso`, `grupos_permiso_permisos`, `oferta_academica`, `inscripciones`). |
+
+### B. Pruebas `T09`: Caja Blanca, Caja Negra y Suite Ejecutable (`19 / 19 PASS`)
+
+#### 1. Caja Blanca — Ruta Básica de McCabe sobre [`PublicacionFactory`](file:///c:/xampp/htdocs/utell/api/src/Factories/PublicacionFactory.php)
+* **Grafo de Flujo de Control (CFG) de `PublicacionFactory::crearEntidad()`:** `N = 10` nodos, `E = 13` aristas, `P = 4` nodos predicado (`idUsuario <= 0`, `empty($texto)`, `empty($titulo)`, `$tipo === 'Experiencia'`).
+* **Complejidad Ciclomática `V(G)` (3 fórmulas coincidentes):**
+  1. `V(G) = E - N + 2 = 13 - 10 + 2 = 5`
+  2. `V(G) = P + 1 = 4 + 1 = 5`
+  3. `V(G) = 4 regiones cerradas + 1 externa = 5`
+* **Las 5 rutas linealmente independientes verificadas en código (`CB-01` a `CB-05`):**
+  * `CB-01`: `idUsuario <= 0` → `InvalidArgumentException`.
+  * `CB-02`: `idUsuario > 0`, `titulo` y `texto` vacíos → `InvalidArgumentException`.
+  * `CB-03`: `tipo = 'Consulta'`, texto válido → instancia `Consulta` con `resuelta = false`.
+  * `CB-04`: `tipo = 'Experiencia'`, texto válido → instancia `Experiencia` con 3 puntajes.
+  * `CB-05`: `empty(texto) = true` pero `empty(titulo) = false` → cubre la 5.ª rama del cortocircuito `&&` permitiendo crear publicación solo con título.
+
+#### 2. Caja Negra — Partición Equivalente (PE) y Valores Límite (AVL)
+Sobre los 3 puntajes de `Experiencia` (dominio válido `[1..5]`):
+* `CN-01` (`AVL mín - 1`): `(0, -2, 0)` → acotados automáticamente a `1.0`.
+* `CN-02` (`AVL mín exacto`): `(1, 1, 1)` → `1.0`.
+* `CN-03` (`PE nominal válida`): `(4, 5, 4)` → `4.0 / 5.0 / 4.0`.
+* `CN-04` (`AVL máx exacto`): `(5, 5, 5)` → `5.0`.
+* `CN-05` (`AVL máx + 1`): `(6, 10, 99)` → acotados automáticamente a `5.0`.
+
+#### 3. Cobertura Completa de [`api/tests/PruebasSoftwareUAI.php`](file:///c:/xampp/htdocs/utell/api/tests/PruebasSoftwareUAI.php) (`19 / 19 PASS`)
+Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 casos adicionales**:
+* `CB-06`: Instanciación de `Mensaje` (Iteración 2) en estado inicial `'Enviado'`.
+* `CMP-01` y `CMP-02`: Árbol recursivo `Composite` con múltiples grupos + subgrupo anidado + protección/privilegios del rol `Dueño` (`idRol = 7`).
+* `VER-01` y `MAIL-01`: Token JWT HS256 de confirmación de email + OTP de 6 dígitos + plantilla HTML UTF-8 en `MailService`.
+* `T03-01`: Cifrado/descifrado simétrico **AES-256-GCM**, rechazo de ciphertext adulterado y hash **Bcrypt**.
+* `T05-01`: Patrón GoF **Observer** en `IdiomaService` notificando dinámicamente a `IObserverIdioma`.
+* `T08-01`: **DVH y DVV posicionales** detectando permutación de caracteres (`Arik` vs `rAik`), intercambio de columnas y alteración vertical de filas.
+* `A03-01`: **Serialización** de excepciones en disco en JSON y XML (`DOMDocument`).
+
+---
+
+## 5. Las 16 Preguntas Clásicas del Tribunal (y cómo responderlas)
+
+1. **«Tu profesor te marcó antes que `Usuario` estaba vinculado a demasiadas clases ("efecto telaraña"). ¿Cómo lo resolviste?»**
+   > *Respuesta:* En [`Usuario.php`](file:///c:/xampp/htdocs/utell/api/src/Models/Usuario.php) reduje sus dependencias directas estrictamente a su herencia (`Persona`) y composición esencial (`Credencial`, `Ciudad`, `Rol`), usando IDs escalares DTO para institución/carrera. Las colecciones de publicaciones, mensajes, amistades o logs ya no cuelgan de `Usuario`, sino de sus propios agregados y repositorios (`PublicacionRepository`, `MensajeRepository`, `AmistadRepository`, `AuditoriaRepository`). Además, dividí `SeguridadRepository` en `SeguridadRepository`, `ModeracionRepository` y `BackupRepository`.
+
+2. **«¿Pero en el DER siguen apuntando muchas tablas a `usuarios`?»**
+   > *Respuesta:* Sí, porque en un modelo relacional normalizado en 3FN toda acción auditable o contenido de autor debe guardar la **FK (`idUsuario`) para garantizar integridad referencial** en MySQL (`ON DELETE/UPDATE`). Lo que había que evitar era trasladar esas flechas como acoplamiento bidireccional en memoria dentro de la clase OO `Usuario`, y eso quedó desacoplado.
+
+3. **«¿Por qué elegiste SPA + API REST en N-Capas en lugar de un monolito tradicional?»**
+   > *Respuesta:* Por Separación de Responsabilidades y reutilización. El frontend Vue 3 maneja solo estado reactivo y vistas; los `124` endpoints REST centralizan reglas en los `14` Services, seguridad JWT + RBAC y persistencia en los `13` Repositories. Cualquier cliente nuevo (web o móvil) consume la misma API sin duplicar lógica de negocio.
+
+4. **«¿Cómo prevenís Inyección SQL, robo de sesiones y exposición de secretos?»**
+   > *Respuesta:* Primero, `100%` de las consultas en `Repositories` usan **PDO Prepared Statements** (`prepare()` + parámetros nombrados, sin ORM ni concatenación). Segundo, las contraseñas usan **Bcrypt** (`password_hash`/`password_verify`) y los datos sensibles soportan **AES-256-GCM** (`CryptoService`). Tercero, las sesiones usan **JWT HMAC-SHA256** validados por `AuthMiddleware`, y [`JWTService`](file:///c:/xampp/htdocs/utell/api/src/Services/JWTService.php) junto a `CryptoService` exigen `JWT_SECRET` y `APP_CRYPTO_KEY` desde entorno/`.env`/`db-config.php` sin ninguna clave hardcodeada en el repositorio.
+
+5. **«¿Por qué no hacen `DELETE FROM` físico al borrar un usuario o publicación?»**
+   > *Respuesta:* Aplicamos **Baja Lógica (*Soft Delete*)** con `estadoCuenta = 'inactivo'` en `usuarios` y `estado = 'eliminado'` en `publicaciones`. Un borrado físico rompería la integridad histórica, sesgaría los promedios del Tablero BI (que filtra `COALESCE(p.estado, 'activo') = 'activo'`) y destruiría evidencia de `log_auditoria`.
+
+6. **«¿Cómo funciona el "Eliminar para mí" en Mensajería Privada (Iteración 2)?»**
+   > *Respuesta:* Como el mensaje es una fila única en `mensajedirecto`, agregamos dos banderas booleanas unilaterales: `ocultoEmisor` y `ocultoReceptor`. Al eliminar para sí, `MensajeRepository::ocultarMensaje()` identifica si quien llama es emisor o receptor y activa únicamente su bandera, dejando el historial intacto para el otro participante y para auditoría. Además, al abrir el chat se actualiza `fechaLectura = NOW()`.
+
+7. **«¿Qué valida el Vínculo Habilitante en `CU12` (Enviar Mensaje)?»**
+   > *Respuesta:* `AmistadRepository::verificarVinculoHabilitante()` solo habilita el chat si existe amistad en estado `aceptada` (CU11) o si interviene un **Postulante** consultando a un perfil académico validado. Si no, responde `HTTP 403` anti-spam y la UI ofrece enviar solicitud de amistad.
+
+8. **«¿Cómo aplicaste exactamente el Patrón Composite en Seguridad (`T04`)?»**
+   > *Respuesta:* [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) define `tienePermiso()` y `obtenerCodigosPermiso()`. [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) es la hoja atómica y [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) es el compuesto que agrupa permisos y subgrupos mediante `idGrupoPadre` (tabla `grupos_permiso`), con control anti-ciclos (`spl_object_id`) tanto en el modelo como en `SeguridadRepository`. Un usuario puede tener múltiples grupos en `detalle_grupo_permiso`, las rutas protegidas validan permisos reales vía `SeguridadService::tienePermiso()`, la UI dibuja el árbol recursivo en [`GrupoTreeNode.vue`](file:///c:/xampp/htdocs/utell/app/src/components/GrupoTreeNode.vue) y el rol **`Dueño`** (`idRol = 7`) está protegido contra modificaciones de terceros.
+
+9. **«Explicame Auditoría y Control de Cambios (`T06a` y `T06b`).»**
+   > *Respuesta:* `AuditoriaRepository` registra operaciones críticas (`LOGIN`, `LOGOUT`, cambios de rol, permisos, moderación y recálculo de integridad) con usuario, fecha/hora e IP. Antes de mutar una entidad crítica serializa su estado en **`valorOriginal`**, aplica el cambio y guarda **`valorNuevo`**. Desde Moderación se filtran logs, se exportan a CSV/PDF y se puede ejecutar **recomposición de estado** (`AuditoriaRepository::recomponerDesdeAuditoria()`).
+
+10. **«¿Cómo calculan los Dígitos Verificadores (`T08`) y qué detectan?»**
+    > *Respuesta:* [`IntegridadService`](file:///c:/xampp/htdocs/utell/api/src/Services/IntegridadService.php) calcula el **DVH** por fila multiplicando el índice posicional de cada atributo (`$idxAttr + 1`) por la suma ponderada de cada carácter y su posición (`ord($c) * ($pos + 1)`), más representación canónica en **SHA-256**; y el **DVV** vertical sobre todos los DVH ordenados por tabla (almacenados en `digitos_verificadores_verticales`). Detecta tanto altas/bajas hechas directo en MySQL como intercambio de letras o columnas (`T08-01` en pruebas).
+
+11. **«¿Por qué Multi-idioma (`T05`) usa el Patrón Observer en vez de un JSON estático en Vue?»**
+    > *Respuesta:* Carpeta Modelo pide cambio dinámico desde el sistema sin acoplar leyendas estáticas. En backend [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php) es el `Subject` que consulta las tablas `idiomas` e `idioma_leyendas` (donde el admin puede crear nuevos idiomas y textos en caliente) y notifica a los [`IObserverIdioma`](file:///c:/xampp/htdocs/utell/api/src/Models/IObserverIdioma.php), reflejándose reactivamente en el store `idioma.js` del frontend.
+
+12. **«¿Cómo resuelve `T07` el Backup y por qué usan `SHA-256`?»**
+    > *Respuesta:* [`BackupRepository::generarBackupSql()`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) exporta el volcado completo `.sql` desde las `23` tablas transaccionales, genera su huella criptográfica **`SHA-256`** para garantizar que el archivo no fue alterado antes de restaurar y registra el evento en `log_auditoria`.
+
+13. **«¿Cómo aporta valor a la toma de decisiones el Tablero BI (`A02`)?»**
+    > *Respuesta:* [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php) implementa **Drill-Down en 3 niveles**: Macro (ranking de universidades y semáforo `VERDE >= 4.5`, `AMARILLO >= 3.5`, `ROJO < 3.5`), Meso (desglose por Sedes y Carreras) y Micro (reseñas concretas y respuestas que explican el puntaje), filtrando publicaciones activas y permitiendo exportar el reporte completo a **PDF** y **CSV**.
+
+14. **«¿Por qué usaron Single Table Inheritance en `publicaciones` pero herencia en clases PHP?»**
+    > *Respuesta:* En PHP mantenemos polimorfismo real (`Publicacion` abstracta → `Experiencia` y `Consulta` instanciadas por `PublicacionFactory`). En MySQL usamos Single Table Inheritance discriminada por `tipoPublicacion` para evitar `JOINs` costosos al mezclar ambos tipos en el feed y simplificar las FK de `respuestas` y `favoritos`.
+
+15. **«¿Cuál es la diferencia entre las Estrategias del Feed y los Filtros del Frontend?»**
+    > *Respuesta:* `ParaTiFeedStrategy` y `TuRedFeedStrategy` (`IFeedStrategy`) definen **la fuente y ordenamiento base** de publicaciones en el backend (afinidad vs. red de amigos). Sobre esa colección, `Feed.vue` aplica filtros combinados en cascada (Universidad → Sede → Carrera → orden).
+
+16. **«¿Cómo garantizan los tests de `T09` que probaron tanto el código interno como las fronteras de negocio?»**
+    > *Respuesta:* Combinando **Caja Blanca** (McCabe `V(G) = 5` cubriendo todas las ramas de `PublicacionFactory::crearEntidad()`, incluida la 5.ª rama solo-título `CB-05`) con **Caja Negra** (Partición Equivalente y Valores Límite `0, 1, 4/5/4, 5, 6`), además de pruebas automatizadas sobre `Mensaje`, `Composite` RBAC, `JWT + OTP`, `AES-256-GCM`, `Observer`, `DVH/DVV` y `Serialización JSON/XML` en [`PruebasSoftwareUAI.php`](file:///c:/xampp/htdocs/utell/api/tests/PruebasSoftwareUAI.php) (**`19 / 19 PASS`**).
+
+---
+
+## 6. Recorrido Demo en Vivo (5–8 Minutos sin Fallos)
 
 > [!IMPORTANT]
-> **Antes de sentarte frente al tribunal:** Verificá que tus últimos cambios locales estén **commiteados, pusheados y desplegados** si vas a usar la URL en la nube (`https://utell.alwaysdata.net` / Vercel). Si preferís cero dependencia de internet o despliegue, corré **XAMPP + `npm run dev`** en local con la BD `u-tell` cargada (`01_schema.sql` + `02_seed.sql`, clave demo: `123456`).
+> **Antes de empezar:** Abrí dos pestañas listas: **1)** la app en producción (Vercel / AlwaysData) logueada o en `/login`, y **2)** una terminal en `c:\xampp\htdocs\utell` lista para correr `c:\xampp\php\php.exe api/tests/PruebasSoftwareUAI.php`. (En local, respaldo con XAMPP + `npm run dev` por si falla internet).
 
-1. **Paso 1 — Login, Recuperación de Clave y Registro Institucional (`/login` y `/register`):**
-   * En `/login`, mostrá **«¿Olvidaste tu contraseña?»** (recuperación auditada).
-   * Mostrá brevemente `/register`: opción **Comunidad vs. Cuenta Universidad**, **«+ Registrar nueva universidad»** y el **Paso 4** de confirmación de email (OTP + enlace JWT).
-   * Iniciá sesión como Administrador (`admin@uai.edu.ar` / `123456`) o Dueño.
-2. **Paso 2 — Iteración 1 (CORE IS): Feed, `Strategy`, Filtros y `Factory Method` (`/feed`):**
-   * Alterná **«Para Ti»** vs. **«Tu Red»** (patrón `Strategy`).
-   * Abrí **«Filtros»** para filtrar en cascada por Universidad → Sede → Carrera y ordenamiento.
-   * Creá o abrí una **Experiencia** (3 puntajes `1..5` instanciados por `PublicacionFactory`) y visitá el muro de una universidad (`/universidad/1`).
-3. **Paso 3 — Iteración 2 (CORE TD): Mensajería Privada (`CU12 / CU13`) (`/mensajes`):**
-   * Explicá el **Vínculo Habilitante** (bloqueo `HTTP 403` anti-spam cuando no hay amistad ni consulta de Postulante).
-   * Enviá un mensaje en vivo (`Enviado → Entregado → Leído`) y probá **«Eliminar para mí»** (`ocultoEmisor` / `ocultoReceptor`).
-4. **Paso 4 — Tablero Ejecutivo BI con Drill-Down y Exportación (`/dashboard`):**
-   * Mostrá el **Nivel 1** (KPIs globales, semáforo y gráficos Chart.js).
-   * Bajá al **Nivel 2** (clic en una universidad → Sedes y Carreras) y al **Nivel 3** (clic en una carrera → reseñas granulares).
-   * Mostrá los botones **Exportar CSV** y **Exportar PDF** (el PDF incluye las gráficas renderizadas).
-5. **Paso 5 — Panel de Seguridad, RBAC Composite, ABM, Auditoría y Resguardo (`/moderacion` — 6 pestañas):**
-   * **1. Publicaciones:** ocultá o reactivá un post (*Soft Delete*).
-   * **2. Usuarios y Claves:** reset de clave, cambio de rol (protección del rol **Dueño**) y asignación de **múltiples grupos** a un usuario.
-   * **3. Roles, Grupos y Permisos:** mostrá la jerarquía **Composite** (`idGrupoPadre`) y el modal de permisos atómicos.
-   * **4. Catálogos ABM:** mostrá el ABM completo (Universidades con clave institucional, Sedes, Carreras, Oferta Académica, Geografía).
-   * **5. Auditoría T06:** mostrá en vivo tus acciones recién hechas con **`valorOriginal → valorNuevo`**, fecha/hora e IP, y los botones **Exportar CSV / PDF**.
-   * **6. Resguardo T07:** tocá **Generar y Descargar Backup SQL + SHA-256** para mostrar el `.sql` descargándose y el hash `SHA-256` en pantalla.
-6. **Paso 6 — Cierre Técnico en Terminal (Punto T09):**
-   * Ejecutá `php api/tests/PruebasSoftwareUAI.php` y mostrá **`14 / 14 CASOS DE PRUEBA EXITOSOS (100% PASS)`**.
+1. **Seguridad y Multi-idioma (`/login`, barra lateral, `HelpModal.vue`):**
+   * Mostrá brevemente el selector de idioma (`Observer` T05) y el modal de **Ayuda en Línea** (`D02` — [`HelpModal.vue`](file:///c:/xampp/htdocs/utell/app/src/components/HelpModal.vue)).
+   * Entrá como `Dueño` o `Administrador` explicando JWT HS256 (sin secretos en código) + Bcrypt + AES-256-GCM.
+2. **Panel de Seguridad, RBAC, Auditoría, Integridad y Backup (`/moderacion`):** *(donde más te conviene detenerte)*
+   * **Roles, Grupos y Permisos:** mostrá el árbol recursivo **Composite** (`GrupoTreeNode.vue`) con `idGrupoPadre` y hojas atómicas.
+   * **Usuarios y Claves / Publicaciones:** mostrálos rápido (Baja Lógica y protección de `Dueño`).
+   * **Auditoría T06:** mostrá el `LOGIN` registrado y los cambios `valorOriginal -> valorNuevo` con opción de **recomposición** y exportación PDF/CSV.
+   * **Integridad T08 y Resguardo T07:** mostrá la verificación/recálculo de **DVH/DVV** y la descarga del backup `.sql` con su **`SHA-256`**.
+3. **Patrones de Negocio en Vivo (`/feed` y `/mensajes`):**
+   * En `/feed`, alterná **«Para Ti»** vs. **«Tu Red»** (`Strategy`) y mencioná la creación polimórfica de `Experiencia`/`Consulta` (`Factory Method`).
+   * En `/mensajes`, explicá la máquina de estados (`Enviado → Entregado → Leído`), `fechaLectura`, el **Vínculo Habilitante** y **«Eliminar para mí»**.
+4. **Tablero BI (`/dashboard`):**
+   * Hacé un clic de **Nivel 1 → Nivel 2 → Nivel 3** (`DashboardFacade`) y señalá el botón **Exportar PDF**.
+5. **Cierre Técnico en Terminal (`T09`):**
+   * Corré `php api/tests/PruebasSoftwareUAI.php` y cerrá mostrando **`19 / 19 CASOS DE PRUEBA EXITOSOS (100% PASS)`**.

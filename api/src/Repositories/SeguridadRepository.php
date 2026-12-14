@@ -184,6 +184,7 @@ class SeguridadRepository {
         } elseif ((int)$user['idRol'] === 3 || $user['tipoPerfil'] === 'Moderador') {
             $permisos[] = 'MODERATE_CONTENT';
             $permisos[] = 'DELETE_ANY_POST';
+            $permisos[] = 'VIEW_INSTITUTION_METRICS';
         }
 
         return array_values(array_unique($permisos));
