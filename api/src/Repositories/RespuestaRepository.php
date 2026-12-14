@@ -7,15 +7,27 @@ class RespuestaRepository {
     }
 
     public function obtenerRespuestasPorPublicacion(int $idPublicacion) {
-        $sql = "SELECT r.*, u.nombre, u.apellido, u.fotoPerfil 
-                FROM respuestas r 
+        $sql = "SELECT r.*, u.nombre, u.apellido, u.fotoPerfil
+                FROM respuestas r
                 INNER JOIN usuarios u ON r.idUsuario = u.idUsuario
-                WHERE r.idPublicacion = :id OR (r.idPublicacion IS NULL AND r.idConsulta = :id2)
+                WHERE r.idPublicacion = :id
                 ORDER BY r.fecha ASC, r.hora ASC";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([':id' => $idPublicacion, ':id2' => $idPublicacion]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':id' => $idPublicacion]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e) {
+            // Respaldo solo para esquemas legados que aún conserven idConsulta
+            $sqlLegacy = "SELECT r.*, u.nombre, u.apellido, u.fotoPerfil
+                          FROM respuestas r
+                          INNER JOIN usuarios u ON r.idUsuario = u.idUsuario
+                          WHERE r.idConsulta = :id
+                          ORDER BY r.fecha ASC, r.hora ASC";
+            $stmtLegacy = $this->db->prepare($sqlLegacy);
+            $stmtLegacy->execute([':id' => $idPublicacion]);
+            return $stmtLegacy->fetchAll(PDO::FETCH_ASSOC);
+        }
     }
 
     public function crearRespuesta(array $datos): bool {

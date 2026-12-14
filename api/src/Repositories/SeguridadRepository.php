@@ -374,6 +374,41 @@ class SeguridadRepository {
                 }
             } catch (Exception $e) {}
 
+            // Deduplicación idempotente de grupos_permiso con el mismo nombre (ej. 'Dueños del Sistema' heredado)
+            try {
+                $dups = $this->db->query("SELECT nombre, MIN(idGrupoPermiso) AS keepId, COUNT(*) AS cnt FROM grupos_permiso GROUP BY nombre HAVING cnt > 1")
+                                 ->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($dups as $dup) {
+                    $keepId = (int)$dup['keepId'];
+                    $stmtOtros = $this->db->prepare("SELECT idGrupoPermiso FROM grupos_permiso WHERE nombre = :n AND idGrupoPermiso <> :keep");
+                    $stmtOtros->execute([':n' => $dup['nombre'], ':keep' => $keepId]);
+                    $otros = $stmtOtros->fetchAll(PDO::FETCH_COLUMN);
+                    foreach ($otros as $badGidRaw) {
+                        $badGid = (int)$badGidRaw;
+                        if ($badGid <= 0 || $badGid === $keepId) {
+                            continue;
+                        }
+                        $stmtUsersDup = $this->db->prepare("SELECT idUsuario, fechaAsignacion, asignadoPor FROM detalle_grupo_permiso WHERE idGrupoPermiso = :bad");
+                        $stmtUsersDup->execute([':bad' => $badGid]);
+                        $stmtInsDgp = $this->db->prepare("INSERT IGNORE INTO detalle_grupo_permiso (idUsuario, idGrupoPermiso, fechaAsignacion, asignadoPor) VALUES (:u, :keep, :f, :a)");
+                        foreach ($stmtUsersDup->fetchAll(PDO::FETCH_ASSOC) as $ud) {
+                            $stmtInsDgp->execute([
+                                ':u'    => (int)$ud['idUsuario'],
+                                ':keep' => $keepId,
+                                ':f'    => $ud['fechaAsignacion'] ?: date('Y-m-d H:i:s'),
+                                ':a'    => $ud['asignadoPor'] ?: 'Sistema'
+                            ]);
+                        }
+                        $this->db->prepare("DELETE FROM detalle_grupo_permiso WHERE idGrupoPermiso = :bad")->execute([':bad' => $badGid]);
+                        $this->db->prepare("INSERT IGNORE INTO grupos_permiso_permisos (idGrupoPermiso, idPermiso) SELECT :keep, idPermiso FROM grupos_permiso_permisos WHERE idGrupoPermiso = :bad")
+                                 ->execute([':keep' => $keepId, ':bad' => $badGid]);
+                        $this->db->prepare("DELETE FROM grupos_permiso_permisos WHERE idGrupoPermiso = :bad")->execute([':bad' => $badGid]);
+                        $this->db->prepare("UPDATE grupos_permiso SET idGrupoPadre = :keep WHERE idGrupoPadre = :bad")->execute([':keep' => $keepId, ':bad' => $badGid]);
+                        $this->db->prepare("DELETE FROM grupos_permiso WHERE idGrupoPermiso = :bad")->execute([':bad' => $badGid]);
+                    }
+                }
+            } catch (Exception $e) {}
+
             // Asegurar permiso supremo OWNER_FULL y rol Dueño (solo si aún no existen)
             $stmtOwnerPerm = $this->db->prepare("SELECT idPermiso FROM permisos WHERE codigoAccion = 'OWNER_FULL' LIMIT 1");
             $stmtOwnerPerm->execute();
