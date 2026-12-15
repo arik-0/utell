@@ -2090,10 +2090,37 @@ onUnmounted(() => {
     border-radius: 16px;
   }
 
+  .header-main-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
   .header-user-actions {
     width: 100%;
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .header-user-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .drill-breadcrumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  .legend-pills {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .demo-accounts-grid {
+    grid-template-columns: 1fr;
   }
 
   .toolbar-search {

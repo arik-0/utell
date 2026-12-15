@@ -163,7 +163,7 @@
 
       <!-- Floating Action Menu Items -->
       <div class="fab-menu" :class="{ 'fab-menu-active': showFabMenu }">
-        <router-link to="/create-consulta" class="fab-menu-btn fab-consulta" @click="toggleFab">
+        <router-link to="/create-consulta" class="fab-menu-btn fab-consulta" @click="closeMobileDrawers">
           <div class="fab-icon-wrap icon-consulta">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </div>
@@ -172,7 +172,7 @@
             <span class="fab-desc">Pregunta a la comunidad</span>
           </div>
         </router-link>
-        <router-link to="/create-experiencia" class="fab-menu-btn fab-experiencia" @click="toggleFab">
+        <router-link v-if="authStore.canCreateExperiencia" to="/create-experiencia" class="fab-menu-btn fab-experiencia" @click="closeMobileDrawers">
           <div class="fab-icon-wrap icon-experiencia">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </div>
@@ -183,48 +183,116 @@
         </router-link>
       </div>
 
+      <!-- Mobile Complete Navigation Sheet (Menú) -->
+      <div v-if="showMobileMenu" class="mobile-sheet-overlay" @click="showMobileMenu = false"></div>
+      <div v-if="showMobileMenu" class="mobile-menu-sheet" role="dialog" aria-modal="true" aria-label="Menú principal">
+        <div class="mobile-sheet-handle"></div>
+        <div class="mobile-sheet-user" @click="navigateFromSheet('/profile')">
+          <img :src="getProfilePic(authStore.user?.fotoPerfil)" alt="Avatar" class="mobile-sheet-avatar" />
+          <div class="mobile-sheet-user-info">
+            <span class="mobile-sheet-user-name">{{ authStore.user?.nombre }} {{ authStore.user?.apellido }}</span>
+            <span class="mobile-sheet-user-role">{{ authStore.user?.tipoPerfil || 'Estudiante' }}</span>
+          </div>
+          <span class="mobile-sheet-chevron">Ver perfil ›</span>
+        </div>
+
+        <div class="mobile-sheet-grid">
+          <button type="button" class="mobile-sheet-tile" @click="navigateFromSheet('/profile')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Perfil</span>
+          </button>
+
+          <button type="button" class="mobile-sheet-tile" @click="navigateFromSheet('/amigos')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>{{ idiomaStore.t('nav.amigos', 'Amigos') }}</span>
+          </button>
+
+          <button v-if="isStaffOrInstitution" type="button" class="mobile-sheet-tile" @click="navigateFromSheet('/dashboard')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>{{ idiomaStore.t('nav.tablero', 'Tablero BI') }}</span>
+          </button>
+
+          <button v-if="authStore.isModeratorOrAdmin" type="button" class="mobile-sheet-tile" @click="navigateFromSheet('/moderacion')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>{{ idiomaStore.t('nav.moderacion', 'Moderación') }}</span>
+          </button>
+        </div>
+
+        <div class="mobile-sheet-utils">
+          <label class="mobile-sheet-lang-wrap">
+            <span>Idioma</span>
+            <select
+              :value="idiomaStore.codigo"
+              @change="handleIdiomaChange($event.target.value)"
+              aria-label="Seleccionar idioma"
+              class="mobile-sheet-select"
+            >
+              <option v-for="lang in idiomaStore.idiomas" :key="lang.codigo" :value="lang.codigo">
+                {{ String(lang.codigo).toUpperCase() }}
+              </option>
+            </select>
+          </label>
+
+          <button type="button" class="mobile-sheet-util-btn" @click="openHelpFromSheet">
+            <img src="/img/ayuda.svg" alt="Ayuda" style="width:16px;height:16px;object-fit:contain;" />
+            <span>{{ idiomaStore.t('action.ayuda', 'Ayuda') }}</span>
+          </button>
+
+          <button type="button" class="mobile-sheet-util-btn" @click="handleToggleTheme">
+            <svg v-if="themeStore.isDark" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>{{ themeStore.isDark ? 'Claro' : 'Oscuro' }}</span>
+          </button>
+
+          <button type="button" class="mobile-sheet-util-btn is-danger" @click="logoutFromSheet">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Modern Glassmorphism Bottom Tab Bar -->
       <nav class="bottom-tab-bar" v-if="showTabBar">
         <router-link to="/feed" class="tab-item" :class="{ active: isActive('/feed') }">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           </div>
-          <span class="tab-label">Feed</span>
+          <span class="tab-label">{{ idiomaStore.t('nav.feed', 'Feed') }}</span>
         </router-link>
 
         <router-link to="/publicaciones" class="tab-item" :class="{ active: isActive('/publicaciones') }">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>
           </div>
-          <span class="tab-label">Descubrir</span>
+          <span class="tab-label">{{ idiomaStore.t('nav.descubrir', 'Descubrir') }}</span>
         </router-link>
 
         <div class="tab-item plus-btn-container">
-          <button class="plus-btn" :class="{ 'plus-active': showFabMenu }" @click="toggleFab" aria-label="Crear publicación">
+          <button type="button" class="plus-btn" :class="{ 'plus-active': showFabMenu }" @click="toggleFab" aria-label="Crear publicación">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           </button>
         </div>
 
-        <router-link to="/amigos" class="tab-item" :class="{ active: isActive('/amigos') }">
+        <router-link to="/mensajes" class="tab-item" :class="{ active: isActive('/mensajes') }">
           <div class="tab-icon-wrap">
-            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
           </div>
-          <span class="tab-label">Amigos</span>
+          <span class="tab-label">{{ idiomaStore.t('nav.mensajes', 'Mensajes') }}</span>
         </router-link>
 
-        <router-link to="/profile" class="tab-item" :class="{ active: isActive('/profile') }">
+        <button type="button" class="tab-item tab-btn-reset" :class="{ active: showMobileMenu || isMenuSectionActive }" @click="toggleMobileMenu" aria-label="Abrir menú completo">
           <div class="tab-icon-wrap">
-            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </div>
-          <span class="tab-label">Perfil</span>
-        </router-link>
+          <span class="tab-label">Menú</span>
+        </button>
       </nav>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './store/auth'
 import { useToastStore } from './store/toast'
@@ -243,16 +311,47 @@ const themeStore = useThemeStore()
 const idiomaStore = useIdiomaStore()
 
 const showFabMenu      = ref(false)
+const showMobileMenu   = ref(false)
 const showHelpModal    = ref(false)
 const topUniversidades = ref([])
 
+const closeMobileDrawers = () => {
+  showFabMenu.value = false
+  showMobileMenu.value = false
+}
+
 const toggleFab = () => {
+  showMobileMenu.value = false
   showFabMenu.value = !showFabMenu.value
+}
+
+const toggleMobileMenu = () => {
+  showFabMenu.value = false
+  showMobileMenu.value = !showMobileMenu.value
+}
+
+const navigateFromSheet = (path) => {
+  showMobileMenu.value = false
+  router.push(path)
+}
+
+const openHelpFromSheet = () => {
+  showMobileMenu.value = false
+  showHelpModal.value = true
+}
+
+const logoutFromSheet = () => {
+  showMobileMenu.value = false
+  handleLogout()
 }
 
 const isActive = (path) => {
   return route.path === path || route.path.startsWith(path + '/')
 }
+
+const isMenuSectionActive = computed(() => {
+  return ['/profile', '/amigos', '/dashboard', '/moderacion'].some((p) => isActive(p))
+})
 
 const isAuthRoute = computed(() => {
   return route.path === '/' || route.path === '/register'
@@ -273,12 +372,17 @@ const showDesktopRightRail = computed(() => {
   return !isAuthRoute.value && !!authStore.user && (route.path === '/feed' || route.path === '/publicaciones')
 })
 
-// Hide mobile bottom tab bar on login, register, and create pages
+// Hide mobile bottom tab bar on login, register, create pages or unauthenticated state
 const showTabBar = computed(() => {
+  if (!authStore.user) return false
   const hiddenRoutes = ['/', '/register', '/create-consulta', '/create-experiencia']
   if (route.path.startsWith('/post/')) return false
   if (route.path.startsWith('/amigos')) return true
   return !hiddenRoutes.includes(route.path)
+})
+
+watch(() => route.fullPath, () => {
+  closeMobileDrawers()
 })
 
 const handleToggleTheme = () => {
@@ -348,7 +452,7 @@ onMounted(() => {
   transform: translateX(-50%);
   width: 100%;
   max-width: 680px;
-  height: 68px;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -359,6 +463,13 @@ onMounted(() => {
   z-index: 1000;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.tab-btn-reset {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
 }
 
 @media (min-width: 1200px) {
@@ -557,5 +668,183 @@ onMounted(() => {
   font-size: 12px;
   color: var(--text-secondary);
   margin-top: 1px;
+}
+
+/* Mobile Menu Sheet */
+.mobile-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1140;
+  animation: overlayIn 0.18s var(--ease-out);
+}
+
+.mobile-menu-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 680px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-light);
+  border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 1150;
+  box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  animation: sheetSlideUp 0.22s var(--ease-out);
+}
+
+@keyframes sheetSlideUp {
+  from { opacity: 0; transform: translate(-50%, 24px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.mobile-sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-light);
+  margin: 0 auto 2px;
+}
+
+.mobile-sheet-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.mobile-sheet-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.mobile-sheet-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-sheet-user-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-sheet-user-role {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.mobile-sheet-chevron {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.mobile-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.mobile-sheet-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-strong);
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+
+.mobile-sheet-tile svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.mobile-sheet-tile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-sheet-utils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.mobile-sheet-lang-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mobile-sheet-select {
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 700;
+  font-size: 13px;
+  outline: none;
+}
+
+.mobile-sheet-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.mobile-sheet-util-btn.is-danger {
+  color: var(--error);
+  border-color: rgba(239, 68, 68, 0.3);
+  background: var(--error-bg);
 }
 </style>

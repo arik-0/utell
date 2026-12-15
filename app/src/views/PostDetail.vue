@@ -923,7 +923,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 200;
+  z-index: 1200;
 }
 
 .detail-modal-card {

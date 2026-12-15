@@ -758,6 +758,8 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .btn-google {
@@ -795,7 +797,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 200;
+  z-index: 1200;
 }
 
 .recover-modal-card {

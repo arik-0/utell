@@ -2202,7 +2202,7 @@ const generarYDescargarBackup = async () => {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 200;
+  z-index: 1200;
 }
 
 .modal-card {
@@ -2290,9 +2290,15 @@ const generarYDescargarBackup = async () => {
   }
 
   .mod-header {
+    align-items: flex-start;
     flex-wrap: wrap;
     gap: 10px;
     padding: 12px 0;
+  }
+
+  .header-left {
+    min-width: 0;
+    flex: 1;
   }
 
   .mod-title {
@@ -2303,8 +2309,21 @@ const generarYDescargarBackup = async () => {
     -webkit-overflow-scrolling: touch;
   }
 
+  .pane-toolbar {
+    gap: 8px;
+  }
+
   .search-box {
     min-width: 100%;
+  }
+
+  .table-responsive {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .trace-box {
+    max-width: 220px;
   }
 
   .mod-table th,
@@ -2313,6 +2332,7 @@ const generarYDescargarBackup = async () => {
   }
 
   .modal-card {
+    max-height: 86dvh;
     padding: 18px 16px;
   }
 }

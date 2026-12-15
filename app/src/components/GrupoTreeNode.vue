@@ -1,5 +1,5 @@
 <template>
-  <div class="tree-node-wrap" :style="{ marginLeft: depth > 0 ? '20px' : '0' }">
+  <div class="tree-node-wrap" :class="{ 'is-root': depth === 0 }" :style="{ marginLeft: depth > 0 ? '20px' : '0' }">
     <div class="tree-node-card" :class="{ 'is-child': depth > 0 }">
       <div class="tree-node-header">
         <div class="tree-node-title-row">
@@ -217,5 +217,24 @@ const expanded = ref(true)
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
+}
+
+@media (max-width: 767px) {
+  .tree-node-wrap:not(.is-root) {
+    margin-left: 8px !important;
+  }
+
+  .tree-node-title-row {
+    min-width: 0;
+  }
+
+  .tree-node-body {
+    padding-left: 8px;
+  }
+
+  .tree-leaves .tag-chip {
+    white-space: normal;
+    word-break: break-word;
+  }
 }
 </style>
