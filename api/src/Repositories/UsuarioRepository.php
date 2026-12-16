@@ -8,6 +8,11 @@ class UsuarioRepository {
         $this->db = db::getInstance()->getConnection();
     }
 
+    private function sincronizarIntegridad(): void {
+        require_once __DIR__ . '/../Services/IntegridadService.php';
+        IntegridadService::getInstance()->sincronizarTablaSiInicializada('usuarios');
+    }
+
     public function guardar(Usuario $usuario): int {
         $idCiudad = $usuario->getIdCiudad() ?: 1;
         $rawPass  = $usuario->getPassword();
@@ -48,6 +53,7 @@ class UsuarioRepository {
             } catch (Exception $e) {}
         }
 
+        $this->sincronizarIntegridad();
         return $idUsuario;
     }
 
@@ -113,6 +119,9 @@ class UsuarioRepository {
             } catch (Exception $e) {}
         }
 
+        if ($res) {
+            $this->sincronizarIntegridad();
+        }
         return $res;
     }
 
@@ -153,13 +162,21 @@ class UsuarioRepository {
     public function eliminar(int $idUsuario): bool {
         $stmt = $this->db->prepare("UPDATE usuarios SET estadoCuenta = 'inactivo' WHERE idUsuario = :id");
         $stmt->execute([':id' => $idUsuario]);
-        return $stmt->rowCount() > 0;
+        $ok = $stmt->rowCount() > 0;
+        if ($ok) {
+            $this->sincronizarIntegridad();
+        }
+        return $ok;
     }
 
     public function bloquearCuenta(int $idUsuario): bool {
         $stmt = $this->db->prepare("UPDATE usuarios SET estadoCuenta = 'bloqueado' WHERE idUsuario = :id");
         $stmt->execute([':id' => $idUsuario]);
-        return $stmt->rowCount() > 0;
+        $ok = $stmt->rowCount() > 0;
+        if ($ok) {
+            $this->sincronizarIntegridad();
+        }
+        return $ok;
     }
 
     public function obtenerPerfilCompleto(int $idUsuario): ?array {
@@ -340,6 +357,7 @@ class UsuarioRepository {
             $stmtGrp->execute([':uid' => $idUsuario, ':grp' => $idGrupoPermiso]);
         } catch (Exception $e) {}
 
+        $this->sincronizarIntegridad();
         return $idUsuario;
     }
 
@@ -353,7 +371,11 @@ class UsuarioRepository {
     public function activarCuenta(int $idUsuario): bool {
         $stmt = $this->db->prepare("UPDATE usuarios SET estadoCuenta = 'activo' WHERE idUsuario = :id");
         $stmt->execute([':id' => $idUsuario]);
-        return $stmt->rowCount() > 0;
+        $ok = $stmt->rowCount() > 0;
+        if ($ok) {
+            $this->sincronizarIntegridad();
+        }
+        return $ok;
     }
 
     public function guardarCodigoVerificacion(int $idUsuario, string $codigo, string $expira): void {

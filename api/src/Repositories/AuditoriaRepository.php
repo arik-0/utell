@@ -104,6 +104,11 @@ class AuditoriaRepository {
         return $rows;
     }
 
+    private function sincronizarIntegridadTabla(string $tabla): void {
+        require_once __DIR__ . '/../Services/IntegridadService.php';
+        IntegridadService::getInstance()->sincronizarTablaSiInicializada($tabla);
+    }
+
     /**
      * T06b: Recompone una entidad afectada al estado previo registrado en log_auditoria.valorOriginal.
      */
@@ -153,6 +158,7 @@ class AuditoriaRepository {
                 json_encode($cur, JSON_UNESCAPED_UNICODE),
                 json_encode(['idLogOrigen' => $idLog, 'idRol' => $idRolOrig], JSON_UNESCAPED_UNICODE)
             );
+            $this->sincronizarIntegridadTabla('usuarios');
             return [
                 'success'          => true,
                 'mensaje'          => "Rol de usuario #{$idUsuario} recompuesto al estado previo del log #{$idLog}.",
@@ -189,6 +195,7 @@ class AuditoriaRepository {
                 json_encode($cur, JSON_UNESCAPED_UNICODE),
                 json_encode(['idLogOrigen' => $idLog, 'estadoCuenta' => $estadoOrig], JSON_UNESCAPED_UNICODE)
             );
+            $this->sincronizarIntegridadTabla('usuarios');
             return [
                 'success'          => true,
                 'mensaje'          => "Estado de cuenta de usuario #{$idUsuario} recompuesto a '{$estadoOrig}'.",
@@ -251,6 +258,7 @@ class AuditoriaRepository {
                 json_encode($cur, JSON_UNESCAPED_UNICODE),
                 json_encode(['idLogOrigen' => $idLog] + $orig, JSON_UNESCAPED_UNICODE)
             );
+            $this->sincronizarIntegridadTabla('usuarios');
             return [
                 'success'          => true,
                 'mensaje'          => "Datos del usuario #{$idUsuario} recompuestos al estado anterior del log #{$idLog}.",
@@ -297,6 +305,7 @@ class AuditoriaRepository {
                 json_encode($cur, JSON_UNESCAPED_UNICODE),
                 json_encode(['idLogOrigen' => $idLog, 'estado' => $estadoOrig, 'resuelta' => $resueltaOrig], JSON_UNESCAPED_UNICODE)
             );
+            $this->sincronizarIntegridadTabla('publicaciones');
             return [
                 'success'          => true,
                 'mensaje'          => "Publicación #{$idPub} recompuesta al estado anterior del log #{$idLog}.",

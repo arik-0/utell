@@ -115,6 +115,17 @@ class IntegridadService {
         ];
     }
 
+    public function sincronizarTablaSiInicializada(string $tabla): void {
+        try {
+            $repo = $this->getRepo();
+            if ($repo->obtenerDvvAlmacenado($tabla) !== null) {
+                $this->recalcularTabla($tabla);
+            }
+        } catch (Throwable $e) {
+            error_log("IntegridadService::sincronizarTablaSiInicializada({$tabla}): " . $e->getMessage());
+        }
+    }
+
     public function verificarIntegridadGlobal(): array {
         $repo    = $this->getRepo();
         $errores = [];

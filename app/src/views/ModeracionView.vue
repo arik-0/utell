@@ -679,6 +679,80 @@
             </span>
           </div>
         </div>
+
+        <!-- T08: DÍGITOS VERIFICADORES DVH / DVV -->
+        <div class="mod-card" style="margin-top:20px;">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" style="font-size:1.1rem;">Integridad de Base de Datos (T08 — DVH / DVV)</h3>
+              <p class="text-sm text-secondary" style="margin:4px 0 0;">
+                Verifica dígitos verificadores horizontales (por fila y posición) y verticales (por tabla) para detectar altas, bajas o alteraciones realizadas por fuera del sistema.
+              </p>
+            </div>
+            <div class="btn-group-sm">
+              <button type="button" class="btn btn-sm btn-secondary" :disabled="isCheckingIntegrity" @click="verificarIntegridad(false)">
+                {{ isCheckingIntegrity ? 'Verificando...' : 'Verificar Integridad' }}
+              </button>
+              <button v-if="authStore.isAdmin" type="button" class="btn btn-sm btn-primary" :disabled="isRecalculatingIntegrity" @click="recalcularIntegridad">
+                {{ isRecalculatingIntegrity ? 'Recalculando...' : 'Inicializar / Recalcular DVH/DVV' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="integrityStatus" style="margin-top:10px;">
+            <div class="status-badges" style="justify-content:flex-start; margin-bottom:10px;">
+              <span class="badge" :class="integrityStatus.integro ? 'badge-success' : 'badge-danger'">
+                {{ integrityStatus.integro ? 'Base de Datos Íntegra' : 'Inconsistencia Detectada' }}
+              </span>
+            </div>
+
+            <div v-if="integrityStatus.errores && integrityStatus.errores.length" class="sha-box font-mono text-xs" style="border-left:3px solid var(--error); margin-bottom:10px;">
+              <strong>Alertas detectadas:</strong>
+              <ul style="margin:4px 0 0; padding-left:18px;">
+                <li v-for="(err, idx) in integrityStatus.errores" :key="idx">{{ err }}</li>
+              </ul>
+            </div>
+
+            <div v-if="integrityStatus.tablas" class="policy-grid">
+              <div v-for="(info, nombreTabla) in integrityStatus.tablas" :key="nombreTabla" class="policy-item">
+                <strong>{{ nombreTabla }}</strong>
+                <span>{{ info.totalRegistros }} registros • {{ info.dvvInicializado ? 'DVV activo' : 'DVV sin inicializar' }}</span>
+                <span :style="{ color: info.integro ? 'var(--success)' : 'var(--error)', fontWeight: 700 }">
+                  {{ info.integro ? 'OK (DVH y DVV consistentes)' : `Fallas DVH: ${(info.fallasDvh || []).length} | DVV: ${info.fallaDvv ? 'Error' : 'OK'}` }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A03: SERIALIZACIÓN DE AUDITORÍA Y ENTIDADES (JSON / XML) -->
+        <div class="mod-card" style="margin-top:20px;">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" style="font-size:1.1rem;">Serialización de Auditoría y Entidades (A03)</h3>
+              <p class="text-sm text-secondary" style="margin:4px 0 0;">
+                Genera y almacena instantáneas serializadas estructuradas en formato <strong>JSON</strong> o <strong>XML (DOMDocument)</strong> desde los registros reales del sistema.
+              </p>
+            </div>
+            <div class="btn-group-sm">
+              <button type="button" class="btn btn-sm btn-secondary" :disabled="isSerializing" @click="generarSerializacion('json')">
+                {{ isSerializing ? 'Procesando...' : 'Serializar JSON' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-primary" :disabled="isSerializing" @click="generarSerializacion('xml')">
+                {{ isSerializing ? 'Procesando...' : 'Serializar XML' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="serializedFiles.length" class="academic-tags" style="margin-top:10px;">
+            <span v-for="file in serializedFiles.slice(0, 12)" :key="file.nombre" class="tag-chip font-mono">
+              {{ file.nombre }} · {{ String(file.formato || '').toUpperCase() }} · {{ (Number(file.tamanoBytes || 0) / 1024).toFixed(1) }} KB · {{ file.fecha }}
+            </span>
+          </div>
+          <p v-else class="text-xs text-muted" style="margin-top:8px;">
+            Aún no hay archivos serializados generados manualmente en esta sesión.
+          </p>
+        </div>
       </section>
     </div>
 
@@ -965,7 +1039,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { useToastStore } from '../store/toast'
@@ -1021,8 +1095,13 @@ const searchCatalogo     = ref('')
 const showCatalogoModal  = ref(false)
 const catalogoForm       = ref({})
 
-const isGeneratingBackup = ref(false)
-const lastBackup         = ref(null)
+const isGeneratingBackup       = ref(false)
+const lastBackup               = ref(null)
+const integrityStatus          = ref(null)
+const isCheckingIntegrity      = ref(false)
+const isRecalculatingIntegrity = ref(false)
+const serializedFiles          = ref([])
+const isSerializing            = ref(false)
 
 const fetchPublicaciones = async () => {
   try {
@@ -1109,6 +1188,13 @@ const initData = async () => {
 
 onMounted(() => {
   initData()
+})
+
+watch(activeTab, (tab) => {
+  if (tab === 'resguardo') {
+    verificarIntegridad(true)
+    fetchSerializados()
+  }
 })
 
 // Filtered Computeds
@@ -1797,6 +1883,81 @@ const generarYDescargarBackup = async () => {
     toastStore.error('Error al generar el resguardo de base de datos.')
   } finally {
     isGeneratingBackup.value = false
+  }
+}
+
+// T08: Verificación y recálculo DVH / DVV
+const verificarIntegridad = async (silent = false) => {
+  isCheckingIntegrity.value = true
+  try {
+    const res = await api.get('/seguridad/integridad')
+    integrityStatus.value = res.data
+    if (!silent) {
+      toastStore.success('Integridad DVH / DVV verificada: base de datos íntegra.')
+    }
+  } catch (e) {
+    if (e?.response?.status === 409 && e?.response?.data) {
+      integrityStatus.value = e.response.data
+      if (!silent) {
+        toastStore.warning('Se detectaron inconsistencias de DVH / DVV en la base de datos.')
+      }
+    } else if (!silent) {
+      toastStore.error('No se pudo verificar la integridad de la base de datos.')
+    }
+  } finally {
+    isCheckingIntegrity.value = false
+  }
+}
+
+const recalcularIntegridad = async () => {
+  if (!confirm('¿Inicializar / recalcular todos los Dígitos Verificadores (DVH y DVV) de tablas críticas?')) return
+  isRecalculatingIntegrity.value = true
+  try {
+    await api.post('/seguridad/integridad/recalcular')
+    toastStore.success('Dígitos Verificadores DVH y DVV recalculados con éxito.')
+    await verificarIntegridad(true)
+    await fetchLogs()
+  } catch (e) {
+    toastStore.error(e?.response?.data?.mensaje || 'Error al recalcular dígitos verificadores.')
+  } finally {
+    isRecalculatingIntegrity.value = false
+  }
+}
+
+// A03: Serialización JSON / XML
+const fetchSerializados = async () => {
+  try {
+    const res = await api.get('/moderacion/serializados')
+    serializedFiles.value = Array.isArray(res.data) ? res.data : []
+  } catch (_) {}
+}
+
+const generarSerializacion = async (formato) => {
+  isSerializing.value = true
+  try {
+    const res = await api.post('/moderacion/serializar', {
+      tipo: 'AuditoriaSnapshot',
+      formato
+    })
+    const data = res.data
+    if (data?.contenido) {
+      const mime = formato === 'xml' ? 'application/xml;charset=utf-8;' : 'application/json;charset=utf-8;'
+      const blob = new Blob([data.contenido], { type: mime })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = data.archivo || `auditoria.${formato}`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }
+    toastStore.success(`Archivo serializado ${data?.archivo || ''} generado en ${String(formato).toUpperCase()}.`)
+    await fetchSerializados()
+  } catch (e) {
+    toastStore.error(e?.response?.data?.mensaje || 'Error al generar el archivo serializado.')
+  } finally {
+    isSerializing.value = false
   }
 }
 </script>

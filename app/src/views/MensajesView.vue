@@ -120,9 +120,17 @@
               <p class="msg-text">{{ msg.textoMensaje }}</p>
               <div class="msg-meta">
                 <span class="msg-time">{{ formatTime(msg.horaMensaje) }}</span>
-                <span v-if="isMe(msg)" class="read-status" :class="{ 'is-read': Number(msg.leido) > 0 }" :title="Number(msg.leido) > 0 ? 'Leído' : 'Enviado'">
+                <span
+                  v-if="isMe(msg)"
+                  class="read-status"
+                  :class="{ 'is-read': Number(msg.leido) > 0 }"
+                  :title="Number(msg.leido) > 0 ? (msg.fechaLectura ? `Leído ${formatReadDate(msg.fechaLectura)}` : 'Leído') : 'Enviado'"
+                >
                   <svg v-if="Number(msg.leido) > 0" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
                   <svg v-else xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span v-if="isMe(msg) && Number(msg.leido) > 0 && msg.fechaLectura" class="msg-read-time">
+                  · Leído {{ formatReadDate(msg.fechaLectura) }}
                 </span>
                 <button
                   class="msg-delete-btn"
@@ -160,7 +168,7 @@
       </div>
     </template>
 
-    <!-- MODAL: SELECT FRIEND FOR NEW CONVERSATION -->
+    <!-- MODAL: SELECT FRIEND / COMMUNITY USER FOR NEW CONVERSATION -->
     <div v-if="showNewModal" class="modal-overlay" @click.self="showNewModal = false">
       <div class="modal-card animate-fadein-up">
         <div class="modal-header">
@@ -169,30 +177,51 @@
         </div>
 
         <div class="modal-body">
-          <div v-if="isLoadingAmigos" class="state-container compact">
+          <div class="new-chat-tabs">
+            <button type="button" class="new-chat-tab" :class="{ active: newChatTab === 'amigos' }" @click="newChatTab = 'amigos'">
+              Mis Amigos ({{ amigosDisponibles.length }})
+            </button>
+            <button type="button" class="new-chat-tab" :class="{ active: newChatTab === 'comunidad' }" @click="switchNewChatTab('comunidad')">
+              Comunidad
+            </button>
+          </div>
+
+          <div class="search-box modal-search-box">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" v-model="newChatSearch" placeholder="Buscar por nombre, apellido o perfil..." />
+            <button v-if="newChatSearch" type="button" @click="newChatSearch = ''" class="clear-btn">✕</button>
+          </div>
+
+          <div v-if="(newChatTab === 'amigos' && isLoadingAmigos) || (newChatTab === 'comunidad' && isLoadingComunidad)" class="state-container compact">
             <div class="spinner"></div>
           </div>
 
-          <div v-else-if="amigosDisponibles.length === 0" class="empty-friends-modal">
-            <p class="modal-empty-title">Sin amigos disponibles</p>
-            <p class="modal-empty-sub">Agrega contactos desde la sección de Amigos para enviarles mensajes directos.</p>
-            <router-link to="/amigos" class="btn btn-secondary mt-2" @click="showNewModal = false">Ir a Conexiones</router-link>
+          <div v-else-if="filteredNewChatUsers.length === 0" class="empty-friends-modal">
+            <p class="modal-empty-title">
+              {{ newChatTab === 'amigos' && amigosDisponibles.length === 0 ? 'Sin amigos disponibles' : 'Sin coincidencias' }}
+            </p>
+            <p class="modal-empty-sub">
+              {{ newChatTab === 'amigos' && amigosDisponibles.length === 0 ? 'Si eres Postulante o quieres consultar a alguien de la comunidad, usa la pestaña Comunidad.' : 'Prueba con otro nombre o perfil universitario.' }}
+            </p>
+            <button v-if="newChatTab === 'amigos'" type="button" class="btn btn-secondary mt-2" @click="switchNewChatTab('comunidad')">
+              Explorar Comunidad
+            </button>
           </div>
 
           <div v-else class="friends-picker-list">
             <div
-              v-for="amigo in amigosDisponibles"
-              :key="amigo.idUsuario"
+              v-for="persona in filteredNewChatUsers"
+              :key="persona.idUsuario"
               class="friend-pick-item"
-              @click="startChatWithFriend(amigo)"
+              @click="startChatWithFriend(persona)"
             >
               <div class="avatar-wrap-sm">
-                <img v-if="amigo.fotoPerfil" :src="getProfilePic(amigo.fotoPerfil)" alt="Avatar" />
-                <span v-else>{{ amigo.nombre?.charAt(0) }}</span>
+                <img v-if="persona.fotoPerfil" :src="getProfilePic(persona.fotoPerfil)" alt="Avatar" />
+                <span v-else>{{ persona.nombre?.charAt(0) }}</span>
               </div>
               <div class="friend-pick-details">
-                <span class="friend-pick-name">{{ amigo.nombre }} {{ amigo.apellido }}</span>
-                <span class="friend-pick-tipo">{{ amigo.tipoPerfil || 'Estudiante' }}</span>
+                <span class="friend-pick-name">{{ persona.nombre }} {{ persona.apellido }}</span>
+                <span class="friend-pick-tipo">{{ persona.tipoPerfil || 'Estudiante' }}</span>
               </div>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pick-chevron"><polyline points="9 18 15 12 9 6"/></svg>
             </div>
@@ -265,10 +294,15 @@ const messageInput          = ref(null)
 const showNewModal          = ref(false)
 const showVinculoModal      = ref(false)
 const amigosDisponibles     = ref([])
+const comunidadDisponible   = ref([])
+const newChatTab            = ref('amigos')
+const newChatSearch         = ref('')
 const isLoadingAmigos       = ref(false)
+const isLoadingComunidad    = ref(false)
 
-// Polling timer
-let pollInterval = null
+// Polling timers
+let pollInterval      = null
+let inboxPollInterval = null
 
 const isMe = (msg) => {
   return Number(msg.idEmisor) === Number(authStore.user?.idUsuario)
@@ -278,6 +312,26 @@ const formatTime = (timeStr) => {
   if (!timeStr) return ''
   return timeStr.substring(0, 5)
 }
+
+const formatReadDate = (dtStr) => {
+  if (!dtStr) return ''
+  const parts = String(dtStr).trim().split(' ')
+  if (parts.length >= 2) {
+    const [, m, d] = parts[0].split('-')
+    const hhmm = parts[1].substring(0, 5)
+    return `${d}/${m} ${hhmm}`
+  }
+  return String(dtStr).substring(0, 16)
+}
+
+const filteredNewChatUsers = computed(() => {
+  const source = newChatTab.value === 'amigos' ? amigosDisponibles.value : comunidadDisponible.value
+  const q = newChatSearch.value.trim().toLowerCase()
+  if (!q) return source
+  return source.filter((u) =>
+    `${u.nombre || ''} ${u.apellido || ''} ${u.tipoPerfil || ''}`.toLowerCase().includes(q)
+  )
+})
 
 const filteredConversaciones = computed(() => {
   if (!searchQuery.value.trim()) return conversaciones.value
@@ -289,7 +343,7 @@ const filteredConversaciones = computed(() => {
 })
 
 // Data Loaders
-const fetchConversaciones = async () => {
+const fetchConversaciones = async (silent = false) => {
   if (!authStore.user) return
   try {
     const res = await api.get(`/mensajes/conversaciones?idUsuario=${authStore.user.idUsuario}`)
@@ -300,7 +354,9 @@ const fetchConversaciones = async () => {
   } catch (e) {
     console.error('Error fetching conversations:', e)
   } finally {
-    isLoadingConversaciones.value = false
+    if (!silent) {
+      isLoadingConversaciones.value = false
+    }
   }
 }
 
@@ -326,6 +382,7 @@ const fetchChatMessages = async (contactId, silent = false) => {
 
 // Actions
 const openChat = async (contact) => {
+  stopInboxPolling()
   activeContact.value = contact
   messages.value = []
   await fetchChatMessages(contact.idUsuario)
@@ -340,7 +397,8 @@ const closeChat = () => {
   if (route.query.contacto) {
     router.replace({ path: '/mensajes' })
   }
-  fetchConversaciones()
+  fetchConversaciones(true)
+  startInboxPolling()
 }
 
 const scrollToBottom = async () => {
@@ -424,6 +482,7 @@ const deleteMessageForMe = async (msg) => {
     await api.delete(`/mensajes/${msg.idMensajeDirecto}/visibilidad`)
     messages.value = messages.value.filter(m => m.idMensajeDirecto !== msg.idMensajeDirecto)
     toastStore.success('Mensaje eliminado para tu vista.')
+    fetchConversaciones(true)
   } catch (e) {
     toastStore.error('No se pudo ocultar el mensaje.')
   }
@@ -444,15 +503,59 @@ const stopPolling = () => {
   }
 }
 
+const startInboxPolling = () => {
+  stopInboxPolling()
+  inboxPollInterval = setInterval(() => {
+    if (!activeContact.value) {
+      fetchConversaciones(true)
+    }
+  }, 6000)
+}
+
+const stopInboxPolling = () => {
+  if (inboxPollInterval) {
+    clearInterval(inboxPollInterval)
+    inboxPollInterval = null
+  }
+}
+
 // Modal: New Chat Picker
+const fetchComunidadPicker = async () => {
+  isLoadingComunidad.value = true
+  try {
+    const res = await api.get('/usuarios')
+    const meId = Number(authStore.user?.idUsuario || 0)
+    comunidadDisponible.value = Array.isArray(res.data)
+      ? res.data.filter((u) => Number(u.idUsuario) !== meId)
+      : []
+  } catch (e) {
+    comunidadDisponible.value = []
+  } finally {
+    isLoadingComunidad.value = false
+  }
+}
+
+const switchNewChatTab = async (tab) => {
+  newChatTab.value = tab
+  if (tab === 'comunidad' && comunidadDisponible.value.length === 0) {
+    await fetchComunidadPicker()
+  }
+}
+
 const openNewChatModal = async () => {
   showNewModal.value = true
+  newChatSearch.value = ''
+  newChatTab.value = 'amigos'
   isLoadingAmigos.value = true
   try {
     const res = await api.get(`/usuarios/${authStore.user.idUsuario}/amigos`)
     amigosDisponibles.value = Array.isArray(res.data) ? res.data : []
+    if (amigosDisponibles.value.length === 0) {
+      await switchNewChatTab('comunidad')
+    }
   } catch (e) {
     amigosDisponibles.value = []
+    await switchNewChatTab('comunidad')
   } finally {
     isLoadingAmigos.value = false
   }
@@ -478,14 +581,17 @@ onMounted(async () => {
     try {
       const res = await api.get(`/usuarios/${cid}`)
       if (res.data && res.data.idUsuario) {
-        openChat(res.data)
+        await openChat(res.data)
       }
     } catch (_) {}
+  } else {
+    startInboxPolling()
   }
 })
 
 onUnmounted(() => {
   stopPolling()
+  stopInboxPolling()
 })
 </script>
 
@@ -975,6 +1081,11 @@ onUnmounted(() => {
   color: #BAE6FD;
 }
 
+.msg-read-time {
+  font-size: 9.5px;
+  opacity: 0.8;
+}
+
 /* Chat Input Bar */
 .chat-input-bar {
   background: var(--bg-glass);
@@ -1165,5 +1276,70 @@ onUnmounted(() => {
 
 .pick-chevron {
   color: var(--text-muted);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.modal-close-btn {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.modal-close-btn:hover {
+  color: var(--text-strong);
+  border-color: var(--primary);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border-light);
+  flex-wrap: wrap;
+}
+
+.new-chat-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+}
+
+.new-chat-tab {
+  border: none;
+  background: transparent;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.new-chat-tab.active {
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.modal-search-box {
+  margin-bottom: 10px;
 }
 </style>

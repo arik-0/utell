@@ -81,17 +81,29 @@
       <div v-if="isOtherUser" class="external-actions animate-fadein-up">
         <!-- Relationship Status Actions -->
         <template v-if="relacionEstado === 'ninguno'">
-          <button class="btn btn-primary btn-action" @click="enviarSolicitud" :disabled="isActionLoading">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            <span>{{ isActionLoading ? 'Enviando...' : 'Enviar Solicitud de Amistad' }}</span>
-          </button>
+          <div class="connected-row">
+            <button class="btn btn-primary btn-action flex-1" @click="enviarSolicitud" :disabled="isActionLoading">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              <span>{{ isActionLoading ? 'Enviando...' : 'Enviar Solicitud de Amistad' }}</span>
+            </button>
+            <button class="btn btn-secondary btn-msg-secondary" @click="iniciarChat" title="Abrir mensaje directo">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <span>Mensaje</span>
+            </button>
+          </div>
         </template>
 
         <template v-else-if="relacionEstado === 'pendiente_enviada'">
-          <button class="btn btn-secondary btn-action btn-disabled-look" disabled>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
-            <span>Solicitud de Amistad Pendiente</span>
-          </button>
+          <div class="connected-row">
+            <button class="btn btn-secondary btn-action btn-disabled-look flex-1" disabled>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+              <span>Solicitud de Amistad Pendiente</span>
+            </button>
+            <button class="btn btn-secondary btn-msg-secondary" @click="iniciarChat" title="Abrir mensaje directo">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <span>Mensaje</span>
+            </button>
+          </div>
         </template>
 
         <template v-else-if="relacionEstado === 'pendiente_recibida'">
@@ -101,6 +113,10 @@
             </button>
             <button class="btn btn-secondary btn-action flex-1" @click="responderSolicitud('rechazar')" :disabled="isActionLoading">
               Rechazar
+            </button>
+            <button class="btn btn-secondary btn-msg-secondary" @click="iniciarChat" title="Abrir mensaje directo">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <span>Mensaje</span>
             </button>
           </div>
         </template>
@@ -1018,6 +1034,13 @@ onMounted(() => {
 .pending-decision-row, .connected-row {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-msg-secondary {
+  padding: 12px 16px;
+  font-size: 13.5px;
+  white-space: nowrap;
 }
 
 .flex-1 { flex: 1; }

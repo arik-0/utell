@@ -28,6 +28,7 @@
           <router-link to="/mensajes" class="sidebar-link" :class="{ active: isActive('/mensajes') }">
             <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
             <span>{{ idiomaStore.t('nav.mensajes', 'Mensajes') }}</span>
+            <span v-if="unreadMessagesCount > 0" class="sidebar-badge">{{ unreadMessagesCount > 99 ? '99+' : unreadMessagesCount }}</span>
           </router-link>
 
           <router-link to="/amigos" class="sidebar-link" :class="{ active: isActive('/amigos') }">
@@ -276,6 +277,7 @@
         <router-link to="/mensajes" class="tab-item" :class="{ active: isActive('/mensajes') }">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <span v-if="unreadMessagesCount > 0" class="tab-unread-dot">{{ unreadMessagesCount > 9 ? '9+' : unreadMessagesCount }}</span>
           </div>
           <span class="tab-label">{{ idiomaStore.t('nav.mensajes', 'Mensajes') }}</span>
         </router-link>
@@ -292,7 +294,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './store/auth'
 import { useToastStore } from './store/toast'
@@ -312,8 +314,10 @@ const idiomaStore = useIdiomaStore()
 
 const showFabMenu      = ref(false)
 const showMobileMenu   = ref(false)
-const showHelpModal    = ref(false)
-const topUniversidades = ref([])
+const showHelpModal       = ref(false)
+const topUniversidades    = ref([])
+const unreadMessagesCount = ref(0)
+let unreadPollTimer       = null
 
 const closeMobileDrawers = () => {
   showFabMenu.value = false
@@ -383,6 +387,7 @@ const showTabBar = computed(() => {
 
 watch(() => route.fullPath, () => {
   closeMobileDrawers()
+  fetchUnreadMessagesCount()
 })
 
 const handleToggleTheme = () => {
@@ -416,11 +421,31 @@ const fetchTopUniversidades = async () => {
   }
 }
 
+const fetchUnreadMessagesCount = async () => {
+  if (!authStore.user?.token) {
+    unreadMessagesCount.value = 0
+    return
+  }
+  try {
+    const res = await api.get('/mensajes/no-leidos')
+    unreadMessagesCount.value = Number(res.data?.totalNoLeidos || 0)
+  } catch (_) {}
+}
+
 onMounted(() => {
   fetchTopUniversidades()
   idiomaStore.cargarIdiomas()
   if (idiomaStore.codigo !== 'es') {
     idiomaStore.cambiarIdioma(idiomaStore.codigo)
+  }
+  fetchUnreadMessagesCount()
+  unreadPollTimer = setInterval(fetchUnreadMessagesCount, 15000)
+})
+
+onUnmounted(() => {
+  if (unreadPollTimer) {
+    clearInterval(unreadPollTimer)
+    unreadPollTimer = null
   }
 })
 </script>
@@ -500,6 +525,25 @@ onMounted(() => {
   height: 28px;
   border-radius: var(--radius-full);
   transition: all var(--duration-normal) var(--ease-out);
+  position: relative;
+}
+
+.tab-unread-dot {
+  position: absolute;
+  top: -2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--bg-card);
 }
 
 .tab-item.active .tab-icon-wrap {

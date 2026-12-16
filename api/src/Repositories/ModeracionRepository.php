@@ -15,6 +15,11 @@ class ModeracionRepository {
         $this->seguridadRepo = $seguridadRepo ?? new SeguridadRepository();
     }
 
+    private function sincronizarIntegridad(string $tabla): void {
+        require_once __DIR__ . '/../Services/IntegridadService.php';
+        IntegridadService::getInstance()->sincronizarTablaSiInicializada($tabla);
+    }
+
     /**
      * Modera una publicación mediante baja lógica, cierre o reactivación con trazabilidad.
      */
@@ -45,6 +50,7 @@ class ModeracionRepository {
                 $valorNuevo
             );
 
+            $this->sincronizarIntegridad('publicaciones');
             return ['success' => true, 'mensaje' => 'Publicación dada de baja por el equipo de moderación.'];
         } elseif ($accion === 'cerrar') {
             $stmtUpd = $this->db->prepare("UPDATE publicaciones SET resuelta = 1 WHERE idPublicacion = :id");
@@ -61,6 +67,7 @@ class ModeracionRepository {
                 $valorNuevo
             );
 
+            $this->sincronizarIntegridad('publicaciones');
             return ['success' => true, 'mensaje' => 'Publicación cerrada/resuelta con éxito.'];
         } elseif ($accion === 'reactivar') {
             $stmtReac = $this->db->prepare("UPDATE publicaciones SET estado = 'activo', resuelta = 0 WHERE idPublicacion = :id");
@@ -77,6 +84,7 @@ class ModeracionRepository {
                 $valorNuevo
             );
 
+            $this->sincronizarIntegridad('publicaciones');
             return ['success' => true, 'mensaje' => 'Publicación reactivada como activa en el muro.'];
         }
 
@@ -206,6 +214,7 @@ class ModeracionRepository {
                 json_encode($old, JSON_UNESCAPED_UNICODE),
                 json_encode($nuevo, JSON_UNESCAPED_UNICODE)
             );
+            $this->sincronizarIntegridad('usuarios');
         }
         return $ok;
     }
@@ -241,6 +250,7 @@ class ModeracionRepository {
                 $valorOrig,
                 $valorNuevo
             );
+            $this->sincronizarIntegridad('usuarios');
         }
         return $ok;
     }
@@ -279,6 +289,7 @@ class ModeracionRepository {
                 $valorOrig,
                 $valorNuevo
             );
+            $this->sincronizarIntegridad('usuarios');
         }
         return $ok;
     }

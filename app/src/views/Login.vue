@@ -34,6 +34,11 @@
           <h1 class="welcome-title">Bienvenido</h1>
           <p class="welcome-sub">Ingresa a tu cuenta universitaria</p>
 
+          <div v-if="integrityAlert" class="integrity-alert-banner" role="status">
+            <strong>Alerta de Integridad (T08 — DVH/DVV):</strong>
+            <span>{{ integrityAlert }}</span>
+          </div>
+
       <form @submit.prevent="handleLogin" class="login-form">
         <div class="field-group">
           <label class="field-label" for="email-input">Correo electrónico</label>
@@ -214,6 +219,7 @@ const rememberMe      = ref(false)
 const isLoading       = ref(false)
 const isLoadingGoogle = ref(false)
 const errorMessage    = ref('')
+const integrityAlert  = ref('')
 
 const showRecoverModal = ref(false)
 const recoverEmail     = ref('')
@@ -429,6 +435,20 @@ onMounted(async () => {
       }
     }, 250)
   }
+
+  // Chequeo silencioso de integridad DVH/DVV al iniciar (T08)
+  api.get('/seguridad/integridad')
+    .then((res) => {
+      if (res.data && res.data.integro === false) {
+        integrityAlert.value = (res.data.errores && res.data.errores[0]) || 'Se detectó una alteración en los dígitos verificadores.'
+      }
+    })
+    .catch((err) => {
+      if (err?.response?.status === 409 && err?.response?.data?.integro === false) {
+        const errs = err.response.data.errores || []
+        integrityAlert.value = errs[0] || 'Se detectó una inconsistencia DVH/DVV. Contacta al administrador.'
+      }
+    })
 })
 
 onUnmounted(() => {
@@ -685,6 +705,20 @@ onUnmounted(() => {
   background: rgba(239, 68, 68, 0.06);
   border-radius: var(--radius-md);
   border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.integrity-alert-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--warning-bg, #FFFBEB);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #92400E;
 }
 
 /* Buttons */

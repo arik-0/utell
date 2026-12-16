@@ -211,6 +211,11 @@ class PublicacionRepository {
         }
     }
 
+    private function sincronizarIntegridad(): void {
+        require_once __DIR__ . '/../Services/IntegridadService.php';
+        IntegridadService::getInstance()->sincronizarTablaSiInicializada('publicaciones');
+    }
+
     public function crear(array $datos): int {
         $tipo      = $datos['tipoPublicacion'] ?? 'Consulta';
         $titulo    = $datos['titulo'] ?? '';
@@ -248,7 +253,11 @@ class PublicacionRepository {
             ':pAcad'           => $pAcad
         ]);
 
-        return $ok ? (int)$this->db->lastInsertId() : 0;
+        $newId = $ok ? (int)$this->db->lastInsertId() : 0;
+        if ($newId > 0) {
+            $this->sincronizarIntegridad();
+        }
+        return $newId;
     }
 
     public function obtenerFilaCruda(int $idPublicacion): ?array {
@@ -282,7 +291,7 @@ class PublicacionRepository {
                     puntuacionAcademica = :pAcad, resuelta = :resuelta
                 WHERE idPublicacion = :id";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
+        $ok = $stmt->execute([
             ':tipo'     => $tipo,
             ':titulo'   => $titulo,
             ':texto'    => $texto,
@@ -295,11 +304,19 @@ class PublicacionRepository {
             ':resuelta' => $resuelta,
             ':id'       => $idPublicacion,
         ]);
+        if ($ok) {
+            $this->sincronizarIntegridad();
+        }
+        return $ok;
     }
 
     public function eliminar(int $idPublicacion): bool {
         $stmt = $this->db->prepare("UPDATE publicaciones SET estado = 'eliminado' WHERE idPublicacion = :id");
-        return $stmt->execute([':id' => $idPublicacion]) && $stmt->rowCount() > 0;
+        $ok = $stmt->execute([':id' => $idPublicacion]) && $stmt->rowCount() > 0;
+        if ($ok) {
+            $this->sincronizarIntegridad();
+        }
+        return $ok;
     }
 
     public function obtenerFavorito(int $idPublicacion, int $idUsuario) {
