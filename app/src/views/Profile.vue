@@ -56,7 +56,7 @@
         </div>
         <div class="user-details">
           <h2 class="user-name">{{ profileUser.nombre }} {{ profileUser.apellido }}</h2>
-          <p class="user-email">{{ profileUser.email }}</p>
+          <p v-if="profileUser.email" class="user-email">{{ profileUser.email }}</p>
           <div class="user-badges">
             <span class="badge badge-primary">{{ profileUser.tipoPerfil || 'Estudiante' }}</span>
             <span v-if="profileUser.nombreUniversidad" class="badge badge-subtle">{{ profileUser.nombreUniversidad }}</span>

@@ -6,10 +6,17 @@ use Firebase\JWT\JWK;
 
 require_once __DIR__ . '/../Services/AuthService.php';
 require_once __DIR__ . '/../Services/JWTService.php';
+require_once __DIR__ . '/../Services/RateLimitService.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
 // POST /login (y alias /auth/login)
 $loginHandler = function(Request $request, Response $response) {
+    $ip = getClientIp() ?: 'unknown';
+    $rl = RateLimitService::getInstance()->consumir('login', $ip, 20, 300);
+    if (!$rl['permitido']) {
+        return errorResponse($response, 'Demasiados intentos. Esperá unos minutos antes de volver a intentar.', 429);
+    }
+
     $email    = trim((string)($request->getParam('email') ?? ''));
     $password = (string)($request->getParam('password') ?? '');
 
@@ -200,6 +207,12 @@ $app->post('/usuarios/nuevo', function(Request $request, Response $response) {
 
 // POST/GET /verificar-email (y alias /auth/verificar-email)
 $verificarEmailHandler = function(Request $request, Response $response) {
+    $ip = getClientIp() ?: 'unknown';
+    $rl = RateLimitService::getInstance()->consumir('verificar_email', $ip, 12, 600);
+    if (!$rl['permitido']) {
+        return errorResponse($response, 'Demasiados intentos. Esperá unos minutos antes de volver a intentar.', 429);
+    }
+
     $email  = $request->getParam('email')  ?? $request->getQueryParam('email');
     $codigo = $request->getParam('codigo') ?? $request->getQueryParam('codigo');
     $token  = $request->getParam('token')  ?? $request->getQueryParam('token');
@@ -225,6 +238,12 @@ $app->get('/verificar-email', $verificarEmailHandler);
 
 // POST /reenviar-verificacion (y alias /auth/reenviar-verificacion)
 $reenviarVerificacionHandler = function(Request $request, Response $response) {
+    $ip = getClientIp() ?: 'unknown';
+    $rl = RateLimitService::getInstance()->consumir('reenviar_verificacion', $ip, 4, 900);
+    if (!$rl['permitido']) {
+        return errorResponse($response, 'Demasiados intentos. Esperá unos minutos antes de volver a intentar.', 429);
+    }
+
     $email = trim((string)($request->getParam('email') ?? ''));
     if ($email === '') {
         return errorResponse($response, 'Debes ingresar tu correo electrónico.', 400);
@@ -271,6 +290,12 @@ $app->post('/auth/logout', $logoutHandler)->add(new AuthMiddleware());
 
 // POST /recuperar-clave — Recuperación de contraseña con fecha de nacimiento obligatoria
 $recuperarClaveHandler = function(Request $request, Response $response) {
+    $ip = getClientIp() ?: 'unknown';
+    $rl = RateLimitService::getInstance()->consumir('recuperar_clave', $ip, 5, 900);
+    if (!$rl['permitido']) {
+        return errorResponse($response, 'Demasiados intentos. Esperá unos minutos antes de volver a intentar.', 429);
+    }
+
     $email      = trim((string)($request->getParam('email') ?? ''));
     $fNac       = trim((string)($request->getParam('fNac') ?? ''));
     $nuevaClave = trim((string)($request->getParam('nuevaClave') ?? ''));

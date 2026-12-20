@@ -330,12 +330,22 @@ class ModeracionRepository {
             throw new DomainException("La fecha de nacimiento es obligatoria para verificar tu identidad.");
         }
 
-        $stmt = $this->db->prepare("SELECT idUsuario, email, fNac FROM usuarios WHERE email = :email LIMIT 1");
+        $stmt = $this->db->prepare("SELECT idUsuario, email, fNac, idRol, tipoPerfil, estadoCuenta FROM usuarios WHERE email = :email LIMIT 1");
         $stmt->execute([':email' => trim($email)]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$user) {
             throw new DomainException("No se encontró ninguna cuenta asociada a ese correo electrónico.");
+        }
+
+        if (isset($user['estadoCuenta']) && $user['estadoCuenta'] !== 'activo' && $user['estadoCuenta'] !== '') {
+            throw new DomainException("La cuenta no se encuentra activa para restablecer su contraseña.");
+        }
+
+        $idRolUser  = (int)($user['idRol'] ?? 0);
+        $perfilUser = trim((string)($user['tipoPerfil'] ?? ''));
+        if (in_array($idRolUser, [1, 3, 7], true) || in_array($perfilUser, ['Dueño', 'Administrador', 'Moderador'], true)) {
+            throw new DomainException("Las cuentas administrativas y de moderación deben restablecer su contraseña desde el panel de seguridad o contactando al Dueño.");
         }
 
         if (empty($user['fNac']) || $user['fNac'] === '0000-00-00' || $user['fNac'] !== $fNacLimpia) {

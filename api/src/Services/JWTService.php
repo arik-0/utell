@@ -107,6 +107,11 @@ class JWTService {
 
         list($base64UrlHeader, $base64UrlPayload, $base64UrlSignature) = $parts;
 
+        $header = json_decode(self::base64UrlDecode($base64UrlHeader), true);
+        if (!is_array($header) || ($header['alg'] ?? '') !== 'HS256') {
+            return null;
+        }
+
         $signature = self::base64UrlDecode($base64UrlSignature);
         $expectedSignature = hash_hmac('sha256', $base64UrlHeader . "." . $base64UrlPayload, self::getSecret(), true);
 

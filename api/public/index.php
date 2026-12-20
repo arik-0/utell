@@ -5,15 +5,13 @@ use Psr\Http\Message\ResponseInterface as Response;
 // ─── CORS Whitelist ────────────────────────────────────────────────────────────
 // Allowed origins configurable via ALLOWED_ORIGINS env var (comma-separated).
 // Defaults to localhost dev URLs if env var is not set.
-$defaultOrigins = 'http://localhost:5173,http://localhost:5174,http://localhost,http://127.0.0.1';
+$defaultOrigins = 'https://utell-zeta.vercel.app,http://localhost:5173,http://localhost:5174,http://localhost,http://127.0.0.1';
 $allowedOriginsRaw = getenv('ALLOWED_ORIGINS') ?: $defaultOrigins;
 $allowedOrigins = array_map('trim', explode(',', $allowedOriginsRaw));
 
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
-// Automatically permit Vercel domains (*.vercel.app) or configured origins
-$isVercelDomain = !empty($requestOrigin) && (bool)preg_match('/^https:\/\/[a-zA-Z0-9._-]+\.vercel\.app$/', $requestOrigin);
 
-if (!empty($requestOrigin) && (in_array($requestOrigin, $allowedOrigins, true) || $isVercelDomain)) {
+if (!empty($requestOrigin) && in_array($requestOrigin, $allowedOrigins, true)) {
     header("Access-Control-Allow-Origin: {$requestOrigin}");
     header("Access-Control-Allow-Credentials: true");
     header("Vary: Origin");
@@ -23,6 +21,9 @@ if (!empty($requestOrigin) && (in_array($requestOrigin, $allowedOrigins, true) |
 
 header("Allow: GET, POST, OPTIONS, PUT, DELETE");
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === "OPTIONS") {
@@ -62,8 +63,7 @@ $app->get('/', function (Request $request, Response $response, array $args) {
     return jsonResponse($response, [
         "status"  => "online",
         "service" => "U-Tell API Engine",
-        "version" => "2.0.0",
-        "env"     => getenv('APP_ENV') ?: 'development'
+        "version" => "2.0.0"
     ]);
 });
 
