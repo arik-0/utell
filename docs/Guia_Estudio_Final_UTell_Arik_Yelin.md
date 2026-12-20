@@ -1,4 +1,4 @@
-# Guía de Estudio y Defensa Final — U-TELL (v2.3 — Diciembre 2026)
+# Guía de Estudio y Defensa Final — U-TELL (v2.4 — Diciembre 2026 — Defensa Trabajo de Diploma)
 
 > [!TIP]
 > **Cómo usar esta guía (actualizada a Carpeta v2.3):** Está armada específicamente para una defensa oral de **5 a 10 minutos** ante el **Ing. Pablo Audoglio** (Localización Roca), donde la cátedra prioriza **Módulo de Seguridad, Patrones GoF y Arquitectura desacoplada**. Contiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas del tribunal** y **6) Recorrido Demo en vivo**.
@@ -157,10 +157,10 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
    > *Respuesta:* Aplicamos **Baja Lógica (*Soft Delete*)** con `estadoCuenta = 'inactivo'` en `usuarios` y `estado = 'eliminado'` en `publicaciones`. Un borrado físico rompería la integridad histórica, sesgaría los promedios del Tablero BI (que filtra `COALESCE(p.estado, 'activo') = 'activo'`) y destruiría evidencia de `log_auditoria`.
 
 6. **«¿Cómo funciona el "Eliminar para mí" en Mensajería Privada (Iteración 2)?»**
-   > *Respuesta:* Como el mensaje es una fila única en `mensajedirecto`, agregamos dos banderas booleanas unilaterales: `ocultoEmisor` y `ocultoReceptor`. Al eliminar para sí, `MensajeRepository::ocultarMensaje()` identifica si quien llama es emisor o receptor y activa únicamente su bandera, dejando el historial intacto para el otro participante y para auditoría. Además, al abrir el chat se actualiza `fechaLectura = NOW()`.
+   > *Respuesta:* Como el mensaje es una fila única en `mensajedirecto`, agregamos dos banderas booleanas unilaterales: `ocultoEmisor` y `ocultoReceptor`. Al eliminar para sí, `MensajeRepository::ocultarMensaje()` identifica si quien llama es emisor o receptor y activa únicamente su bandera, dejando el historial intacto para el otro participante y para auditoría, y refresca el hilo al instante. Además, al abrir el chat se actualiza `fechaLectura = NOW()`, que se muestra como `Leído DD/MM HH:mm` en la burbuja enviada; el polling cada 6 s mantiene la bandeja viva y `App.vue` expone el badge global de no leídos (`GET /mensajes/no-leidos`).
 
 7. **«¿Qué valida el Vínculo Habilitante en `CU12` (Enviar Mensaje)?»**
-   > *Respuesta:* `AmistadRepository::verificarVinculoHabilitante()` solo habilita el chat si existe amistad en estado `aceptada` (CU11) o si interviene un **Postulante** consultando a un perfil académico validado. Si no, responde `HTTP 403` anti-spam y la UI ofrece enviar solicitud de amistad.
+   > *Respuesta:* `AmistadRepository::verificarVinculoHabilitante()` solo habilita el chat si existe amistad en estado `aceptada` (CU11) o si interviene un **Postulante** consultando a un perfil académico validado. Si no, responde `HTTP 403` anti-spam y la UI ofrece enviar solicitud de amistad. En la demo en vivo se puede probar directo desde el botón **Mensaje** en perfiles no-amigos (`Profile.vue`) o desde la pestaña **Comunidad** dentro de *Nueva Conversación* en `MensajesView.vue`.
 
 8. **«¿Cómo aplicaste exactamente el Patrón Composite en Seguridad (`T04`)?»**
    > *Respuesta:* [`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) define `tienePermiso()` y `obtenerCodigosPermiso()`. [`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php) es la hoja atómica y [`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) es el compuesto que agrupa permisos y subgrupos mediante `idGrupoPadre` (tabla `grupos_permiso`), con control anti-ciclos (`spl_object_id`) tanto en el modelo como en `SeguridadRepository`. Un usuario puede tener múltiples grupos en `detalle_grupo_permiso`, las rutas protegidas validan permisos reales vía `SeguridadService::tienePermiso()`, la UI dibuja el árbol recursivo en [`GrupoTreeNode.vue`](file:///c:/xampp/htdocs/utell/app/src/components/GrupoTreeNode.vue) y el rol **`Dueño`** (`idRol = 7`) está protegido contra modificaciones de terceros.
@@ -169,7 +169,7 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
    > *Respuesta:* `AuditoriaRepository` registra operaciones críticas (`LOGIN`, `LOGOUT`, cambios de rol, permisos, moderación y recálculo de integridad) con usuario, fecha/hora e IP. Antes de mutar una entidad crítica serializa su estado en **`valorOriginal`**, aplica el cambio y guarda **`valorNuevo`**. Desde Moderación se filtran logs, se exportan a CSV/PDF y se puede ejecutar **recomposición de estado** (`AuditoriaRepository::recomponerDesdeAuditoria()`).
 
 10. **«¿Cómo calculan los Dígitos Verificadores (`T08`) y qué detectan?»**
-    > *Respuesta:* [`IntegridadService`](file:///c:/xampp/htdocs/utell/api/src/Services/IntegridadService.php) calcula el **DVH** por fila multiplicando el índice posicional de cada atributo (`$idxAttr + 1`) por la suma ponderada de cada carácter y su posición (`ord($c) * ($pos + 1)`), más representación canónica en **SHA-256**; y el **DVV** vertical sobre todos los DVH ordenados por tabla (almacenados en `digitos_verificadores_verticales`). Detecta tanto altas/bajas hechas directo en MySQL como intercambio de letras o columnas (`T08-01` en pruebas).
+    > *Respuesta:* [`IntegridadService`](file:///c:/xampp/htdocs/utell/api/src/Services/IntegridadService.php) separa **DVH (horizontal, por fila)** y **DVV (vertical, por tabla)** sobre `usuarios` y `publicaciones`. Para el **DVH** multiplica el índice posicional de cada atributo (`$idxAttr + 1`) por la suma ponderada de cada byte y su posición (`ord($c) * ($pos + 1)`), lo concatena con `peso:campo=base64(valor)` y aplica **SHA-256** (guardado en la columna `dvh`). Para el **DVV** concatena todos los DVH ordenados por PK junto con el total de registros y aplica **SHA-256** (guardado en `digitos_verificadores_verticales`). Así detecta tanto **alteraciones o permutaciones** dentro de una fila (`Arik` vs. `rAik` o intercambio de columnas, validado en `T08-01`) como **altas o bajas externas** de filas enteras directo en MySQL. Una vez inicializado, `sincronizarTablaSiInicializada()` recalcula automáticamente ante escrituras normales desde la app para evitar falsos positivos; `Login.vue` ejecuta el chequeo silencioso pre-login (`GET /seguridad/integridad`), y **Moderación → Respaldos** incluye la tarjeta visual **T08** para verificar y recalcular en un clic.
 
 11. **«¿Por qué Multi-idioma (`T05`) usa el Patrón Observer en vez de un JSON estático en Vue?»**
     > *Respuesta:* Carpeta Modelo pide cambio dinámico desde el sistema sin acoplar leyendas estáticas. En backend [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php) es el `Subject` que consulta las tablas `idiomas` e `idioma_leyendas` (donde el admin puede crear nuevos idiomas y textos en caliente) y notifica a los [`IObserverIdioma`](file:///c:/xampp/htdocs/utell/api/src/Models/IObserverIdioma.php), reflejándose reactivamente en el store `idioma.js` del frontend.
@@ -196,17 +196,19 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
 > [!IMPORTANT]
 > **Antes de empezar:** Abrí dos pestañas listas: **1)** la app en producción (Vercel / AlwaysData) logueada o en `/login`, y **2)** una terminal en `c:\xampp\htdocs\utell` lista para correr `c:\xampp\php\php.exe api/tests/PruebasSoftwareUAI.php`. (En local, respaldo con XAMPP + `npm run dev` por si falla internet).
 
-1. **Seguridad y Multi-idioma (`/login`, barra lateral, `HelpModal.vue`):**
+1. **Login, Chequeo Silencioso DVH/DVV y Multi-idioma (`/login`, barra lateral, `HelpModal.vue`):**
+   * Al abrir `/login`, `Login.vue` consulta silenciosamente `GET /seguridad/integridad` (`T08`): solo muestra banner de alerta si hay `409` / `integro === false`.
    * Mostrá brevemente el selector de idioma (`Observer` T05) y el modal de **Ayuda en Línea** (`D02` — [`HelpModal.vue`](file:///c:/xampp/htdocs/utell/app/src/components/HelpModal.vue)).
-   * Entrá como `Dueño` o `Administrador` explicando JWT HS256 (sin secretos en código) + Bcrypt + AES-256-GCM.
-2. **Panel de Seguridad, RBAC, Auditoría, Integridad y Backup (`/moderacion`):** *(donde más te conviene detenerte)*
+   * Entrá como `Dueño` (`arikayelin@gmail.com`) o `Administrador` explicando JWT HS256 (sin secretos en código) + Bcrypt + AES-256-GCM.
+2. **Mensajería Privada Directa — Foco TDD CORE 2 (`/mensajes` y `Profile.vue`):**
+   * Mostrá el badge global de no leídos en la barra lateral (`GET /mensajes/no-leidos`), el polling de 6 s y un chat con **`Leído DD/MM HH:mm`** (`fechaLectura`).
+   * Probá el **Vínculo Habilitante** (`CU12`) desde el botón **Mensaje** en un perfil no-amigo (`Profile.vue`) o desde la pestaña **Comunidad** de *Nueva Conversación*: `Postulante → Docente` pasa; dos no-amigos reciben `HTTP 403` anti-spam con acceso directo a solicitud de amistad (`CU11`).
+   * Mostrá **«Eliminar para mí»** (`ocultoEmisor` / `ocultoReceptor`) con refresco inmediato del hilo sin afectar al otro participante.
+3. **Panel de Seguridad, RBAC, Auditoría, Respaldos, T08 y A03 (`/moderacion`):**
    * **Roles, Grupos y Permisos:** mostrá el árbol recursivo **Composite** (`GrupoTreeNode.vue`) con `idGrupoPadre` y hojas atómicas.
    * **Usuarios y Claves / Publicaciones:** mostrálos rápido (Baja Lógica y protección de `Dueño`).
    * **Auditoría T06:** mostrá el `LOGIN` registrado y los cambios `valorOriginal -> valorNuevo` con opción de **recomposición** y exportación PDF/CSV.
-   * **Integridad T08 y Resguardo T07:** mostrá la verificación/recálculo de **DVH/DVV** y la descarga del backup `.sql` con su **`SHA-256`**.
-3. **Patrones de Negocio en Vivo (`/feed` y `/mensajes`):**
-   * En `/feed`, alterná **«Para Ti»** vs. **«Tu Red»** (`Strategy`) y mencioná la creación polimórfica de `Experiencia`/`Consulta` (`Factory Method`).
-   * En `/mensajes`, explicá la máquina de estados (`Enviado → Entregado → Leído`), `fechaLectura`, el **Vínculo Habilitante** y **«Eliminar para mí»**.
+   * **Respaldos (`T07` + `T08` + `A03`):** en una misma pestaña mostrá el backup `.sql` con huella **`SHA-256`**, la tarjeta **T08 Integridad DVH/DVV** (`usuarios` y `publicaciones` en verde con DVV activo) y la tarjeta **A03 Serialización JSON/XML** (`DOMDocument`, generación y descarga).
 4. **Tablero BI (`/dashboard`):**
    * Hacé un clic de **Nivel 1 → Nivel 2 → Nivel 3** (`DashboardFacade`) y señalá el botón **Exportar PDF**.
 5. **Cierre Técnico en Terminal (`T09`):**

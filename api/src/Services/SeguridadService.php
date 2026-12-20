@@ -146,4 +146,8 @@ class SeguridadService {
     public function generarBackupSql(?int $idActor = null): array {
         return $this->backupRepo->generarBackupSql($idActor);
     }
+
+    public function restaurarBackupSql(string $sqlContenido, ?string $sha256Esperado = null, ?string $nombreArchivo = null, ?int $idActor = null): array {
+        return $this->backupRepo->restaurarBackupSql($sqlContenido, $sha256Esperado, $nombreArchivo, $idActor);
+    }
 }

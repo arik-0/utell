@@ -454,6 +454,70 @@ $app->get('/moderacion/backup/exportar', function(Request $request, Response $re
     }
 })->add(new AuthMiddleware());
 
+// POST Restaurar Resguardo SQL (T07 — con soporte de recuperación ante BD vacía para Dueño/Admin)
+$app->post('/moderacion/backup/restaurar', function(Request $request, Response $response) {
+    $autorizado = false;
+    $rbacFallo  = false;
+
+    try {
+        $autorizado = hasAuthPermission($request, 'SYSTEM_BACKUP');
+    } catch (Throwable $e) {
+        $rbacFallo = true;
+    }
+
+    if (!$autorizado) {
+        $bdVacia = false;
+        if (!$rbacFallo) {
+            try {
+                $pdo = db::getInstance()->getConnection();
+                $cnt = (int)$pdo->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
+                $bdVacia = ($cnt === 0);
+            } catch (Throwable $e) {
+                $bdVacia = true;
+            }
+        }
+
+        if ($rbacFallo || $bdVacia) {
+            $payload = getAuthPayload($request);
+            $idRol   = (int)($payload['idRol'] ?? 0);
+            if (in_array($idRol, [1, 7], true)) {
+                $autorizado = true;
+            }
+        }
+    }
+
+    if (!$autorizado) {
+        return errorResponse($response, 'Se requieren permisos de administrador para restaurar resguardos.', 403);
+    }
+
+    $body           = $request->getParsedBody();
+    $contenidoSql   = is_array($body) && array_key_exists('contenidoSql', $body)
+        ? (string)$body['contenidoSql']
+        : (string)($request->getParam('contenidoSql') ?? '');
+    $sha256Esperado = is_array($body) && array_key_exists('sha256Esperado', $body)
+        ? (string)$body['sha256Esperado']
+        : (string)($request->getParam('sha256Esperado') ?? '');
+    $nombreArchivo  = is_array($body) && array_key_exists('nombreArchivo', $body)
+        ? (string)$body['nombreArchivo']
+        : (string)($request->getParam('nombreArchivo') ?? '');
+
+    try {
+        $resultado = SeguridadService::getInstance()->restaurarBackupSql(
+            $contenidoSql,
+            $sha256Esperado !== '' ? $sha256Esperado : null,
+            $nombreArchivo !== '' ? $nombreArchivo : null,
+            getAuthUserId($request)
+        );
+        return jsonResponse($response, $resultado);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 422);
+    } catch (Throwable $e) {
+        return errorResponse($response, 'Error al restaurar la base de datos desde el archivo SQL.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
 // GET Verificar integridad de base de datos (T08 — DVH/DVV previo al login)
 $app->get('/seguridad/integridad', function(Request $request, Response $response) {
     try {

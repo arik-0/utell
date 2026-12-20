@@ -680,6 +680,94 @@
           </div>
         </div>
 
+        <!-- T07: RESTAURACIÓN DESDE ARCHIVO SQL -->
+        <div v-if="authStore.isAdmin" class="mod-card" style="margin-top:20px;">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" style="font-size:1.1rem;">Restaurar Base de Datos desde Respaldo SQL (T07)</h3>
+              <p class="text-sm text-secondary" style="margin:4px 0 0;">
+                Carga un archivo <code>.sql</code> generado por U-Tell para reconstruir las tablas y registros tras un vaciado o incidente. Si indicás la huella <strong>SHA-256</strong>, el servidor valida que el archivo no haya sido alterado antes de ejecutarlo.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="isRestoringBackup || !restoreSqlContent"
+              @click="restaurarDesdeBackupSql"
+            >
+              {{ isRestoringBackup ? 'Restaurando BD...' : 'Restaurar Base de Datos desde SQL' }}
+            </button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              <input
+                ref="restoreFileInput"
+                type="file"
+                accept=".sql,text/plain"
+                style="display:none;"
+                @change="onSelectBackupFile"
+              />
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                :disabled="isRestoringBackup"
+                @click="restoreFileInput?.click()"
+              >
+                Seleccionar archivo .sql
+              </button>
+              <span v-if="restoreFileName" class="tag-chip font-mono">
+                {{ restoreFileName }} · {{ (restoreFileSize / 1024).toFixed(1) }} KB
+              </span>
+              <span v-else class="text-xs text-muted">
+                Ningún archivo seleccionado (máx. 15 MB).
+              </span>
+              <button
+                v-if="restoreFileName"
+                type="button"
+                class="btn btn-sm btn-secondary"
+                :disabled="isRestoringBackup"
+                @click="limpiarArchivoRestauracion"
+              >
+                Quitar
+              </button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <input
+                v-model="restoreSha256"
+                type="text"
+                class="form-input font-mono text-xs"
+                style="flex:1; min-width:260px;"
+                placeholder="Huella SHA-256 esperada (opcional — valida que el .sql no haya sido alterado)"
+                :disabled="isRestoringBackup"
+              />
+              <button
+                v-if="lastBackup?.sha256"
+                type="button"
+                class="btn btn-sm btn-secondary"
+                :disabled="isRestoringBackup"
+                @click="restoreSha256 = lastBackup.sha256"
+              >
+                Usar SHA-256 del último respaldo
+              </button>
+            </div>
+          </div>
+
+          <div v-if="lastRestore" class="sha-box font-mono text-xs" style="margin-top:12px; border-left:3px solid var(--success);">
+            <div class="status-badges" style="justify-content:flex-start; margin-bottom:6px;">
+              <span class="badge badge-success">Restauración completada</span>
+              <span v-if="lastRestore.sha256Verificado" class="badge badge-primary">SHA-256 Verificado</span>
+              <span v-if="lastRestore.integridad" class="badge" :class="lastRestore.integridad.integro ? 'badge-success' : 'badge-danger'">
+                {{ lastRestore.integridad.integro ? 'DVH/DVV OK' : 'Revisar DVH/DVV' }}
+              </span>
+            </div>
+            <div><strong>Archivo:</strong> {{ lastRestore.nombreArchivo }} · <strong>Fecha:</strong> {{ lastRestore.fechaHora }}</div>
+            <div><strong>Ejecutado:</strong> {{ lastRestore.sentenciasEjecutadas }} sentencias en {{ lastRestore.totalTablas }} tablas</div>
+            <div style="word-break:break-all;"><strong>SHA-256:</strong> {{ lastRestore.sha256 }}</div>
+          </div>
+        </div>
+
         <!-- T08: DÍGITOS VERIFICADORES DVH / DVV -->
         <div class="mod-card" style="margin-top:20px;">
           <div class="card-head">
@@ -1097,6 +1185,13 @@ const catalogoForm       = ref({})
 
 const isGeneratingBackup       = ref(false)
 const lastBackup               = ref(null)
+const restoreFileInput         = ref(null)
+const restoreFileName          = ref('')
+const restoreFileSize          = ref(0)
+const restoreSqlContent        = ref('')
+const restoreSha256            = ref('')
+const isRestoringBackup        = ref(false)
+const lastRestore              = ref(null)
 const integrityStatus          = ref(null)
 const isCheckingIntegrity      = ref(false)
 const isRecalculatingIntegrity = ref(false)
@@ -1883,6 +1978,76 @@ const generarYDescargarBackup = async () => {
     toastStore.error('Error al generar el resguardo de base de datos.')
   } finally {
     isGeneratingBackup.value = false
+  }
+}
+
+const limpiarArchivoRestauracion = () => {
+  restoreFileName.value = ''
+  restoreFileSize.value = 0
+  restoreSqlContent.value = ''
+  if (restoreFileInput.value) {
+    restoreFileInput.value.value = ''
+  }
+}
+
+const onSelectBackupFile = async (event) => {
+  const file = event?.target?.files?.[0]
+  if (!file) {
+    limpiarArchivoRestauracion()
+    return
+  }
+  const maxBytes = 15 * 1024 * 1024
+  if (file.size > maxBytes) {
+    toastStore.error('El archivo SQL supera el tamaño máximo permitido (15 MB).')
+    limpiarArchivoRestauracion()
+    return
+  }
+  try {
+    const texto = await file.text()
+    if (!texto.trim()) {
+      toastStore.error('El archivo seleccionado está vacío.')
+      limpiarArchivoRestauracion()
+      return
+    }
+    restoreFileName.value = file.name
+    restoreFileSize.value = file.size
+    restoreSqlContent.value = texto
+  } catch (e) {
+    toastStore.error('No se pudo leer el archivo SQL seleccionado.')
+    limpiarArchivoRestauracion()
+  }
+}
+
+const restaurarDesdeBackupSql = async () => {
+  if (!restoreSqlContent.value) return
+  const msg = `¿Confirmás restaurar toda la base de datos desde "${restoreFileName.value || 'backup.sql'}"?\n\nEsta operación sobrescribirá las tablas y datos actuales con el contenido del respaldo.`
+  if (!confirm(msg)) return
+
+  isRestoringBackup.value = true
+  try {
+    const res = await api.post('/moderacion/backup/restaurar', {
+      nombreArchivo: restoreFileName.value || 'backup_restaurado.sql',
+      contenidoSql: restoreSqlContent.value,
+      sha256Esperado: restoreSha256.value.trim() || ''
+    })
+    lastRestore.value = res.data
+    limpiarArchivoRestauracion()
+    restoreSha256.value = ''
+    toastStore.success(`Base restaurada: ${res.data.totalTablas} tablas (${res.data.sentenciasEjecutadas} sentencias).`)
+    await Promise.allSettled([
+      verificarIntegridad(true),
+      fetchLogs(),
+      fetchUsuarios(),
+      fetchPublicaciones(),
+      fetchGruposYPermisos(),
+      fetchCatalogos(),
+      fetchSerializados()
+    ])
+  } catch (e) {
+    const detalle = e?.response?.data?.mensaje || e?.response?.data?.error || 'Error al restaurar el respaldo SQL.'
+    toastStore.error(detalle)
+  } finally {
+    isRestoringBackup.value = false
   }
 }
 
