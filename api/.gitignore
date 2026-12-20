@@ -6,3 +6,7 @@ src/config/db-config.php
 src/config/mail-config.php
 /storage/serializados/*.json
 /storage/serializados/*.xml
+/storage/backups/*.sql
+/storage/backups/*.sha256
+/storage/backups/*/*.sql
+/storage/backups/*/*.sha256
