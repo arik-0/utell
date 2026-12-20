@@ -35,7 +35,7 @@
           <p class="welcome-sub">Ingresa a tu cuenta universitaria</p>
 
           <div v-if="integrityAlert" class="integrity-alert-banner" role="status">
-            <strong>Alerta de Integridad (T08 — DVH/DVV):</strong>
+            <strong>Alerta de Integridad (DVH/DVV):</strong>
             <span>{{ integrityAlert }}</span>
           </div>
 

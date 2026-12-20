@@ -1,7 +1,7 @@
 # Guía de Estudio y Defensa Final — U-TELL (v2.4 — Diciembre 2026 — Defensa Trabajo de Diploma)
 
 > [!TIP]
-> **Cómo usar esta guía (actualizada a Carpeta v2.3):** Está armada específicamente para una defensa oral de **5 a 10 minutos** ante el **Ing. Pablo Audoglio** (Localización Roca), donde la cátedra prioriza **Módulo de Seguridad, Patrones GoF y Arquitectura desacoplada**. Contiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas del tribunal** y **6) Recorrido Demo en vivo**.
+> **Cómo usar esta guía (actualizada a Carpeta v2.4 — TDD):** Está pensada para una charla de **5 a 10 minutos** con el **Ing. Pablo Audoglio** (Localización Roca), enfocada en **CORE 2 (Mensajería), Seguridad, Patrones GoF y Arquitectura desacoplada**. Tiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas** y **6) Recorrido Demo en vivo**.
 
 ---
 
@@ -9,13 +9,13 @@
 
 ### Minuto 0 a 1 — El Problema, Alcance y Despliegue Real (`G00`–`G02`)
 * **Qué decir:**
-  * *"Buenas tardes. Mi proyecto es **U-Tell (UT)**, una plataforma colaborativa de orientación vocacional y experiencia universitaria centrada inicialmente en Rosario y su zona de influencia."*
-  * **Motivación:** *"Hoy un aspirante elige carrera e institución con folletos o comentarios sueltos sin verificar, lo que genera desorientación y deserción temprana en el primer año."*
-  * **Producto y producción real:** *"Integra las dos iteraciones: en **Ingeniería de Software (CU1–CU11)** el muro polimórfico de Consultas y Experiencias calificadas + Dashboard BI institucional; en **Trabajo de Diploma (CU12–CU13)** la mensajería privada regulada por vínculo habilitante y visibilidad unilateral. Hoy está **desplegado en la nube** (Frontend SPA en Vercel, API REST en AlwaysData con MySQL InnoDB y CI/CD desde GitHub)."*
+  * *"Buenas tardes. Mi proyecto es **U-Tell (UT)**, una plataforma para que futuros ingresantes vean experiencias reales y hagan consultas sobre carreras y facultades, arrancando por Rosario y alrededores."*
+  * **Problema:** *"Hoy elegir carrera depende de folletos o comentarios sueltos sin verificar, lo que genera desorientación en el primer año."*
+  * **Alcance y despliegue:** *"Cubre las dos etapas: en **Ingeniería de Software (CU1–CU11)** el muro de Consultas y Experiencias calificadas más el Tablero BI; en **Trabajo de Diploma (CU12–CU13)** la mensajería privada con vínculo habilitante, lectura real y borrado unilateral. Corre en producción: front Vue 3 en Vercel, API PHP 8 en AlwaysData con MySQL InnoDB y deploy automático desde GitHub."*
 
 ### Minuto 1 a 3 — Arquitectura N-Capas, Desacoplamiento y Métricas (`T01`, `G05`)
 * **Arquitectura sin ORM:**
-  * *"Es una arquitectura Cliente-Servidor desacoplada en 5 capas lógicas: **Frontend SPA en Vue 3** (`13` vistas y `5` componentes) vía HTTPS/JSON hacia una **API REST en PHP 8 + Slim 3** (`124` endpoints en `11` módulos de rutas + `AuthMiddleware`) → **Capa de Negocio** (`14` Services, `PublicacionFactory`, `DashboardFacade`, `Strategies`) → **Dominio POO puro** (`21` clases de entidad + `IObserverIdioma`) → **Capa de Persistencia** (`13` Repositories con **PDO Prepared Statements nativos, sin ORM**) → **MySQL InnoDB (`23` tablas en 3FN)**."*
+  * *"Separé el sistema en 5 capas: **SPA Vue 3** (`13` vistas y `5` componentes) por HTTPS/JSON contra una **API REST en PHP 8 + Slim 3** (`125` endpoints en `11` módulos + `AuthMiddleware`) → **Negocio** (`14` Services, `PublicacionFactory`, `DashboardFacade`, `Strategies`) → **Dominio POO** (`21` entidades + `IObserverIdioma`) → **Persistencia** (`13` Repositories con **PDO Prepared Statements, sin ORM**) → **MySQL InnoDB (`23` tablas en 3FN)**."*
 * **Desacoplamiento (respuesta directa a la observación de clase dios / efecto telaraña):**
   * *"En la Capa de Dominio, `Usuario` hereda de `Persona` y solo referencia `Credencial`, `Ciudad` y `Rol`. No mantiene colecciones hacia `Publicacion`, `Mensaje`, `Amistad` ni `log_auditoria`, evitando el efecto telaraña; y la persistencia administrativa se separó en `SeguridadRepository`, `BackupRepository` y `ModeracionRepository` para mantener alta cohesión."*
 * **Métricas y Riesgos (en 20 segundos):**
@@ -28,8 +28,8 @@
   * *"[`CryptoService`](file:///c:/xampp/htdocs/utell/api/src/Services/CryptoService.php) (Singleton) aplica **AES-256-GCM** con prefijo `enc:v1:`, IV aleatorio de 12 bytes y authentication tag de 16 bytes para datos sensibles, detectando cualquier manipulación del ciphertext."*
 * **3. Autorización RBAC con Patrón Composite (`T04`):**
   * *"[`ComponenteSeguridad`](file:///c:/xampp/htdocs/utell/api/src/Models/ComponenteSeguridad.php) unifica hojas atómicas ([`Permiso`](file:///c:/xampp/htdocs/utell/api/src/Models/Permiso.php)) y compuestos ([`GrupoPermiso`](file:///c:/xampp/htdocs/utell/api/src/Models/GrupoPermiso.php) con `idGrupoPadre` recursivo, detección de ciclos por `spl_object_id` y asignación de múltiples grupos en `detalle_grupo_permiso`). Se valida en backend con `SeguridadService::tienePermiso()`, se renderiza como árbol recursivo (`GrupoTreeNode.vue`) en Moderación y protege al rol supremo **`Dueño`** (`idRol = 7`)."*
-* **4. Auditoría T06a/T06b, Backup T07 e Integridad DVH/DVV T08:**
-  * *"Bitácora `log_auditoria` registra `LOGIN`, `LOGOUT`, `LOGIN_INSTITUCION` y cada cambio administrativo serializando **`valorOriginal -> valorNuevo`**, con **recomposición de estado** (`AuditoriaRepository::recomponerDesdeAuditoria()`). Además, tenemos descarga de backup SQL con **`SHA-256`** (`BackupRepository`), y **Dígitos Verificadores posicionales DVH y DVV** (`IntegridadService`) que ponderan valor, posición de carácter e índice de columna para detectar altas, bajas o permutaciones hechas directo por fuera del sistema."*
+* **4. Auditoría T06a/T06b, Backup/Restore/Cron T07 e Integridad DVH/DVV T08:**
+  * *"En `log_auditoria` quedan `LOGIN`, `LOGOUT`, `LOGIN_INSTITUCION` y cada cambio administrativo con **`valorOriginal -> valorNuevo`**, y se puede revertir el registro desde la UI (`recomponerDesdeAuditoria()`). Para resguardo (`T07`) tenemos exportación SQL (`REPEATABLE READ` + `SHA-256`), **restauración en vivo desde archivo `.sql`** (`POST /moderacion/backup/restaurar`, validando hash y con modo recuperación si se vació la BD) y script CLI periódico **GFS** (`api/cron/backup_programado.php`, `7/4/12`, bloqueado por web). Por último, `IntegridadService` (`T08`) mantiene **DVH y DVV posicionales** con auto-sync ante escrituras normales."*
 
 ### Minuto 6 a 8 — Los 6 Patrones GoF y Diferenciadores Carpeta Modelo
 * *"Apliqué **6 patrones GoF** (2 por cada categoría clásica):"*
@@ -45,14 +45,14 @@
 
 ## 2. Arquitectura y Desacoplamiento (`T01` + Observación del Profesor)
 
-### Mapa Real de Capas (`v2.3`)
+### Mapa Real de Capas (`v2.4`)
 
 ```text
 [1. Presentación — Frontend SPA]   Vue 3 + Pinia + Vue Router + Axios + Chart.js (Vercel)
                                    13 vistas en app/src/views/ + 5 componentes (HelpModal, GrupoTreeNode...)
                │  HTTPS / JSON + Bearer JWT
                ▼
-[2. Exposición / Controladores]    PHP 8 + Slim 3 — 124 endpoints en 11 módulos (api/src/rutas/*.php + index.php)
+[2. Exposición / Controladores]    PHP 8 + Slim 3 — 125 endpoints en 11 módulos (api/src/rutas/*.php + index.php)
                                    + AuthMiddleware (verifica JWT HMAC-SHA256)
                │
                ▼
@@ -148,7 +148,7 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
    > *Respuesta:* Sí, porque en un modelo relacional normalizado en 3FN toda acción auditable o contenido de autor debe guardar la **FK (`idUsuario`) para garantizar integridad referencial** en MySQL (`ON DELETE/UPDATE`). Lo que había que evitar era trasladar esas flechas como acoplamiento bidireccional en memoria dentro de la clase OO `Usuario`, y eso quedó desacoplado.
 
 3. **«¿Por qué elegiste SPA + API REST en N-Capas en lugar de un monolito tradicional?»**
-   > *Respuesta:* Por Separación de Responsabilidades y reutilización. El frontend Vue 3 maneja solo estado reactivo y vistas; los `124` endpoints REST centralizan reglas en los `14` Services, seguridad JWT + RBAC y persistencia en los `13` Repositories. Cualquier cliente nuevo (web o móvil) consume la misma API sin duplicar lógica de negocio.
+   > *Respuesta:* Por Separación de Responsabilidades y reutilización. El frontend Vue 3 maneja solo estado reactivo y vistas; los `125` endpoints REST centralizan reglas en los `14` Services, seguridad JWT + RBAC y persistencia en los `13` Repositories. Cualquier cliente nuevo (web o móvil) consume la misma API sin duplicar lógica de negocio.
 
 4. **«¿Cómo prevenís Inyección SQL, robo de sesiones y exposición de secretos?»**
    > *Respuesta:* Primero, `100%` de las consultas en `Repositories` usan **PDO Prepared Statements** (`prepare()` + parámetros nombrados, sin ORM ni concatenación). Segundo, las contraseñas usan **Bcrypt** (`password_hash`/`password_verify`) y los datos sensibles soportan **AES-256-GCM** (`CryptoService`). Tercero, las sesiones usan **JWT HMAC-SHA256** validados por `AuthMiddleware`, y [`JWTService`](file:///c:/xampp/htdocs/utell/api/src/Services/JWTService.php) junto a `CryptoService` exigen `JWT_SECRET` y `APP_CRYPTO_KEY` desde entorno/`.env`/`db-config.php` sin ninguna clave hardcodeada en el repositorio.
@@ -174,8 +174,8 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
 11. **«¿Por qué Multi-idioma (`T05`) usa el Patrón Observer en vez de un JSON estático en Vue?»**
     > *Respuesta:* Carpeta Modelo pide cambio dinámico desde el sistema sin acoplar leyendas estáticas. En backend [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php) es el `Subject` que consulta las tablas `idiomas` e `idioma_leyendas` (donde el admin puede crear nuevos idiomas y textos en caliente) y notifica a los [`IObserverIdioma`](file:///c:/xampp/htdocs/utell/api/src/Models/IObserverIdioma.php), reflejándose reactivamente en el store `idioma.js` del frontend.
 
-12. **«¿Cómo resuelve `T07` el Backup y por qué usan `SHA-256`?»**
-    > *Respuesta:* [`BackupRepository::generarBackupSql()`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) exporta el volcado completo `.sql` desde las `23` tablas transaccionales, genera su huella criptográfica **`SHA-256`** para garantizar que el archivo no fue alterado antes de restaurar y registra el evento en `log_auditoria`.
+12. **«¿Cómo resuelve `T07` el Backup, la Restauración y el Respaldo Periódico?»**
+    > *Respuesta:* En [`BackupRepository`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) hay tres piezas: **1) Exportación** (`GET /moderacion/backup/exportar`): volcado `.sql` consistente (`REPEATABLE READ`) con firma **`SHA-256`** y registro `BACKUP_SISTEMA` en `log_auditoria`. **2) Restauración en vivo** (`POST /moderacion/backup/restaurar`): parsea el `.sql` carácter a carácter (`dividirSentenciasSql()`), valida `SHA-256` opcional con `hash_equals`, bloquea comandos peligrosos (`DROP DATABASE`, `USE`, `GRANT`, `INTO OUTFILE`), restablece `FOREIGN_KEY_CHECKS = 1` en `finally` y permite recuperar aunque `usuarios` esté vacío si el JWT pertenece a Dueño (`7`) o Admin (`1`). **3) Periódico GFS**: [`api/cron/backup_programado.php`](file:///c:/xampp/htdocs/utell/api/cron/backup_programado.php) corre solo por CLI/Cron (AlwaysData Scheduled Tasks, bloqueado con `403` por web y `.htaccess` en `storage/backups/`) rotando automáticamente **`7` diarios / `4` semanales / `12` mensuales**.
 
 13. **«¿Cómo aporta valor a la toma de decisiones el Tablero BI (`A02`)?»**
     > *Respuesta:* [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php) implementa **Drill-Down en 3 niveles**: Macro (ranking de universidades y semáforo `VERDE >= 4.5`, `AMARILLO >= 3.5`, `ROJO < 3.5`), Meso (desglose por Sedes y Carreras) y Micro (reseñas concretas y respuestas que explican el puntaje), filtrando publicaciones activas y permitiendo exportar el reporte completo a **PDF** y **CSV**.
@@ -208,7 +208,7 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
    * **Roles, Grupos y Permisos:** mostrá el árbol recursivo **Composite** (`GrupoTreeNode.vue`) con `idGrupoPadre` y hojas atómicas.
    * **Usuarios y Claves / Publicaciones:** mostrálos rápido (Baja Lógica y protección de `Dueño`).
    * **Auditoría T06:** mostrá el `LOGIN` registrado y los cambios `valorOriginal -> valorNuevo` con opción de **recomposición** y exportación PDF/CSV.
-   * **Respaldos (`T07` + `T08` + `A03`):** en una misma pestaña mostrá el backup `.sql` con huella **`SHA-256`**, la tarjeta **T08 Integridad DVH/DVV** (`usuarios` y `publicaciones` en verde con DVV activo) y la tarjeta **A03 Serialización JSON/XML** (`DOMDocument`, generación y descarga).
+   * **Respaldos (Backup → Vaciar/Alterar → Restore `.sql` + DVH/DVV + JSON/XML):** en una misma pestaña descargá el `.sql` (copiando su `SHA-256`), borrá datos o vaciá tablas **sin cerrar la sesión JWT**, volvé a subir ese `.sql` y restaurá en vivo (mencionando el cron GFS `api/cron/backup_programado.php`). Mostrá luego la tarjeta **DVH/DVV** en verde (`usuarios` y `publicaciones`) y la tarjeta de **Serialización JSON/XML** (`DOMDocument`).
 4. **Tablero BI (`/dashboard`):**
    * Hacé un clic de **Nivel 1 → Nivel 2 → Nivel 3** (`DashboardFacade`) y señalá el botón **Exportar PDF**.
 5. **Cierre Técnico en Terminal (`T09`):**

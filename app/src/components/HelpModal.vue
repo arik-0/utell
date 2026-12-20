@@ -41,7 +41,7 @@
       </div>
 
       <footer class="help-footer">
-        <span>Plataforma U-Tell • Orientación Universitaria (D02 Ayuda en Línea)</span>
+        <span>Plataforma U-Tell · Ayuda en Línea</span>
         <button type="button" class="btn btn-primary btn-sm" @click="close">Entendido</button>
       </footer>
     </div>

@@ -684,7 +684,7 @@
         <div v-if="authStore.isAdmin" class="mod-card" style="margin-top:20px;">
           <div class="card-head">
             <div>
-              <h3 class="card-title" style="font-size:1.1rem;">Restaurar Base de Datos desde Respaldo SQL (T07)</h3>
+              <h3 class="card-title" style="font-size:1.1rem;">Restaurar Base de Datos desde Archivo SQL</h3>
               <p class="text-sm text-secondary" style="margin:4px 0 0;">
                 Carga un archivo <code>.sql</code> generado por U-Tell para reconstruir las tablas y registros tras un vaciado o incidente. Si indicás la huella <strong>SHA-256</strong>, el servidor valida que el archivo no haya sido alterado antes de ejecutarlo.
               </p>
@@ -772,7 +772,7 @@
         <div class="mod-card" style="margin-top:20px;">
           <div class="card-head">
             <div>
-              <h3 class="card-title" style="font-size:1.1rem;">Integridad de Base de Datos (T08 — DVH / DVV)</h3>
+              <h3 class="card-title" style="font-size:1.1rem;">Integridad de Base de Datos (DVH / DVV)</h3>
               <p class="text-sm text-secondary" style="margin:4px 0 0;">
                 Verifica dígitos verificadores horizontales (por fila y posición) y verticales (por tabla) para detectar altas, bajas o alteraciones realizadas por fuera del sistema.
               </p>
@@ -817,7 +817,7 @@
         <div class="mod-card" style="margin-top:20px;">
           <div class="card-head">
             <div>
-              <h3 class="card-title" style="font-size:1.1rem;">Serialización de Auditoría y Entidades (A03)</h3>
+              <h3 class="card-title" style="font-size:1.1rem;">Serialización de Auditoría y Entidades (JSON / XML)</h3>
               <p class="text-sm text-secondary" style="margin:4px 0 0;">
                 Genera y almacena instantáneas serializadas estructuradas en formato <strong>JSON</strong> o <strong>XML (DOMDocument)</strong> desde los registros reales del sistema.
               </p>
