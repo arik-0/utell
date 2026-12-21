@@ -81,17 +81,17 @@ export const useIdiomaStore = defineStore('idioma', {
         localStorage.setItem('utell_lang', cod)
       } catch (_) {}
 
+      // Cambio inmediato en la UI antes de sincronizar leyendas desde MySQL
+      this.leyendas = cod === 'en' ? { ...FALLBACK_EN } : { ...FALLBACK_ES }
+      this.notificar()
+
       try {
         const res = await api.get(`/idiomas/${encodeURIComponent(cod)}/leyendas`)
         if (res.data && res.data.leyendas && Object.keys(res.data.leyendas).length > 0) {
-          this.leyendas = res.data.leyendas
+          this.leyendas = { ...this.leyendas, ...res.data.leyendas }
           this.notificar()
-          return
         }
       } catch (_) {}
-
-      this.leyendas = cod === 'en' ? { ...FALLBACK_EN } : { ...FALLBACK_ES }
-      this.notificar()
     },
 
     t(clave, fallback = '') {

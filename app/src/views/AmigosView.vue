@@ -2,7 +2,7 @@
   <div class="page-container amigos-page">
     <!-- Header -->
     <header class="amigos-header">
-      <button class="icon-btn" @click="router.back()" aria-label="Volver">
+      <button class="icon-btn" @click="goBack" aria-label="Volver">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       </button>
       <h1>Conexiones</h1>
@@ -139,6 +139,10 @@ import api from '../api'
 import EmptyState from '../components/EmptyState.vue'
 
 const router     = useRouter()
+const goBack = () => {
+  if (window.history.length > 1) router.back()
+  else router.push('/feed')
+}
 const authStore  = useAuthStore()
 const toastStore = useToastStore()
 

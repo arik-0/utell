@@ -3,7 +3,7 @@
     <!-- Header -->
     <header class="profile-header-bar">
       <div class="header-left">
-        <button v-if="isOtherUser" class="back-btn" @click="router.back()" aria-label="Volver">
+        <button v-if="isOtherUser" class="back-btn" @click="goBack" aria-label="Volver">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
         </button>
         <svg v-else xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -435,6 +435,10 @@ import EmptyState from '../components/EmptyState.vue'
 
 const route      = useRoute()
 const router     = useRouter()
+const goBack = () => {
+  if (window.history.length > 1) router.back()
+  else router.push('/feed')
+}
 const authStore  = useAuthStore()
 const toastStore = useToastStore()
 const themeStore = useThemeStore()

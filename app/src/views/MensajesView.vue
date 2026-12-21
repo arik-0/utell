@@ -1088,6 +1088,9 @@ onUnmounted(() => {
 
 /* Chat Input Bar */
 .chat-input-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   background: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -1101,6 +1104,8 @@ onUnmounted(() => {
 
 .chat-input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   border: 1.5px solid var(--border-light);
   border-radius: var(--radius-full);
   padding: 10px 16px;

@@ -101,11 +101,7 @@
     <!-- STAGE CONTAINER (Main Content + Right Rail centered & balanced) -->
     <div class="app-stage-container">
       <main class="app-main-content">
-        <router-view v-slot="{ Component }">
-          <transition name="fade" mode="out-in">
-            <component :is="Component" />
-          </transition>
-        </router-view>
+        <router-view />
       </main>
 
       <!-- DESKTOP RIGHT RAIL (Visible on Wide Desktop >= 1024px) -->
@@ -169,7 +165,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </div>
           <div class="fab-text">
-            <span class="fab-label">Consulta</span>
+            <span class="fab-label">{{ idiomaStore.t('action.nueva_consulta', 'Consulta') }}</span>
             <span class="fab-desc">Pregunta a la comunidad</span>
           </div>
         </router-link>
@@ -178,7 +174,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </div>
           <div class="fab-text">
-            <span class="fab-label">Experiencia</span>
+            <span class="fab-label">{{ idiomaStore.t('action.nueva_experiencia', 'Experiencia') }}</span>
             <span class="fab-desc">Califica tu facultad o carrera</span>
           </div>
         </router-link>
@@ -247,21 +243,21 @@
 
           <button type="button" class="mobile-sheet-util-btn is-danger" @click="logoutFromSheet">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Salir</span>
+            <span>{{ idiomaStore.t('action.cerrar_sesion', 'Salir') }}</span>
           </button>
         </div>
       </div>
 
       <!-- Modern Glassmorphism Bottom Tab Bar -->
       <nav class="bottom-tab-bar" v-if="showTabBar">
-        <router-link to="/feed" class="tab-item" :class="{ active: isActive('/feed') }">
+        <router-link to="/feed" class="tab-item" :class="{ active: isActive('/feed') }" @click="closeMobileDrawers">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           </div>
           <span class="tab-label">{{ idiomaStore.t('nav.feed', 'Feed') }}</span>
         </router-link>
 
-        <router-link to="/publicaciones" class="tab-item" :class="{ active: isActive('/publicaciones') }">
+        <router-link to="/publicaciones" class="tab-item" :class="{ active: isActive('/publicaciones') }" @click="closeMobileDrawers">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>
           </div>
@@ -274,7 +270,7 @@
           </button>
         </div>
 
-        <router-link to="/mensajes" class="tab-item" :class="{ active: isActive('/mensajes') }">
+        <router-link to="/mensajes" class="tab-item" :class="{ active: isActive('/mensajes') }" @click="closeMobileDrawers">
           <div class="tab-icon-wrap">
             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
             <span v-if="unreadMessagesCount > 0" class="tab-unread-dot">{{ unreadMessagesCount > 9 ? '9+' : unreadMessagesCount }}</span>
@@ -476,7 +472,7 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 680px;
+  max-width: 100%;
   height: calc(64px + env(safe-area-inset-bottom, 0px));
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(20px);
@@ -515,6 +511,7 @@ onUnmounted(() => {
   gap: 2px;
   transition: color var(--duration-fast) ease;
   position: relative;
+  touch-action: manipulation;
 }
 
 .tab-icon-wrap {
@@ -588,6 +585,7 @@ onUnmounted(() => {
   box-shadow: var(--shadow-primary);
   cursor: pointer;
   transition: all var(--duration-normal) var(--ease-spring);
+  touch-action: manipulation;
 }
 
 .plus-btn:hover {
@@ -617,7 +615,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   background-color: rgba(15, 23, 42, 0.45);
-  z-index: 900;
+  z-index: 990;
   animation: overlayIn 0.22s var(--ease-out);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -631,7 +629,7 @@ onUnmounted(() => {
 /* FAB Menu Modal */
 .fab-menu {
   position: fixed;
-  bottom: 86px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);
@@ -639,11 +637,13 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  z-index: 950;
+  z-index: 1060;
+  visibility: hidden;
   pointer-events: none;
 }
 
 .fab-menu-active {
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -815,18 +815,19 @@ onUnmounted(() => {
 .mobile-sheet-tile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-light);
   background: var(--bg-subtle);
   color: var(--text-strong);
   font-family: var(--font-family);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
   min-width: 0;
+  touch-action: manipulation;
 }
 
 .mobile-sheet-tile svg {
