@@ -143,11 +143,27 @@ class SeguridadService {
         return $this->auditoriaRepo->recomponerDesdeAuditoria($idLog, $idActor);
     }
 
-    public function generarBackupSql(?int $idActor = null): array {
-        return $this->backupRepo->generarBackupSql($idActor);
+    public function generarBackupSql(?int $idActor = null, string $tier = 'manual', bool $guardarEnServidor = true): array {
+        return $this->backupRepo->generarBackupSql($idActor, $tier, $guardarEnServidor);
     }
 
     public function restaurarBackupSql(string $sqlContenido, ?string $sha256Esperado = null, ?string $nombreArchivo = null, ?int $idActor = null): array {
         return $this->backupRepo->restaurarBackupSql($sqlContenido, $sha256Esperado, $nombreArchivo, $idActor);
+    }
+
+    public function listarCatalogoBackups(): array {
+        return $this->backupRepo->listarCatalogoBackups();
+    }
+
+    public function obtenerBackupCatalogo(string $tier, string $nombreArchivo): array {
+        return $this->backupRepo->obtenerBackupCatalogo($tier, $nombreArchivo);
+    }
+
+    public function restaurarDesdeCatalogo(string $tier, string $nombreArchivo, ?int $idActor = null): array {
+        return $this->backupRepo->restaurarDesdeCatalogo($tier, $nombreArchivo, $idActor);
+    }
+
+    public function eliminarBackupCatalogo(string $tier, string $nombreArchivo, ?int $idActor = null): array {
+        return $this->backupRepo->eliminarBackupCatalogo($tier, $nombreArchivo, $idActor);
     }
 }

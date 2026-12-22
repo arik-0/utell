@@ -440,32 +440,22 @@ $app->post('/moderacion/auditoria/{id:[0-9]+}/recomponer', function(Request $req
     }
 })->add(new AuthMiddleware());
 
-// GET Exportar Resguardo SQL
-$app->get('/moderacion/backup/exportar', function(Request $request, Response $response) {
-    if (!hasAuthPermission($request, 'SYSTEM_BACKUP')) {
-        return errorResponse($response, 'Se requieren permisos de administrador para generar resguardos.', 403);
-    }
+// Helper de autorización para operaciones de Backup/Catálogo (T07)
+if (!function_exists('autorizarOperacionBackup')) {
+    function autorizarOperacionBackup(Request $request, bool $permitirRecuperacionBdVacia = false): bool {
+        $rbacFallo = false;
+        try {
+            if (hasAuthPermission($request, 'SYSTEM_BACKUP')) {
+                return true;
+            }
+        } catch (Throwable $e) {
+            $rbacFallo = true;
+        }
 
-    try {
-        $backup = SeguridadService::getInstance()->generarBackupSql(getAuthUserId($request));
-        return jsonResponse($response, $backup);
-    } catch (Exception $e) {
-        return errorResponse($response, 'Error al generar el resguardo de base de datos.', 500, $e);
-    }
-})->add(new AuthMiddleware());
+        if (!$permitirRecuperacionBdVacia) {
+            return false;
+        }
 
-// POST Restaurar Resguardo SQL (T07 — con soporte de recuperación ante BD vacía para Dueño/Admin)
-$app->post('/moderacion/backup/restaurar', function(Request $request, Response $response) {
-    $autorizado = false;
-    $rbacFallo  = false;
-
-    try {
-        $autorizado = hasAuthPermission($request, 'SYSTEM_BACKUP');
-    } catch (Throwable $e) {
-        $rbacFallo = true;
-    }
-
-    if (!$autorizado) {
         $bdVacia = false;
         if (!$rbacFallo) {
             try {
@@ -480,13 +470,100 @@ $app->post('/moderacion/backup/restaurar', function(Request $request, Response $
         if ($rbacFallo || $bdVacia) {
             $payload = getAuthPayload($request);
             $idRol   = (int)($payload['idRol'] ?? 0);
-            if (in_array($idRol, [1, 7], true)) {
-                $autorizado = true;
-            }
+            return in_array($idRol, [1, 7], true);
         }
+
+        return false;
+    }
+}
+
+// GET Exportar Resguardo SQL (guarda archivo físico en catálogo manual + devuelve SQL)
+$app->get('/moderacion/backup/exportar', function(Request $request, Response $response) {
+    if (!autorizarOperacionBackup($request, false)) {
+        return errorResponse($response, 'Se requieren permisos de administrador para generar resguardos.', 403);
     }
 
-    if (!$autorizado) {
+    try {
+        $backup = SeguridadService::getInstance()->generarBackupSql(getAuthUserId($request), 'manual', true);
+        return jsonResponse($response, $backup);
+    } catch (Exception $e) {
+        return errorResponse($response, 'Error al generar el resguardo de base de datos.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// GET Listar catálogo físico de respaldos en servidor (T07)
+$app->get('/moderacion/backup/catalogo', function(Request $request, Response $response) {
+    if (!autorizarOperacionBackup($request, true)) {
+        return errorResponse($response, 'Se requieren permisos de administrador para consultar el catálogo de resguardos.', 403);
+    }
+
+    try {
+        return jsonResponse($response, SeguridadService::getInstance()->listarCatalogoBackups());
+    } catch (Throwable $e) {
+        return errorResponse($response, 'Error al consultar el catálogo de resguardos.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// GET Descargar respaldo específico desde el catálogo físico del servidor (T07)
+$app->get('/moderacion/backup/catalogo/{tier:[a-z]+}/{archivo:[a-zA-Z0-9_.-]+}', function(Request $request, Response $response, array $args) {
+    if (!autorizarOperacionBackup($request, true)) {
+        return errorResponse($response, 'Se requieren permisos de administrador para descargar resguardos del catálogo.', 403);
+    }
+
+    try {
+        $res = SeguridadService::getInstance()->obtenerBackupCatalogo((string)$args['tier'], (string)$args['archivo']);
+        return jsonResponse($response, $res);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 404);
+    } catch (Throwable $e) {
+        return errorResponse($response, 'Error al leer el respaldo del catálogo.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// POST Restaurar base de datos desde un archivo físico del catálogo del servidor (T07)
+$app->post('/moderacion/backup/catalogo/restaurar', function(Request $request, Response $response) {
+    if (!autorizarOperacionBackup($request, true)) {
+        return errorResponse($response, 'Se requieren permisos de administrador para restaurar resguardos del catálogo.', 403);
+    }
+
+    $tier          = (string)($request->getParam('tier') ?? '');
+    $nombreArchivo = (string)($request->getParam('nombreArchivo') ?? '');
+
+    try {
+        $res = SeguridadService::getInstance()->restaurarDesdeCatalogo($tier, $nombreArchivo, getAuthUserId($request));
+        return jsonResponse($response, $res);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 422);
+    } catch (Throwable $e) {
+        return errorResponse($response, 'Error al restaurar desde el catálogo de resguardos.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// DELETE Eliminar respaldo del catálogo y sus archivos físicos (T07)
+$app->delete('/moderacion/backup/catalogo/{tier:[a-z]+}/{archivo:[a-zA-Z0-9_.-]+}', function(Request $request, Response $response, array $args) {
+    if (!autorizarOperacionBackup($request, false)) {
+        return errorResponse($response, 'Se requieren permisos de administrador para eliminar resguardos del catálogo.', 403);
+    }
+
+    try {
+        $res = SeguridadService::getInstance()->eliminarBackupCatalogo((string)$args['tier'], (string)$args['archivo'], getAuthUserId($request));
+        return jsonResponse($response, $res);
+    } catch (InvalidArgumentException $e) {
+        return errorResponse($response, $e->getMessage(), 400);
+    } catch (DomainException $e) {
+        return errorResponse($response, $e->getMessage(), 404);
+    } catch (Throwable $e) {
+        return errorResponse($response, 'Error al eliminar el respaldo del catálogo.', 500, $e);
+    }
+})->add(new AuthMiddleware());
+
+// POST Restaurar Resguardo SQL (T07 — con soporte de recuperación ante BD vacía para Dueño/Admin)
+$app->post('/moderacion/backup/restaurar', function(Request $request, Response $response) {
+    if (!autorizarOperacionBackup($request, true)) {
         return errorResponse($response, 'Se requieren permisos de administrador para restaurar resguardos.', 403);
     }
 

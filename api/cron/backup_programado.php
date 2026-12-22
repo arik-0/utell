@@ -88,45 +88,37 @@ require_once dirname(__DIR__) . '/src/Repositories/BackupRepository.php';
 try {
     $inicio = microtime(true);
     $repo   = new BackupRepository();
-    $backup = $repo->generarBackupSql(null);
+    $backup = $repo->generarBackupSql(null, $tier, false);
 
-    if (@file_put_contents($rutaSql, $backup['contenidoSql'], LOCK_EX) === false) {
-        throw new RuntimeException("No se pudo escribir el archivo SQL: {$rutaSql}");
-    }
+    $meta = [
+        'tier'           => $tier,
+        'nombreArchivo'  => $nombreSql,
+        'fechaHora'      => $backup['fechaHora'],
+        'tamanioBytes'   => $backup['tamanioBytes'],
+        'totalTablas'    => $backup['totalTablas'],
+        'totalRegistros' => $backup['totalRegistros'],
+        'sha256'         => $backup['sha256'],
+        'idActor'        => null,
+        'origen'         => 'cron',
+    ];
+    $guardado = $repo->guardarArchivosFisicos(
+        $tier,
+        $nombreSql,
+        $backup['contenidoSql'],
+        $backup['sha256'],
+        $meta,
+        $limiteRetencion
+    );
+    $rotacion = $guardado['rotacion'] ?? ['conservados' => 1, 'eliminados' => 0];
 
-    $lineaSha = "{$backup['sha256']}  {$nombreSql}\n";
-    if (@file_put_contents($rutaSha, $lineaSha, LOCK_EX) === false) {
-        @unlink($rutaSql);
-        throw new RuntimeException("No se pudo escribir el archivo SHA-256: {$rutaSha}");
-    }
-
-    // Rotación GFS: ordenar del más nuevo al más viejo y eliminar excedentes
-    $archivosSql = glob($tierDir . DIRECTORY_SEPARATOR . '*.sql') ?: [];
-    usort($archivosSql, static function (string $a, string $b): int {
-        $cmp = filemtime($b) <=> filemtime($a);
-        return $cmp !== 0 ? $cmp : strcmp(basename($b), basename($a));
-    });
-
-    $eliminados = 0;
-    if (count($archivosSql) > $limiteRetencion) {
-        foreach (array_slice($archivosSql, $limiteRetencion) as $viejoSql) {
-            if (@unlink($viejoSql)) {
-                $eliminados++;
-            }
-            $viejoSha = $viejoSql . '.sha256';
-            if (is_file($viejoSha)) {
-                @unlink($viejoSha);
-            }
-        }
-    }
-
-    $duracionMs = (int)round((microtime(true) - $inicio) * 1000);
-    $kb         = number_format($backup['tamanioBytes'] / 1024, 2, '.', '');
-    $conservados = min(count($archivosSql), $limiteRetencion);
+    $duracionMs  = (int)round((microtime(true) - $inicio) * 1000);
+    $kb          = number_format($backup['tamanioBytes'] / 1024, 2, '.', '');
+    $conservados = $rotacion['conservados'];
+    $eliminados  = $rotacion['eliminados'];
 
     echo "[OK] Respaldo periódico GFS completado en {$duracionMs} ms\n";
     echo "  Tier:        {$tier} (retención: {$limiteRetencion})\n";
-    echo "  Archivo:     {$rutaSql} ({$kb} KB)\n";
+    echo "  Archivo:     {$guardado['rutaSql']} ({$kb} KB)\n";
     echo "  Tablas:      {$backup['totalTablas']} | Registros: {$backup['totalRegistros']}\n";
     echo "  SHA-256:     {$backup['sha256']}\n";
     echo "  Rotación:    {$conservados} conservados | {$eliminados} eliminados\n";

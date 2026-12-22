@@ -7,21 +7,175 @@ require_once __DIR__ . '/../Services/IntegridadService.php';
  * Repositorio dedicado al Resguardo y Verificación de Integridad (Punto T07).
  */
 class BackupRepository {
-    private $db;
+    public const TIERS_VALIDOS = ['manual', 'diario', 'semanal', 'mensual'];
+    public const LIMITE_MANUAL = 15;
 
-    public function __construct() {
-        $this->db = db::getInstance()->getConnection();
+    private $db = null;
+    private string $baseBackupsDir;
+
+    public function __construct($pdo = null, ?string $baseBackupsDir = null) {
+        $this->db = $pdo;
+        $this->baseBackupsDir = $baseBackupsDir !== null && $baseBackupsDir !== ''
+            ? rtrim($baseBackupsDir, "/\\")
+            : (dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+    }
+
+    private function getDb() {
+        if ($this->db === null) {
+            $this->db = db::getInstance()->getConnection();
+        }
+        return $this->db;
+    }
+
+    public static function validarTier(string $tier): string {
+        $tierNorm = strtolower(trim($tier));
+        if (!in_array($tierNorm, self::TIERS_VALIDOS, true)) {
+            throw new InvalidArgumentException("Nivel de respaldo inválido '{$tier}'. Valores permitidos: " . implode(', ', self::TIERS_VALIDOS) . '.');
+        }
+        return $tierNorm;
+    }
+
+    /**
+     * Valida nivel y nombre de archivo contra path traversal.
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function validarTierYArchivo(string $tier, string $nombreArchivo): array {
+        $tierNorm = self::validarTier($tier);
+        $archivoNorm = trim($nombreArchivo);
+        if (
+            $archivoNorm === ''
+            || basename($archivoNorm) !== $archivoNorm
+            || strpos($archivoNorm, '..') !== false
+            || strpos($archivoNorm, '/') !== false
+            || strpos($archivoNorm, '\\') !== false
+            || !preg_match('/^[a-zA-Z0-9_-]+\.sql$/', $archivoNorm)
+        ) {
+            throw new InvalidArgumentException('Nombre de archivo de respaldo inválido.');
+        }
+
+        $rutaSql = $this->baseBackupsDir . DIRECTORY_SEPARATOR . $tierNorm . DIRECTORY_SEPARATOR . $archivoNorm;
+        return [$tierNorm, $archivoNorm, $rutaSql];
+    }
+
+    private static function leerSha256DesdeArchivo(string $rutaSha): string {
+        if (!is_file($rutaSha)) {
+            return '';
+        }
+        $contenido = @file_get_contents($rutaSha);
+        if ($contenido === false) {
+            return '';
+        }
+        if (preg_match('/^([a-fA-F0-9]{64})\b/', trim($contenido), $m)) {
+            return strtolower($m[1]);
+        }
+        return '';
+    }
+
+    private static function leerMetadatos(string $rutaMeta): ?array {
+        if (!is_file($rutaMeta)) {
+            return null;
+        }
+        $contenido = @file_get_contents($rutaMeta);
+        if ($contenido === false || trim($contenido) === '') {
+            return null;
+        }
+        $dec = json_decode($contenido, true);
+        return is_array($dec) ? $dec : null;
+    }
+
+    /**
+     * Rota archivos físicos antiguos dentro de un nivel, eliminando .sql, .sha256 y .meta.json excedentes.
+     */
+    public static function rotarArchivosEnDirectorio(string $tierDir, int $limiteRetencion): array {
+        $archivosSql = glob($tierDir . DIRECTORY_SEPARATOR . '*.sql') ?: [];
+        usort($archivosSql, static function (string $a, string $b): int {
+            $cmp = filemtime($b) <=> filemtime($a);
+            return $cmp !== 0 ? $cmp : strcmp(basename($b), basename($a));
+        });
+
+        $eliminados = 0;
+        if (count($archivosSql) > $limiteRetencion) {
+            foreach (array_slice($archivosSql, $limiteRetencion) as $viejoSql) {
+                if (@unlink($viejoSql)) {
+                    $eliminados++;
+                }
+                foreach ([$viejoSql . '.sha256', $viejoSql . '.meta.json'] as $extra) {
+                    if (is_file($extra)) {
+                        @unlink($extra);
+                    }
+                }
+            }
+        }
+
+        return [
+            'conservados' => min(count($archivosSql), $limiteRetencion),
+            'eliminados'  => $eliminados,
+        ];
+    }
+
+    /**
+     * Persiste físicamente un respaldo (.sql, .sha256 y .meta.json) en el catálogo del servidor.
+     */
+    public function guardarArchivosFisicos(
+        string $tier,
+        string $nombreArchivo,
+        string $contenidoSql,
+        string $sha256,
+        array $metadatos,
+        ?int $limiteRotacion = null
+    ): array {
+        [$tierNorm, $archivoNorm, $rutaSql] = $this->validarTierYArchivo($tier, $nombreArchivo);
+        $tierDir = dirname($rutaSql);
+
+        if (!is_dir($tierDir) && !@mkdir($tierDir, 0750, true) && !is_dir($tierDir)) {
+            throw new RuntimeException("No se pudo crear el directorio de respaldos: {$tierDir}");
+        }
+
+        if (@file_put_contents($rutaSql, $contenidoSql, LOCK_EX) === false) {
+            throw new RuntimeException("No se pudo escribir el archivo SQL: {$rutaSql}");
+        }
+
+        $rutaSha = $rutaSql . '.sha256';
+        $lineaSha = strtolower(trim($sha256)) . "  {$archivoNorm}\n";
+        if (@file_put_contents($rutaSha, $lineaSha, LOCK_EX) === false) {
+            @unlink($rutaSql);
+            throw new RuntimeException("No se pudo escribir el archivo SHA-256: {$rutaSha}");
+        }
+
+        $rutaMeta = $rutaSql . '.meta.json';
+        $metaJson = json_encode($metadatos, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        if ($metaJson !== false) {
+            @file_put_contents($rutaMeta, $metaJson . "\n", LOCK_EX);
+        }
+
+        $rotacion = null;
+        if ($limiteRotacion !== null && $limiteRotacion > 0) {
+            $rotacion = self::rotarArchivosEnDirectorio($tierDir, $limiteRotacion);
+        }
+
+        return [
+            'tier'         => $tierNorm,
+            'nombreArchivo'=> $archivoNorm,
+            'rutaSql'      => $rutaSql,
+            'rutaSha'      => $rutaSha,
+            'rutaMeta'     => $rutaMeta,
+            'rutaServidor' => "storage/backups/{$tierNorm}/{$archivoNorm}",
+            'rotacion'     => $rotacion,
+        ];
     }
 
     /**
      * Genera un volcado SQL completo dentro de una transacción consistente (REPEATABLE READ)
-     * acompañado de firma criptográfica SHA-256.
+     * acompañado de firma criptográfica SHA-256 y persistencia opcional en el catálogo del servidor.
      */
-    public function generarBackupSql(?int $idActor = null): array {
-        $fecha = date('Y-m-d H:i:s');
+    public function generarBackupSql(?int $idActor = null, string $tier = 'manual', bool $guardarEnServidor = true): array {
+        $tierNorm = self::validarTier($tier);
+        $db       = $this->getDb();
+        $fecha    = date('Y-m-d H:i:s');
         $sqlDump  = "-- ============================================================================\n";
         $sqlDump .= "-- U-TELL — RESGUARDO TRANSACCIONAL DE BASE DE DATOS\n";
         $sqlDump .= "-- Fecha de generación: {$fecha}\n";
+        $sqlDump .= "-- Nivel GFS: {$tierNorm}\n";
         $sqlDump .= "-- Generado por Usuario ID: " . ($idActor ?? 0) . "\n";
         $sqlDump .= "-- ============================================================================\n\n";
         $sqlDump .= "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n\n";
@@ -32,20 +186,20 @@ class BackupRepository {
 
         $inTransaction = false;
         try {
-            $this->db->exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
-            $inTransaction = $this->db->beginTransaction();
+            $db->exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+            $inTransaction = $db->beginTransaction();
         } catch (Exception $e) {
             $inTransaction = false;
         }
 
         try {
-            $stmtTables = $this->db->query("SHOW TABLES");
+            $stmtTables = $db->query("SHOW TABLES");
             while ($row = $stmtTables->fetch(PDO::FETCH_NUM)) {
                 $tablas[] = $row[0];
             }
 
             foreach ($tablas as $tabla) {
-                $stmtCreate = $this->db->query("SHOW CREATE TABLE `{$tabla}`");
+                $stmtCreate = $db->query("SHOW CREATE TABLE `{$tabla}`");
                 $createRow  = $stmtCreate->fetch(PDO::FETCH_NUM);
                 $createSql  = $createRow[1] ?? '';
 
@@ -53,7 +207,7 @@ class BackupRepository {
                 $sqlDump .= "DROP TABLE IF EXISTS `{$tabla}`;\n";
                 $sqlDump .= $createSql . ";\n\n";
 
-                $stmtRows = $this->db->query("SELECT * FROM `{$tabla}`");
+                $stmtRows = $db->query("SELECT * FROM `{$tabla}`");
                 $rows     = $stmtRows->fetchAll(PDO::FETCH_ASSOC);
                 $count    = count($rows);
                 $totalRegistros += $count;
@@ -63,11 +217,11 @@ class BackupRepository {
                     $sqlDump .= "-- Datos de tabla `{$tabla}` ({$count} registros)\n";
                     foreach ($rows as $r) {
                         $cols = array_map(fn($c) => "`{$c}`", array_keys($r));
-                        $vals = array_map(function($v) {
+                        $vals = array_map(function($v) use ($db) {
                             if ($v === null) {
                                 return 'NULL';
                             }
-                            return $this->db->quote((string)$v);
+                            return $db->quote((string)$v);
                         }, array_values($r));
                         $sqlDump .= "INSERT INTO `{$tabla}` (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ");\n";
                     }
@@ -75,12 +229,12 @@ class BackupRepository {
                 }
             }
 
-            if ($inTransaction && $this->db->inTransaction()) {
-                $this->db->commit();
+            if ($inTransaction && $db->inTransaction()) {
+                $db->commit();
             }
         } catch (Throwable $e) {
-            if ($inTransaction && $this->db->inTransaction()) {
-                $this->db->rollBack();
+            if ($inTransaction && $db->inTransaction()) {
+                $db->rollBack();
             }
             throw $e;
         }
@@ -89,27 +243,249 @@ class BackupRepository {
         $sqlDump .= "-- Dump completed on {$fecha}\n";
 
         $sha256        = hash('sha256', $sqlDump);
-        $nombreArchivo = 'utell_backup_' . date('Ymd_His') . '.sql';
+        $nombreArchivo = "utell_backup_{$tierNorm}_" . date('Ymd_His') . '.sql';
+        $tamanioBytes  = strlen($sqlDump);
 
-        (new AuditoriaRepository())->registrar(
-            $idActor,
-            'BACKUP_SISTEMA',
-            "Resguardo SQL completo generado ({$nombreArchivo}). Tablas: " . count($tablas) . ", Registros: {$totalRegistros}. SHA-256: " . substr($sha256, 0, 16) . "...",
-            'sistema',
-            null,
-            null,
-            json_encode(['archivo' => $nombreArchivo, 'tablas' => count($tablas), 'registros' => $totalRegistros, 'sha256' => $sha256])
-        );
+        $guardadoEnServidor = false;
+        $rutaServidor       = "storage/backups/{$tierNorm}/{$nombreArchivo}";
+        if ($guardarEnServidor) {
+            try {
+                $meta = [
+                    'tier'           => $tierNorm,
+                    'nombreArchivo'  => $nombreArchivo,
+                    'fechaHora'      => $fecha,
+                    'tamanioBytes'   => $tamanioBytes,
+                    'totalTablas'    => count($tablas),
+                    'totalRegistros' => $totalRegistros,
+                    'sha256'         => $sha256,
+                    'idActor'        => $idActor,
+                ];
+                $limite = $tierNorm === 'manual' ? self::LIMITE_MANUAL : null;
+                $this->guardarArchivosFisicos($tierNorm, $nombreArchivo, $sqlDump, $sha256, $meta, $limite);
+                $guardadoEnServidor = true;
+            } catch (Throwable $e) {
+                error_log('BackupRepository::generarBackupSql persistencia física: ' . $e->getMessage());
+            }
+        }
+
+        try {
+            (new AuditoriaRepository())->registrar(
+                $idActor,
+                'BACKUP_SISTEMA',
+                "Resguardo SQL completo generado ({$nombreArchivo}, nivel {$tierNorm}). Tablas: " . count($tablas) . ", Registros: {$totalRegistros}. SHA-256: " . substr($sha256, 0, 16) . "...",
+                'sistema',
+                null,
+                null,
+                json_encode([
+                    'tier'               => $tierNorm,
+                    'archivo'            => $nombreArchivo,
+                    'tablas'             => count($tablas),
+                    'registros'          => $totalRegistros,
+                    'sha256'             => $sha256,
+                    'guardadoEnServidor' => $guardadoEnServidor,
+                    'rutaServidor'       => $guardadoEnServidor ? $rutaServidor : null,
+                ], JSON_UNESCAPED_UNICODE)
+            );
+        } catch (Throwable $e) {
+            error_log('BackupRepository::generarBackupSql auditoría: ' . $e->getMessage());
+        }
 
         return [
-            'nombreArchivo'  => $nombreArchivo,
-            'fechaHora'      => $fecha,
-            'totalTablas'    => count($tablas),
-            'totalRegistros' => $totalRegistros,
-            'resumenTablas'  => $resumenTablas,
-            'sha256'         => $sha256,
-            'tamanioBytes'   => strlen($sqlDump),
-            'contenidoSql'   => $sqlDump
+            'tier'               => $tierNorm,
+            'nombreArchivo'      => $nombreArchivo,
+            'fechaHora'          => $fecha,
+            'totalTablas'        => count($tablas),
+            'totalRegistros'     => $totalRegistros,
+            'resumenTablas'      => $resumenTablas,
+            'sha256'             => $sha256,
+            'tamanioBytes'       => $tamanioBytes,
+            'guardadoEnServidor' => $guardadoEnServidor,
+            'rutaServidor'       => $guardadoEnServidor ? $rutaServidor : null,
+            'contenidoSql'       => $sqlDump,
+        ];
+    }
+
+    /**
+     * Lista todos los respaldos físicos alojados en el catálogo del servidor (manual, diario, semanal, mensual)
+     * verificando en tiempo real su integridad contra la firma SHA-256 asociada.
+     */
+    public function listarCatalogoBackups(): array {
+        $items = [];
+        $espacioTotalBytes = 0;
+
+        foreach (self::TIERS_VALIDOS as $tier) {
+            $tierDir = $this->baseBackupsDir . DIRECTORY_SEPARATOR . $tier;
+            if (!is_dir($tierDir)) {
+                continue;
+            }
+            $archivosSql = glob($tierDir . DIRECTORY_SEPARATOR . '*.sql') ?: [];
+            foreach ($archivosSql as $rutaSql) {
+                if (!is_file($rutaSql)) {
+                    continue;
+                }
+                $nombre = basename($rutaSql);
+                if (!preg_match('/^[a-zA-Z0-9_-]+\.sql$/', $nombre)) {
+                    continue;
+                }
+
+                $size = (int)(@filesize($rutaSql) ?: 0);
+                $mtime = (int)(@filemtime($rutaSql) ?: time());
+                $espacioTotalBytes += $size;
+
+                $meta = self::leerMetadatos($rutaSql . '.meta.json');
+                $shaArchivo = self::leerSha256DesdeArchivo($rutaSql . '.sha256');
+                $shaMeta = is_array($meta) && !empty($meta['sha256']) ? strtolower(trim((string)$meta['sha256'])) : '';
+                $shaEsperado = $shaArchivo !== '' ? $shaArchivo : $shaMeta;
+                $shaActual = (string)(@hash_file('sha256', $rutaSql) ?: '');
+                $tieneFirma = ($shaEsperado !== '');
+                $integro = $tieneFirma ? ($shaActual !== '' && hash_equals($shaEsperado, strtolower($shaActual))) : true;
+
+                $items[] = [
+                    'id'                  => "{$tier}/{$nombre}",
+                    'tier'                => $tier,
+                    'nombreArchivo'       => $nombre,
+                    'rutaServidor'        => "storage/backups/{$tier}/{$nombre}",
+                    'fechaHora'           => is_array($meta) && !empty($meta['fechaHora']) ? (string)$meta['fechaHora'] : date('Y-m-d H:i:s', $mtime),
+                    'mtime'               => $mtime,
+                    'tamanioBytes'        => $size,
+                    'totalTablas'         => is_array($meta) && isset($meta['totalTablas']) ? (int)$meta['totalTablas'] : null,
+                    'totalRegistros'      => is_array($meta) && isset($meta['totalRegistros']) ? (int)$meta['totalRegistros'] : null,
+                    'sha256'              => $shaActual,
+                    'sha256Esperado'      => $tieneFirma ? $shaEsperado : $shaActual,
+                    'tieneFirmaSha256'    => $tieneFirma,
+                    'archivoFisicoExiste' => true,
+                    'integro'             => $integro,
+                ];
+            }
+        }
+
+        usort($items, static function (array $a, array $b): int {
+            $cmp = $b['mtime'] <=> $a['mtime'];
+            return $cmp !== 0 ? $cmp : strcmp($b['nombreArchivo'], $a['nombreArchivo']);
+        });
+
+        return [
+            'totalArchivos'     => count($items),
+            'espacioTotalBytes' => $espacioTotalBytes,
+            'items'             => $items,
+        ];
+    }
+
+    /**
+     * Obtiene el contenido de un archivo físico del catálogo validando su firma SHA-256.
+     */
+    public function obtenerBackupCatalogo(string $tier, string $nombreArchivo): array {
+        [$tierNorm, $archivoNorm, $rutaSql] = $this->validarTierYArchivo($tier, $nombreArchivo);
+        if (!is_file($rutaSql)) {
+            throw new DomainException('El archivo físico solicitado no existe en el catálogo.');
+        }
+
+        $sql = @file_get_contents($rutaSql);
+        if ($sql === false) {
+            throw new RuntimeException('No se pudo leer el archivo físico de respaldo.');
+        }
+
+        $shaActual = hash('sha256', $sql);
+        $shaEsperado = self::leerSha256DesdeArchivo($rutaSql . '.sha256');
+        if ($shaEsperado === '') {
+            $meta = self::leerMetadatos($rutaSql . '.meta.json');
+            if (is_array($meta) && !empty($meta['sha256'])) {
+                $shaEsperado = strtolower(trim((string)$meta['sha256']));
+            }
+        }
+
+        if ($shaEsperado !== '' && !hash_equals($shaEsperado, strtolower($shaActual))) {
+            throw new DomainException('El archivo físico presenta alteración en su firma SHA-256. Descarga bloqueada por seguridad.');
+        }
+
+        return [
+            'tier'          => $tierNorm,
+            'nombreArchivo' => $archivoNorm,
+            'tamanioBytes'  => strlen($sql),
+            'sha256'        => $shaActual,
+            'contenidoSql'  => $sql,
+        ];
+    }
+
+    /**
+     * Restaura la base de datos directamente desde un respaldo físico del catálogo del servidor.
+     */
+    public function restaurarDesdeCatalogo(string $tier, string $nombreArchivo, ?int $idActor = null): array {
+        [$tierNorm, $archivoNorm, $rutaSql] = $this->validarTierYArchivo($tier, $nombreArchivo);
+        if (!is_file($rutaSql)) {
+            throw new DomainException('El archivo físico solicitado no existe en el catálogo.');
+        }
+
+        $sql = @file_get_contents($rutaSql);
+        if ($sql === false) {
+            throw new RuntimeException('No se pudo leer el archivo físico de respaldo.');
+        }
+
+        $shaEsperado = self::leerSha256DesdeArchivo($rutaSql . '.sha256');
+        if ($shaEsperado === '') {
+            $meta = self::leerMetadatos($rutaSql . '.meta.json');
+            if (is_array($meta) && !empty($meta['sha256'])) {
+                $shaEsperado = strtolower(trim((string)$meta['sha256']));
+            }
+        }
+
+        $resultado = $this->restaurarBackupSql(
+            $sql,
+            $shaEsperado !== '' ? $shaEsperado : null,
+            $archivoNorm,
+            $idActor
+        );
+        $resultado['origen'] = "catalogo:{$tierNorm}";
+        $resultado['tier'] = $tierNorm;
+        return $resultado;
+    }
+
+    /**
+     * Elimina un respaldo del catálogo y borra sus archivos físicos asociados (.sql, .sha256, .meta.json).
+     */
+    public function eliminarBackupCatalogo(string $tier, string $nombreArchivo, ?int $idActor = null, bool $auditar = true): array {
+        [$tierNorm, $archivoNorm, $rutaSql] = $this->validarTierYArchivo($tier, $nombreArchivo);
+        if (!is_file($rutaSql)) {
+            throw new DomainException('El archivo físico solicitado no existe en el catálogo.');
+        }
+
+        $tamanio = (int)(@filesize($rutaSql) ?: 0);
+        $sha = self::leerSha256DesdeArchivo($rutaSql . '.sha256');
+
+        if (!@unlink($rutaSql)) {
+            throw new RuntimeException('No se pudo eliminar el archivo físico SQL del servidor.');
+        }
+        foreach ([$rutaSql . '.sha256', $rutaSql . '.meta.json'] as $extra) {
+            if (is_file($extra)) {
+                @unlink($extra);
+            }
+        }
+
+        if ($auditar) {
+            try {
+                (new AuditoriaRepository())->registrar(
+                    $idActor,
+                    'ELIMINAR_BACKUP_CATALOGO',
+                    "Resguardo físico eliminado del catálogo ({$tierNorm}/{$archivoNorm}).",
+                    'sistema',
+                    null,
+                    json_encode([
+                        'tier'         => $tierNorm,
+                        'archivo'      => $archivoNorm,
+                        'tamanioBytes' => $tamanio,
+                        'sha256'       => $sha !== '' ? $sha : null,
+                    ], JSON_UNESCAPED_UNICODE),
+                    null
+                );
+            } catch (Throwable $e) {
+                error_log('BackupRepository::eliminarBackupCatalogo auditoría: ' . $e->getMessage());
+            }
+        }
+
+        return [
+            'success'       => true,
+            'tier'          => $tierNorm,
+            'nombreArchivo' => $archivoNorm,
         ];
     }
 
@@ -327,14 +703,15 @@ class BackupRepository {
 
         $sentenciasEjecutadas = 0;
         $tablasSet            = [];
+        $db                   = $this->getDb();
 
         // No se usa beginTransaction porque DDL (DROP/CREATE TABLE) en MySQL produce commit implícito
-        $this->db->exec("SET NAMES utf8mb4");
-        $this->db->exec("SET FOREIGN_KEY_CHECKS = 0");
+        $db->exec("SET NAMES utf8mb4");
+        $db->exec("SET FOREIGN_KEY_CHECKS = 0");
 
         try {
             foreach ($sentencias as $stmt) {
-                $this->db->exec($stmt);
+                $db->exec($stmt);
                 $sentenciasEjecutadas++;
                 if (preg_match('/^\s*(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|INSERT\s+(?:IGNORE\s+)?INTO)\s+`?([a-zA-Z0-9_]+)`?/i', $stmt, $m)) {
                     $tablasSet[$m[1]] = true;
@@ -342,7 +719,7 @@ class BackupRepository {
             }
         } finally {
             try {
-                $this->db->exec("SET FOREIGN_KEY_CHECKS = 1");
+                $db->exec("SET FOREIGN_KEY_CHECKS = 1");
             } catch (Throwable $ignored) {}
         }
 

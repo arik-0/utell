@@ -8,5 +8,7 @@ src/config/mail-config.php
 /storage/serializados/*.xml
 /storage/backups/*.sql
 /storage/backups/*.sha256
+/storage/backups/*.meta.json
 /storage/backups/*/*.sql
 /storage/backups/*/*.sha256
+/storage/backups/*/*.meta.json

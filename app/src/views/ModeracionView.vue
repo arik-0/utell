@@ -680,6 +680,108 @@
           </div>
         </div>
 
+        <!-- CATÁLOGO DE COPIAS DE SEGURIDAD Y ARCHIVOS FÍSICOS EN SERVIDOR -->
+        <div v-if="authStore.isAdmin" class="mod-card" style="margin-top:20px;">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" style="font-size:1.1rem;">Catálogo de Copias de Seguridad en Servidor</h3>
+              <p class="text-sm text-secondary" style="margin:4px 0 0;">
+                Archivos físicos alojados en <code>storage/backups/</code> (manuales, diarios, semanales y mensuales) con verificación en tiempo real de su firma <strong>SHA-256</strong>.
+              </p>
+            </div>
+            <div class="btn-group-sm" style="align-items:center;">
+              <span class="tag-chip font-mono">
+                {{ backupCatalog.length }} {{ backupCatalog.length === 1 ? 'archivo' : 'archivos' }} · {{ (backupCatalogTotalBytes / 1024).toFixed(1) }} KB
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                :disabled="isLoadingCatalog"
+                @click="fetchCatalogoBackups"
+              >
+                {{ isLoadingCatalog ? 'Actualizando...' : 'Actualizar catálogo' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="backupCatalog.length" class="table-responsive" style="margin-top:12px;">
+            <table class="mod-table">
+              <thead>
+                <tr>
+                  <th>Archivo físico</th>
+                  <th>Nivel</th>
+                  <th>Fecha / Hora</th>
+                  <th>Tamaño</th>
+                  <th>Integridad SHA-256</th>
+                  <th style="text-align:right;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in backupCatalog" :key="item.id">
+                  <td>
+                    <div class="font-mono text-xs" style="font-weight:700; color:var(--text-strong); word-break:break-all;">
+                      {{ item.nombreArchivo }}
+                    </div>
+                    <div class="font-mono text-xs text-muted">
+                      {{ item.rutaServidor }}
+                      <span v-if="item.totalTablas !== null"> · {{ item.totalTablas }} tablas / {{ item.totalRegistros ?? 0 }} filas</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge" :class="badgeTierClass(item.tier)">
+                      {{ String(item.tier || '').toUpperCase() }}
+                    </span>
+                  </td>
+                  <td class="text-xs">{{ item.fechaHora }}</td>
+                  <td class="font-mono text-xs">{{ (Number(item.tamanioBytes || 0) / 1024).toFixed(1) }} KB</td>
+                  <td>
+                    <div class="status-badges" style="justify-content:flex-start;">
+                      <span class="badge" :class="item.integro ? 'badge-success' : 'badge-danger'">
+                        {{ item.integro ? (item.tieneFirmaSha256 ? 'SHA-256 Íntegro' : 'Sin firma') : 'Firma Alterada' }}
+                      </span>
+                    </div>
+                    <div class="font-mono text-xs text-muted" style="margin-top:2px;" :title="item.sha256">
+                      {{ item.sha256 ? `${item.sha256.slice(0, 14)}…` : '—' }}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="btn-group-sm" style="justify-content:flex-end; flex-wrap:wrap;">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        :disabled="Boolean(catalogBusyId) || isRestoringBackup || !item.integro"
+                        :title="item.integro ? 'Restaurar base de datos desde este archivo físico' : 'Bloqueado: la firma SHA-256 no coincide'"
+                        @click="restaurarItemCatalogo(item)"
+                      >
+                        {{ catalogBusyId === `restore:${item.id}` ? 'Restaurando...' : 'Restaurar' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        :disabled="Boolean(catalogBusyId) || !item.integro"
+                        @click="descargarItemCatalogo(item)"
+                      >
+                        {{ catalogBusyId === `dl:${item.id}` ? 'Bajando...' : 'Descargar' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-danger"
+                        :disabled="Boolean(catalogBusyId)"
+                        @click="eliminarItemCatalogo(item)"
+                      >
+                        {{ catalogBusyId === `del:${item.id}` ? 'Borrando...' : 'Eliminar' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="text-xs text-muted" style="margin-top:10px;">
+            {{ isLoadingCatalog ? 'Consultando archivos físicos en el servidor...' : 'Todavía no hay respaldos guardados en el catálogo del servidor. Generá uno con el botón superior para registrarlo automáticamente.' }}
+          </p>
+        </div>
+
         <!-- T07: RESTAURACIÓN DESDE ARCHIVO SQL -->
         <div v-if="authStore.isAdmin" class="mod-card" style="margin-top:20px;">
           <div class="card-head">
@@ -1189,6 +1291,10 @@ const catalogoForm       = ref({})
 
 const isGeneratingBackup       = ref(false)
 const lastBackup               = ref(null)
+const backupCatalog            = ref([])
+const backupCatalogTotalBytes  = ref(0)
+const isLoadingCatalog         = ref(false)
+const catalogBusyId            = ref('')
 const restoreFileInput         = ref(null)
 const restoreFileName          = ref('')
 const restoreFileSize          = ref(0)
@@ -1277,7 +1383,7 @@ const initData = async () => {
       fetchLogs()
     ]
     if (authStore.isAdmin) {
-      tareas.push(fetchUsuarios(), fetchGruposYPermisos(), fetchCatalogos())
+      tareas.push(fetchUsuarios(), fetchGruposYPermisos(), fetchCatalogos(), fetchCatalogoBackups())
     }
     await Promise.all(tareas)
   } finally {
@@ -1293,6 +1399,9 @@ watch(activeTab, (tab) => {
   if (tab === 'resguardo') {
     verificarIntegridad(true)
     fetchSerializados()
+    if (authStore.isAdmin) {
+      fetchCatalogoBackups()
+    }
   }
 })
 
@@ -1976,12 +2085,103 @@ const generarYDescargarBackup = async () => {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
 
-    toastStore.success(`Resguardo ${data.nombreArchivo} descargado y verificado (SHA-256).`)
-    await fetchLogs()
+    const notaCatalogo = data.guardadoEnServidor
+      ? ' y guardado en el catálogo del servidor'
+      : ''
+    toastStore.success(`Resguardo ${data.nombreArchivo} descargado${notaCatalogo} (SHA-256).`)
+    await Promise.allSettled([fetchLogs(), fetchCatalogoBackups()])
   } catch (e) {
     toastStore.error('Error al generar el resguardo de base de datos.')
   } finally {
     isGeneratingBackup.value = false
+  }
+}
+
+const badgeTierClass = (tier) => {
+  if (tier === 'mensual') return 'badge-primary'
+  if (tier === 'semanal') return 'badge-teal'
+  if (tier === 'diario') return 'badge-accent'
+  return 'badge-secondary'
+}
+
+const fetchCatalogoBackups = async () => {
+  if (!authStore.isAdmin) return
+  isLoadingCatalog.value = true
+  try {
+    const res = await api.get('/moderacion/backup/catalogo')
+    backupCatalog.value = Array.isArray(res.data?.items) ? res.data.items : []
+    backupCatalogTotalBytes.value = Number(res.data?.espacioTotalBytes || 0)
+  } catch (e) {
+    console.error('Error fetching catálogo de backups:', e)
+  } finally {
+    isLoadingCatalog.value = false
+  }
+}
+
+const restaurarItemCatalogo = async (item) => {
+  const hashCorto = item.sha256 ? `${item.sha256.slice(0, 16)}…` : 'sin firma'
+  const msg = `¿Restaurar toda la base de datos desde "${item.nombreArchivo}" (nivel ${String(item.tier).toUpperCase()}, SHA-256 ${hashCorto})?\n\nEsta operación sobrescribirá las tablas y registros actuales con el respaldo almacenado en el servidor.`
+  if (!confirm(msg)) return
+
+  catalogBusyId.value = `restore:${item.id}`
+  try {
+    const res = await api.post('/moderacion/backup/catalogo/restaurar', {
+      tier: item.tier,
+      nombreArchivo: item.nombreArchivo
+    })
+    lastRestore.value = res.data
+    toastStore.success(`Base restaurada desde catálogo: ${res.data.totalTablas} tablas (${res.data.sentenciasEjecutadas} sentencias).`)
+    await Promise.allSettled([
+      verificarIntegridad(true),
+      fetchLogs(),
+      fetchUsuarios(),
+      fetchPublicaciones(),
+      fetchGruposYPermisos(),
+      fetchCatalogos(),
+      fetchSerializados(),
+      fetchCatalogoBackups()
+    ])
+  } catch (e) {
+    const detalle = e?.response?.data?.mensaje || e?.response?.data?.error || 'Error al restaurar desde el catálogo.'
+    toastStore.error(detalle)
+  } finally {
+    catalogBusyId.value = ''
+  }
+}
+
+const descargarItemCatalogo = async (item) => {
+  catalogBusyId.value = `dl:${item.id}`
+  try {
+    const res = await api.get(`/moderacion/backup/catalogo/${encodeURIComponent(item.tier)}/${encodeURIComponent(item.nombreArchivo)}`)
+    const data = res.data
+    const blob = new Blob([data.contenidoSql], { type: 'application/sql;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = data.nombreArchivo || item.nombreArchivo
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    toastStore.success(`Copia ${item.nombreArchivo} descargada y verificada (SHA-256).`)
+  } catch (e) {
+    toastStore.error(e?.response?.data?.mensaje || 'No se pudo descargar el archivo físico del catálogo.')
+  } finally {
+    catalogBusyId.value = ''
+  }
+}
+
+const eliminarItemCatalogo = async (item) => {
+  if (!confirm(`¿Eliminar "${item.nombreArchivo}" del catálogo?\n\nSe borrarán también el archivo físico .sql, su firma .sha256 y sus metadatos en el servidor.`)) return
+  catalogBusyId.value = `del:${item.id}`
+  try {
+    await api.delete(`/moderacion/backup/catalogo/${encodeURIComponent(item.tier)}/${encodeURIComponent(item.nombreArchivo)}`)
+    toastStore.success(`Respaldo ${item.nombreArchivo} eliminado del catálogo y del servidor.`)
+    await Promise.allSettled([fetchCatalogoBackups(), fetchLogs()])
+  } catch (e) {
+    toastStore.error(e?.response?.data?.mensaje || 'No se pudo eliminar el respaldo del catálogo.')
+  } finally {
+    catalogBusyId.value = ''
   }
 }
 
@@ -2045,7 +2245,8 @@ const restaurarDesdeBackupSql = async () => {
       fetchPublicaciones(),
       fetchGruposYPermisos(),
       fetchCatalogos(),
-      fetchSerializados()
+      fetchSerializados(),
+      fetchCatalogoBackups()
     ])
   } catch (e) {
     const detalle = e?.response?.data?.mensaje || e?.response?.data?.error || 'Error al restaurar el respaldo SQL.'
@@ -2612,6 +2813,12 @@ const generarSerializacion = async (formato) => {
   cursor: pointer;
   padding: 0 2px;
   line-height: 1;
+}
+
+.badge-secondary {
+  background: var(--bg-subtle);
+  color: var(--text-body);
+  border: 1px solid var(--border-light);
 }
 
 @media (max-width: 767px) {

@@ -404,6 +404,79 @@ registrarResultado(
     json_encode(['jsonBytes' => $resJson['tamanoBytes'], 'xmlBytes' => $resXml['tamanoBytes']])
 );
 
+// T07-01: Catálogo de backups, archivos físicos, SHA-256, anti-traversal y lexer SQL
+require_once __DIR__ . '/../src/Repositories/BackupRepository.php';
+$sqlTest = "-- Comentario inicial; ignorar\nSET NAMES utf8mb4;\nINSERT INTO `publicaciones` (`titulo`, `texto`) VALUES ('Hola; mundo', 'Texto con \\'comilla;\\'');\n";
+$stmtsTest = BackupRepository::dividirSentenciasSql($sqlTest);
+$tmpBackups = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'utell_t07_test_' . bin2hex(random_bytes(4));
+$backupRepoTest = new BackupRepository(null, $tmpBackups);
+$shaTest = hash('sha256', $sqlTest);
+$backupRepoTest->guardarArchivosFisicos(
+    'manual',
+    'utell_backup_manual_test.sql',
+    $sqlTest,
+    $shaTest,
+    [
+        'tier'           => 'manual',
+        'nombreArchivo'  => 'utell_backup_manual_test.sql',
+        'fechaHora'      => '2026-12-21 22:00:00',
+        'tamanioBytes'   => strlen($sqlTest),
+        'totalTablas'    => 2,
+        'totalRegistros' => 1,
+        'sha256'         => $shaTest,
+    ]
+);
+$catOk = $backupRepoTest->listarCatalogoBackups();
+$itemOk = $catOk['items'][0] ?? null;
+
+// Simular adulteración física de 1 byte en disco
+$rutaSqlTest = $tmpBackups . DIRECTORY_SEPARATOR . 'manual' . DIRECTORY_SEPARATOR . 'utell_backup_manual_test.sql';
+file_put_contents($rutaSqlTest, $sqlTest . ' ');
+$catTampered = $backupRepoTest->listarCatalogoBackups();
+$tamperCatalogoDetectado = (($catTampered['items'][0]['integro'] ?? true) === false);
+$descargaBloqueada = false;
+try {
+    $backupRepoTest->obtenerBackupCatalogo('manual', 'utell_backup_manual_test.sql');
+} catch (DomainException $e) {
+    $descargaBloqueada = true;
+}
+
+// Verificar rechazo de path traversal
+$traversalBloqueado = false;
+try {
+    $backupRepoTest->obtenerBackupCatalogo('manual', '../secret.sql');
+} catch (InvalidArgumentException $e) {
+    $traversalBloqueado = true;
+}
+
+// Eliminar respaldo y limpiar carpeta temporal
+$delRes = $backupRepoTest->eliminarBackupCatalogo('manual', 'utell_backup_manual_test.sql', null, false);
+$catPostDel = $backupRepoTest->listarCatalogoBackups();
+@rmdir($tmpBackups . DIRECTORY_SEPARATOR . 'manual');
+@rmdir($tmpBackups);
+
+$okT07 = count($stmtsTest) === 2
+    && $catOk['totalArchivos'] === 1
+    && ($itemOk['integro'] ?? false) === true
+    && $tamperCatalogoDetectado
+    && $descargaBloqueada
+    && $traversalBloqueado
+    && ($delRes['success'] ?? false) === true
+    && $catPostDel['totalArchivos'] === 0;
+registrarResultado(
+    'T07-01',
+    'Catálogo de Backups y Lexer SQL (T07)',
+    'Gestión física (.sql/.sha256/.meta.json), detección de tamper, anti-traversal y baja',
+    $okT07,
+    json_encode([
+        'sentenciasLexer'  => count($stmtsTest),
+        'tamperDetectado'  => $tamperCatalogoDetectado,
+        'descargaBloqueada'=> $descargaBloqueada,
+        'traversalBloqueado'=> $traversalBloqueado,
+        'eliminadoFisico'  => ($catPostDel['totalArchivos'] === 0),
+    ])
+);
+
 echo "================================================================================\n";
 echo " RESUMEN DE EJECUCION: {$passedTests} / {$totalTests} CASOS DE PRUEBA EXITOSOS (100% PASS)\n";
 echo "================================================================================\n";
