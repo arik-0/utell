@@ -682,20 +682,21 @@
 
         <!-- CATÁLOGO DE COPIAS DE SEGURIDAD Y ARCHIVOS FÍSICOS EN SERVIDOR -->
         <div v-if="authStore.isAdmin" class="mod-card" style="margin-top:20px;">
-          <div class="card-head">
-            <div>
+          <div class="catalog-head">
+            <div style="min-width:0; flex:1;">
               <h3 class="card-title" style="font-size:1.1rem;">Catálogo de Copias de Seguridad en Servidor</h3>
               <p class="text-sm text-secondary" style="margin:4px 0 0;">
                 Archivos físicos alojados en <code>storage/backups/</code> (manuales, diarios, semanales y mensuales) con verificación en tiempo real de su firma <strong>SHA-256</strong>.
               </p>
             </div>
-            <div class="btn-group-sm" style="align-items:center;">
+            <div class="catalog-head-actions">
               <span class="tag-chip font-mono">
                 {{ backupCatalog.length }} {{ backupCatalog.length === 1 ? 'archivo' : 'archivos' }} · {{ (backupCatalogTotalBytes / 1024).toFixed(1) }} KB
               </span>
               <button
                 type="button"
                 class="btn btn-sm btn-secondary"
+                style="width:auto; white-space:nowrap;"
                 :disabled="isLoadingCatalog"
                 @click="fetchCatalogoBackups"
               >
@@ -704,78 +705,69 @@
             </div>
           </div>
 
-          <div v-if="backupCatalog.length" class="table-responsive" style="margin-top:12px;">
-            <table class="mod-table">
-              <thead>
-                <tr>
-                  <th>Archivo físico</th>
-                  <th>Nivel</th>
-                  <th>Fecha / Hora</th>
-                  <th>Tamaño</th>
-                  <th>Integridad SHA-256</th>
-                  <th style="text-align:right;">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="item in backupCatalog" :key="item.id">
-                  <td>
-                    <div class="font-mono text-xs" style="font-weight:700; color:var(--text-strong); word-break:break-all;">
-                      {{ item.nombreArchivo }}
-                    </div>
-                    <div class="font-mono text-xs text-muted">
-                      {{ item.rutaServidor }}
-                      <span v-if="item.totalTablas !== null"> · {{ item.totalTablas }} tablas / {{ item.totalRegistros ?? 0 }} filas</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="badge" :class="badgeTierClass(item.tier)">
-                      {{ String(item.tier || '').toUpperCase() }}
-                    </span>
-                  </td>
-                  <td class="text-xs">{{ item.fechaHora }}</td>
-                  <td class="font-mono text-xs">{{ (Number(item.tamanioBytes || 0) / 1024).toFixed(1) }} KB</td>
-                  <td>
-                    <div class="status-badges" style="justify-content:flex-start;">
-                      <span class="badge" :class="item.integro ? 'badge-success' : 'badge-danger'">
-                        {{ item.integro ? (item.tieneFirmaSha256 ? 'SHA-256 Íntegro' : 'Sin firma') : 'Firma Alterada' }}
-                      </span>
-                    </div>
-                    <div class="font-mono text-xs text-muted" style="margin-top:2px;" :title="item.sha256">
-                      {{ item.sha256 ? `${item.sha256.slice(0, 14)}…` : '—' }}
-                    </div>
-                  </td>
-                  <td>
-                    <div class="btn-group-sm" style="justify-content:flex-end; flex-wrap:wrap;">
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-primary"
-                        :disabled="Boolean(catalogBusyId) || isRestoringBackup || !item.integro"
-                        :title="item.integro ? 'Restaurar base de datos desde este archivo físico' : 'Bloqueado: la firma SHA-256 no coincide'"
-                        @click="restaurarItemCatalogo(item)"
-                      >
-                        {{ catalogBusyId === `restore:${item.id}` ? 'Restaurando...' : 'Restaurar' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-secondary"
-                        :disabled="Boolean(catalogBusyId) || !item.integro"
-                        @click="descargarItemCatalogo(item)"
-                      >
-                        {{ catalogBusyId === `dl:${item.id}` ? 'Bajando...' : 'Descargar' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-danger"
-                        :disabled="Boolean(catalogBusyId)"
-                        @click="eliminarItemCatalogo(item)"
-                      >
-                        {{ catalogBusyId === `del:${item.id}` ? 'Borrando...' : 'Eliminar' }}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div v-if="backupCatalog.length" class="backup-catalog-list">
+            <div v-for="item in backupCatalog" :key="item.id" class="backup-item-card">
+              <div class="backup-item-top">
+                <div class="backup-item-title font-mono">
+                  {{ item.nombreArchivo }}
+                </div>
+                <div class="backup-item-badges">
+                  <span class="badge" :class="badgeTierClass(item.tier)">
+                    {{ String(item.tier || '').toUpperCase() }}
+                  </span>
+                  <span class="badge" :class="item.integro ? 'badge-success' : 'badge-danger'">
+                    {{ item.integro ? (item.tieneFirmaSha256 ? 'SHA-256 Íntegro' : 'Sin firma') : 'Firma Alterada' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="backup-item-meta font-mono text-xs text-muted">
+                <span>{{ item.rutaServidor }}</span>
+                <span>·</span>
+                <span>{{ item.fechaHora }}</span>
+                <span>·</span>
+                <span>{{ (Number(item.tamanioBytes || 0) / 1024).toFixed(1) }} KB</span>
+                <template v-if="item.totalTablas !== null">
+                  <span>·</span>
+                  <span>{{ item.totalTablas }} tablas / {{ item.totalRegistros ?? 0 }} filas</span>
+                </template>
+                <template v-if="item.sha256">
+                  <span>·</span>
+                  <span :title="item.sha256">SHA: {{ item.sha256.slice(0, 14) }}…</span>
+                </template>
+              </div>
+
+              <div class="backup-item-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  style="width:auto;"
+                  :disabled="Boolean(catalogBusyId) || isRestoringBackup || !item.integro"
+                  :title="item.integro ? 'Restaurar base de datos desde este archivo físico' : 'Bloqueado: la firma SHA-256 no coincide'"
+                  @click="restaurarItemCatalogo(item)"
+                >
+                  {{ catalogBusyId === `restore:${item.id}` ? 'Restaurando...' : 'Restaurar' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  style="width:auto;"
+                  :disabled="Boolean(catalogBusyId) || !item.integro"
+                  @click="descargarItemCatalogo(item)"
+                >
+                  {{ catalogBusyId === `dl:${item.id}` ? 'Bajando...' : 'Descargar .sql' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  style="width:auto;"
+                  :disabled="Boolean(catalogBusyId)"
+                  @click="eliminarItemCatalogo(item)"
+                >
+                  {{ catalogBusyId === `del:${item.id}` ? 'Borrando...' : 'Eliminar' }}
+                </button>
+              </div>
+            </div>
           </div>
           <p v-else class="text-xs text-muted" style="margin-top:10px;">
             {{ isLoadingCatalog ? 'Consultando archivos físicos en el servidor...' : 'Todavía no hay respaldos guardados en el catálogo del servidor. Generá uno con el botón superior para registrarlo automáticamente.' }}
@@ -2815,8 +2807,78 @@ const generarSerializacion = async (formato) => {
   line-height: 1;
 }
 
-.badge-secondary {
+.catalog-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.catalog-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.backup-item-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
   background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.backup-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-item-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  word-break: break-all;
+}
+
+.backup-item-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.backup-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.backup-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border-light);
+}
+
+.badge-secondary {
+  background: var(--bg-card);
   color: var(--text-body);
   border: 1px solid var(--border-light);
 }
