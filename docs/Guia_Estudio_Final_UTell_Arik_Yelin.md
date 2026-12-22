@@ -1,7 +1,7 @@
 # Guía de Estudio y Defensa Final — U-TELL (v2.4 — Diciembre 2026 — Defensa Trabajo de Diploma)
 
 > [!TIP]
-> **Cómo usar esta guía (actualizada a Carpeta v2.4 — TDD):** Está pensada para una charla de **5 a 10 minutos** con el **Ing. Pablo Audoglio** (Localización Roca), enfocada en **CORE 2 (Mensajería), Seguridad, Patrones GoF y Arquitectura desacoplada**. Tiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas** y **6) Recorrido Demo en vivo**.
+> **Cómo usar esta guía (actualizada a Carpeta v2.5 — TDD):** Está pensada para una charla de **5 a 10 minutos** con el **Ing. Pablo Audoglio** (Localización Roca), enfocada en **CORE 2 (Mensajería), Seguridad, Patrones GoF y Arquitectura desacoplada**. Tiene: **1) Guion cronometrado (7–9 min)**, **2) Arquitectura y desacoplamiento de `Usuario`**, **3) Los 6 Patrones GoF**, **4) Machete UML + Pruebas `T09` (`19/19 PASS`)**, **5) Las 16 preguntas clásicas** y **6) Recorrido Demo en vivo**.
 
 ---
 
@@ -52,11 +52,11 @@
                                    13 vistas en app/src/views/ + 5 componentes (HelpModal, GrupoTreeNode...)
                │  HTTPS / JSON + Bearer JWT
                ▼
-[2. Exposición / Controladores]    PHP 8 + Slim 3 — 125 endpoints en 11 módulos (api/src/rutas/*.php + index.php)
+[2. Exposición / Controladores]    PHP 8 + Slim 3 — 129 endpoints en 11 módulos (api/src/rutas/*.php + index.php)
                                    + AuthMiddleware (verifica JWT HMAC-SHA256)
                │
                ▼
-[3. Negocio / Aplicación]          14 Services (api/src/Services/) + PublicacionFactory
+[3. Negocio / Aplicación]          15 Services (api/src/Services/) + PublicacionFactory
                                    + DashboardFacade + Strategies (IFeedStrategy)
                │
                ▼
@@ -104,7 +104,7 @@
 | **Robustez (ICONIX)** | Puente Análisis → Diseño. | `Actor → Boundary (.vue) → Control (Ruta/Service) → Entity (Modelo)`. Nunca `Actor ↔ Entity`. |
 | **DER (Entidad-Relación)** | Modelo físico relacional MySQL. | `23` tablas en 3FN con PK, FK, cardinalidades completas y tablas asociativas (`detalle_grupo_permiso`, `grupos_permiso_permisos`, `oferta_academica`, `inscripciones`). |
 
-### B. Pruebas `T09`: Caja Blanca, Caja Negra y Suite Ejecutable (`19 / 19 PASS`)
+### B. Pruebas `T09`: Caja Blanca, Caja Negra y Suite Ejecutable (`20 / 20 PASS`)
 
 #### 1. Caja Blanca — Ruta Básica de McCabe sobre [`PublicacionFactory`](file:///c:/xampp/htdocs/utell/api/src/Factories/PublicacionFactory.php)
 * **Grafo de Flujo de Control (CFG) de `PublicacionFactory::crearEntidad()`:** `N = 10` nodos, `E = 13` aristas, `P = 4` nodos predicado (`idUsuario <= 0`, `empty($texto)`, `empty($titulo)`, `$tipo === 'Experiencia'`).
@@ -174,8 +174,8 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
 11. **«¿Por qué Multi-idioma (`T05`) usa el Patrón Observer en vez de un JSON estático en Vue?»**
     > *Respuesta:* Carpeta Modelo pide cambio dinámico desde el sistema sin acoplar leyendas estáticas. En backend [`IdiomaService`](file:///c:/xampp/htdocs/utell/api/src/Services/IdiomaService.php) es el `Subject` que consulta las tablas `idiomas` e `idioma_leyendas` (donde el admin puede crear nuevos idiomas y textos en caliente) y notifica a los [`IObserverIdioma`](file:///c:/xampp/htdocs/utell/api/src/Models/IObserverIdioma.php), reflejándose reactivamente en el store `idioma.js` del frontend.
 
-12. **«¿Cómo resuelve `T07` el Backup, la Restauración y el Respaldo Periódico?»**
-    > *Respuesta:* En [`BackupRepository`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) hay tres piezas: **1) Exportación** (`GET /moderacion/backup/exportar`): volcado `.sql` consistente (`REPEATABLE READ`) con firma **`SHA-256`** y registro `BACKUP_SISTEMA` en `log_auditoria`. **2) Restauración en vivo** (`POST /moderacion/backup/restaurar`): parsea el `.sql` carácter a carácter (`dividirSentenciasSql()`), valida `SHA-256` opcional con `hash_equals`, bloquea comandos peligrosos (`DROP DATABASE`, `USE`, `GRANT`, `INTO OUTFILE`), restablece `FOREIGN_KEY_CHECKS = 1` en `finally` y permite recuperar aunque `usuarios` esté vacío si el JWT pertenece a Dueño (`7`) o Admin (`1`). **3) Periódico GFS**: [`api/cron/backup_programado.php`](file:///c:/xampp/htdocs/utell/api/cron/backup_programado.php) corre solo por CLI/Cron (AlwaysData Scheduled Tasks, bloqueado con `403` por web y `.htaccess` en `storage/backups/`) rotando automáticamente **`7` diarios / `4` semanales / `12` mensuales**.
+12. **«¿Cómo resuelve `T07` el Catálogo de Backups, la Restauración y el Respaldo Periódico?»**
+    > *Respuesta:* En [`BackupRepository`](file:///c:/xampp/htdocs/utell/api/src/Repositories/BackupRepository.php) se gestionan tanto el **catálogo** como los **archivos físicos** (`.sql`, `.sha256` y `.meta.json`) bajo `api/storage/backups/{manual,diario,semanal,mensual}/` (bloqueados por `.htaccess` 403): **1) Generación** (`GET /moderacion/backup/exportar`): dump consistente (`REPEATABLE READ`) con firma **`SHA-256`**, guardado físico en `manual/` (rotando los 15 más recientes) + descarga local y registro `BACKUP_SISTEMA`. **2) Catálogo en UI**: lista cada archivo verificando en tiempo real `SHA-256 Íntegro` vs. `Firma Alterada`, permitiendo **Restaurar** en 1 clic (`POST /moderacion/backup/catalogo/restaurar`), **Descargar `.sql`** y **Eliminar** archivo físico (`DELETE /moderacion/backup/catalogo/{tier}/{archivo}`). **3) Restauración externa** (`POST /moderacion/backup/restaurar`): parsea el `.sql` carácter a carácter (`dividirSentenciasSql()`), valida `SHA-256` con `hash_equals`, bloquea comandos peligrosos, reactiva `FOREIGN_KEY_CHECKS = 1` en `finally` y permite recuperar aunque `usuarios` esté vacío si el JWT pertenece a Dueño (`7`) o Admin (`1`). **4) Periódico GFS**: [`api/cron/backup_programado.php`](file:///c:/xampp/htdocs/utell/api/cron/backup_programado.php) corre solo por CLI/Cron (AlwaysData Scheduled Tasks, `403` por web) rotando **`7` diarios / `4` semanales / `12` mensuales**.
 
 13. **«¿Cómo aporta valor a la toma de decisiones el Tablero BI (`A02`)?»**
     > *Respuesta:* [`DashboardFacade`](file:///c:/xampp/htdocs/utell/api/src/Facades/DashboardFacade.php) implementa **Drill-Down en 3 niveles**: Macro (ranking de universidades y semáforo `VERDE >= 4.5`, `AMARILLO >= 3.5`, `ROJO < 3.5`), Meso (desglose por Sedes y Carreras) y Micro (reseñas concretas y respuestas que explican el puntaje), filtrando publicaciones activas y permitiendo exportar el reporte completo a **PDF** y **CSV**.
@@ -187,7 +187,7 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
     > *Respuesta:* `ParaTiFeedStrategy` y `TuRedFeedStrategy` (`IFeedStrategy`) definen **la fuente y ordenamiento base** de publicaciones en el backend (afinidad vs. red de amigos). Sobre esa colección, `Feed.vue` aplica filtros combinados en cascada (Universidad → Sede → Carrera → orden).
 
 16. **«¿Cómo garantizan los tests de `T09` que probaron tanto el código interno como las fronteras de negocio?»**
-    > *Respuesta:* Combinando **Caja Blanca** (McCabe `V(G) = 5` cubriendo todas las ramas de `PublicacionFactory::crearEntidad()`, incluida la 5.ª rama solo-título `CB-05`) con **Caja Negra** (Partición Equivalente y Valores Límite `0, 1, 4/5/4, 5, 6`), además de pruebas automatizadas sobre `Mensaje`, `Composite` RBAC, `JWT + OTP`, `AES-256-GCM`, `Observer`, `DVH/DVV` y `Serialización JSON/XML` en [`PruebasSoftwareUAI.php`](file:///c:/xampp/htdocs/utell/api/tests/PruebasSoftwareUAI.php) (**`19 / 19 PASS`**).
+    > *Respuesta:* Combinando **Caja Blanca** (McCabe `V(G) = 5` cubriendo todas las ramas de `PublicacionFactory::crearEntidad()`, incluida la 5.ª rama solo-título `CB-05`) con **Caja Negra** (Partición Equivalente y Valores Límite `0, 1, 4/5/4, 5, 6`), además de pruebas automatizadas sobre `Mensaje`, `Composite` RBAC, `JWT + OTP`, `AES-256-GCM`, `Observer`, `DVH/DVV` y `Serialización JSON/XML` en [`PruebasSoftwareUAI.php`](file:///c:/xampp/htdocs/utell/api/tests/PruebasSoftwareUAI.php) (**`20 / 20 PASS`**).
 
 ---
 
@@ -212,4 +212,4 @@ Además de `CB-01..CB-05` y `CN-01..CN-05` (`10` casos), la suite valida **9 cas
 4. **Tablero BI (`/dashboard`):**
    * Hacé un clic de **Nivel 1 → Nivel 2 → Nivel 3** (`DashboardFacade`) y señalá el botón **Exportar PDF**.
 5. **Cierre Técnico en Terminal (`T09`):**
-   * Corré `php api/tests/PruebasSoftwareUAI.php` y cerrá mostrando **`19 / 19 CASOS DE PRUEBA EXITOSOS (100% PASS)`**.
+   * Corré `php api/tests/PruebasSoftwareUAI.php` y cerrá mostrando **`20 / 20 CASOS DE PRUEBA EXITOSOS (100% PASS)`**.
