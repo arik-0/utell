@@ -469,18 +469,27 @@ class SeguridadRepository {
                 }
             }
 
-            // Promover inicialmente la cuenta de Arik Yelin (solo cuando se crea el grupo Dueños por primera vez y nadie tiene aún el rol Dueño)
+            // Promover inicialmente al propietario definido por APP_OWNER_EMAIL (o al primer Administrador si aún no existe ningún Dueño)
             if ($grupoDuenoRecienCreado && $idRolDueno > 0 && $idGrpDueno > 0) {
                 $cntDuenos = (int)$this->db->query("SELECT COUNT(*) FROM usuarios WHERE idRol = {$idRolDueno} OR tipoPerfil = 'Dueño'")->fetchColumn();
                 if ($cntDuenos === 0) {
-                    $stmtArik = $this->db->prepare("SELECT idUsuario FROM usuarios WHERE LOWER(email) = 'arikayelin@gmail.com' OR idUsuario = 4 ORDER BY CASE WHEN LOWER(email) = 'arikayelin@gmail.com' THEN 0 ELSE 1 END LIMIT 1");
-                    $stmtArik->execute();
-                    $idArik = (int)$stmtArik->fetchColumn();
-                    if ($idArik > 0) {
+                    $ownerEmail = strtolower(trim((string)(getenv('APP_OWNER_EMAIL') ?: '')));
+                    $idOwner = 0;
+                    if ($ownerEmail !== '') {
+                        $stmtOwner = $this->db->prepare("SELECT idUsuario FROM usuarios WHERE LOWER(email) = :email LIMIT 1");
+                        $stmtOwner->execute([':email' => $ownerEmail]);
+                        $idOwner = (int)$stmtOwner->fetchColumn();
+                    }
+                    if ($idOwner <= 0) {
+                        $stmtAdmin = $this->db->prepare("SELECT idUsuario FROM usuarios WHERE idRol = 1 ORDER BY idUsuario ASC LIMIT 1");
+                        $stmtAdmin->execute();
+                        $idOwner = (int)$stmtAdmin->fetchColumn();
+                    }
+                    if ($idOwner > 0) {
                         $this->db->prepare("UPDATE usuarios SET idRol = :rol, tipoPerfil = 'Dueño' WHERE idUsuario = :id")
-                                 ->execute([':rol' => $idRolDueno, ':id' => $idArik]);
+                                 ->execute([':rol' => $idRolDueno, ':id' => $idOwner]);
                         foreach ([$idGrpDueno, 1, 3] as $gid) {
-                            $this->vincularGrupoSiNoExiste($idArik, (int)$gid);
+                            $this->vincularGrupoSiNoExiste($idOwner, (int)$gid);
                         }
                     }
                 }

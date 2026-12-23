@@ -1,128 +1,103 @@
-# U-Tell - Plataforma Universitaria
+# U-Tell — Plataforma Universitaria
 
-U-Tell es una plataforma web interactiva para la comunidad universitaria donde postulantes, estudiantes, graduados, docentes e instituciones pueden compartir experiencias verificadas, resolver consultas académicas, comunicarse por mensajería directa, gestionar seguridad RBAC y analizar indicadores institucionales mediante un Tablero Ejecutivo BI.
+U-Tell es una plataforma web colaborativa para la comunidad universitaria donde postulantes, estudiantes, graduados, docentes e instituciones comparten experiencias calificadas, resuelven consultas académicas, se comunican por mensajería privada regulada y analizan indicadores institucionales mediante un Tablero Ejecutivo BI.
 
-## Arquitectura y Capacidades Principales
+- **Aplicación web:** https://utell-zeta.vercel.app
+- **API REST:** https://utell.alwaysdata.net
 
-El proyecto sigue una arquitectura cliente-servidor desacoplada en **N-Capas**:
-- **`app/`**: Frontend SPA desarrollado en **Vue 3** (`<script setup>`), **Pinia**, **Vue Router 4**, **Axios**, **Chart.js** y **Vite** (incluye compilado `app/dist/`).
-- **`api/`**: Backend API RESTful en **PHP 8+ / Slim 3** estructurado en N-Capas (`rutas/`, `middleware/`, `Services/`, `Facades/`, `Factories/`, `Strategies/`, `Repositories/`, `Models/`, `config/`).
-- **`database/`**: Scripts SQL unificados en MySQL/MariaDB (`utf8mb4`, motor InnoDB):
-  - `database/01_schema.sql`: Esquema relacional completo (`20` tablas, claves foráneas, índices y restricciones de integridad).
-  - `database/02_seed.sql`: Datos semilla calibrados (`8` universidades, `15` sedes, `10` carreras, `20` ofertas académicas, usuarios, roles/permisos, publicaciones e interacciones).
-
-### Funcionalidades Destacadas
-- **Publicaciones Polimórficas (`Factory Method`) y Feed (`Strategy`):** Distinción entre *Experiencia* (puntajes 1–5 en Clima, Infraestructura y Rigor Académico) y *Consulta* (`resuelta`), con estrategias `ParaTiFeedStrategy` / `TuRedFeedStrategy` y **filtros avanzados en cascada** (Universidad → Sede → Carrera + ordenamiento).
-- **Mensajería Privada Directa:** Regla de *Vínculo Habilitante* anti-spam (`HTTP 403`), máquina de estados (`Enviado → Entregado → Leído`) y borrado unilateral («Eliminar para mí» con `ocultoEmisor` / `ocultoReceptor`).
-- **Seguridad RBAC (`Composite`) y Gobernanza:** Jerarquía recursiva en [`ComponenteSeguridad`](api/src/Models/ComponenteSeguridad.php) / [`GrupoPermiso`](api/src/Models/GrupoPermiso.php) (`idGrupoPadre`) / [`Permiso`](api/src/Models/Permiso.php), asignación de **múltiples grupos por usuario** (`detalle_grupo_permiso`), protección del rol **`Dueño`**, confirmación de email (OTP 6 dígitos + enlace JWT vía `MailService.php`), y registro directo de **Cuenta Universidad** con alta institucional.
-- **Tablero Ejecutivo BI (`DashboardFacade`) y Auditoría (`T06`):** Drill-Down en 3 niveles, semáforo institucional, gráficos Chart.js, trazabilidad `valorOriginal → valorNuevo` + `LOGIN`/`LOGOUT` en `log_auditoria`, y **exportación a CSV (UTF-8 BOM) y PDF imprimible**.
-- **Resguardo (`T07`) y Catálogos ABM:** Generador de backup `.sql` + firma criptográfica `SHA-256` en `/moderacion` y ABM completo de Universidades, Sedes, Carreras, Oferta Académica y Geografía.
+> *La versión exacta entregada y defendida en la Universidad Abierta Interamericana (Analista en Sistemas, calificación 10/10) se conserva congelada en el tag [`v2.5-final-10`](https://github.com/arik-0/utell/releases/tag/v2.5-final-10).*
 
 ---
 
-## Requisitos Previos
+## Arquitectura
 
-- **XAMPP** (o servidor con PHP >= 8.0 y MySQL 8.0+ / MariaDB 10.4+).
-- **Node.js** (v18 o superior) y **npm** (para desarrollo o recompilación del frontend).
-- **Composer** (opcional: `api/vendor/` ya se incluye listo para ejecutar en el entregable, o puede regenerarse con `composer install`).
+Diseño cliente-servidor desacoplado en **5 capas** sin ORM:
 
----
-
-## Instalación y Configuración
-
-### 1. Base de Datos
-1. Abrí phpMyAdmin o tu cliente MySQL preferido.
-2. Creá una base de datos llamada `u-tell` con cotejamiento `utf8mb4_unicode_ci`.
-3. Importá en orden:
-   - `database/01_schema.sql` (estructura completa de tablas).
-   - `database/02_seed.sql` (dataset inicial calibrado; contraseña de todas las cuentas demo: `123456`).
-   - Alternativamente, desde consola podés ejecutar `php api/src/config/seed.php`.
-
-### 2. Backend (API - PHP Slim 3)
-1. El directorio `api/vendor/` ya viene incluido en el paquete; si necesitás reinstalar dependencias:
-   ```bash
-   cd api
-   composer install
-   ```
-2. Asegurate de que Apache (XAMPP) esté corriendo sobre `htdocs/utell`. La API responderá en `http://localhost/utell/api/public`.
-
-### 3. Frontend (Vue 3 + Vite)
-1. Para entorno de desarrollo local, copiá `app/.env.example` a `app/.env` apuntando a `http://localhost/utell/api/public`.
-2. Ejecutá:
-   ```bash
-   cd app
-   npm install
-   npm run dev
-   ```
-3. Abrí la URL provista por Vite (usualmente `http://localhost:5173`). Para producción, los archivos compilados se encuentran en `app/dist/` (`npm run build`).
+1. **Presentación (`app/src/`):** SPA en **Vue 3** (`<script setup>`), **Pinia**, **Vue Router 4**, **Axios**, **Chart.js**, **jsPDF** y **Vite** (`13` vistas y componentes reutilizables).
+2. **Enrutamiento y Seguridad (`api/src/rutas/`, `middleware/`):** **PHP 8+ / Slim 3** con `129` endpoints distribuidos en `11` módulos, validación **JWT HS256**, CORS por lista blanca, cabeceras defensivas (`nosniff`, `DENY`, `Referrer-Policy`) y `RateLimitService`.
+3. **Aplicación y Patrones (`api/src/Services/`, `Factories/`, `Facades/`, `Strategies/`):** `15` Services y `6` patrones GoF aplicados a problemas concretos del dominio.
+4. **Dominio POO (`api/src/Models/`):** `21` clases encapsuladas + `IObserverIdioma` con relaciones unidireccionales y jerarquía `Composite` RBAC.
+5. **Acceso a Datos y Persistencia (`api/src/Repositories/`, `database/`):** `13` Repositories con sentencias preparadas **PDO** nativas sobre **MySQL/MariaDB InnoDB** (`23` tablas normalizadas en 3FN).
 
 ---
 
-## Credenciales Demo y Correo Electrónico (SMTP / Modo Demo)
+## Patrones GoF y Capacidades Técnicas
 
-- **Contraseña de cuentas de prueba (`02_seed.sql`):** `123456`
-  - **Administrador:** `admin@uai.edu.ar`
-  - **Moderador:** `moderador@uai.edu.ar`
-  - **Cuenta Universidad (Institución):** `rectorado@uai.edu.ar`
-  - **Estudiante:** `arikayelin@gmail.com`
-- **Confirmación de Email (`MailService.php`):**
-  - Soporta envío SMTP nativo sobre TLS/SSL configurando las variables de entorno `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_FROM_NAME` y `APP_URL` (o `api/src/config/mail-config.php`).
-  - Cuando no hay credenciales SMTP definidas, activa automáticamente un **modo demostración seguro** que retorna el código OTP de 6 dígitos y el enlace de verificación sin interrumpir el flujo ni las evaluaciones.
+- **Patrones de diseño (6):**
+  - *Creacionales:* `Singleton` (`db`, servicios) y `Factory Method` (`PublicacionFactory`).
+  - *Estructurales:* `Facade` (`DashboardFacade`) y `Composite` (`ComponenteSeguridad` → `Permiso` / `GrupoPermiso` recursivo con detección de ciclos y TreeView en `GrupoTreeNode.vue`).
+  - *Comportamiento:* `Strategy` (`IFeedStrategy`: *Para Ti* / *Tu Red*) y `Observer` (`IdiomaService` + `IObserverIdioma` para cambio dinámico de idioma desde MySQL).
+- **Mensajería privada directa:** regla de *Vínculo Habilitante* anti-spam (`HTTP 403`), estado de lectura con timestamp (`fechaLectura`), badge global de no leídos y borrado unilateral («Eliminar para mí»).
+- **Seguridad y cifrado:** **Bcrypt** para contraseñas, **AES-256-GCM** autenticado (`CryptoService`), protección jerárquica del rol propietario, verificación de correo con OTP de 6 dígitos + enlace JWT (`MailService`), y protección de datos personales (PII) en rutas públicas.
+- **Auditoría y control de cambios:** bitácora en `log_auditoria` con filtros combinados, trazabilidad `valorOriginal → valorNuevo`, exportación CSV/PDF y recomposición de estados anteriores.
+- **Resguardo y recuperación (GFS / 3-2-1):** volcados lógicos consistentes (`REPEATABLE READ`), catálogo físico en `api/storage/backups/{manual,diario,semanal,mensual}/` (`.sql`, `.sha256`, `.meta.json`, protegido por `.htaccess`), rotación automática CLI (`api/cron/backup_programado.php`), restauración en 1 clic o desde `.sql` externo con lexer propio (`dividirSentenciasSql()`), y validación `SHA-256`.
+- **Integridad de base de datos (`DVH/DVV`):** verificación posicional horizontal y vertical sobre tablas críticas (`usuarios` y `publicaciones`), chequeo silencioso pre-login y auto-sincronización tras operaciones legítimas.
+- **Business Intelligence y serialización:** Tablero Drill-Down en 3 niveles (Global → Universidad/Sedes/Carreras → Reseñas) con exportación nativa a **PDF** (`jsPDF` + `jspdf-autotable`) y CSV, además de serialización de excepciones e instantáneas de auditoría en **JSON** y **XML** (`DOMDocument`).
 
 ---
 
-## Pruebas Automatizadas (Punto T09)
+## Instalación Rápida
 
-Desde la raíz del proyecto ejecutá:
+### Opción A — Instalador CLI
+Con PHP 8+ (extensiones `pdo_mysql`, `openssl`, `dom`, `mbstring`) y MySQL disponibles:
+
+```bash
+php install.php
+```
+
+### Opción B — Configuración Manual
+1. **Base de datos:** crear una base MySQL (`utf8mb4_unicode_ci`) e importar en orden `database/01_schema.sql` y `database/02_seed.sql`.
+2. **Backend (`api/`):** copiar `api/src/config/db-config.example.php` a `api/src/config/db-config.php` (y opcionalmente configurar `api/.env` con las variables indicadas abajo). Ejecutar `composer install` dentro de `api/` si no está presente `vendor/`.
+3. **Frontend (`app/`):** copiar `app/.env.example` a `app/.env` definiendo `VITE_API_URL`, luego ejecutar `npm install` y `npm run dev` (o `npm run build` para producción).
+
+### Variables de entorno relevantes (Backend)
+- `JWT_SECRET` — clave secreta HS256 para emisión/validación de tokens.
+- `APP_CRYPTO_KEY` — clave simétrica para `CryptoService` (AES-256-GCM).
+- `APP_OWNER_EMAIL` — correo del usuario que recibirá inicialmente el rol propietario al inicializar RBAC en una base nueva (si no se define, se asigna al primer Administrador).
+- `ALLOWED_ORIGINS` — orígenes CORS permitidos separados por coma.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_FROM_NAME`, `APP_URL` — configuración opcional de correo saliente (TLS/SSL).
+
+---
+
+## Pruebas Automatizadas
+
+Desde la raíz del proyecto:
 
 ```bash
 php api/tests/PruebasSoftwareUAI.php
 ```
 
-La suite verifica **14 casos de prueba (`14 / 14 PASS`)**:
-- **`CB-01` a `CB-05`:** Caja Blanca — Ruta Básica de McCabe (`V(G) = 5`, `N = 10`, `E = 13`, `P = 4`) sobre `PublicacionFactory::crear()` e instanciación inicial de `Mensaje`.
-- **`CN-01` a `CN-05`:** Caja Negra — Partición Equivalente y Análisis de Valores Límite (`0, 1, 4..5, 5, 6`) en calificaciones de `Experiencia`.
-- **`CMP-01` y `CMP-02`:** Resolución recursiva del patrón `Composite` RBAC (múltiples grupos, subgrupos y hojas `Permiso`) y privilegios del rol `Dueño`.
-- **`VER-01` y `MAIL-01`:** Generación/validación JWT HS256 + OTP de 6 dígitos y plantilla HTML UTF-8 de `MailService`.
+Suite automatizada con **20 casos de prueba (`20 / 20 PASS`)** cubriendo Caja Blanca (McCabe `V(G) = 5` sobre `PublicacionFactory::crearEntidad()` y entidad `Mensaje`), Caja Negra (Partición Equivalente y Valores Límite `[1..5]`), jerarquía RBAC `Composite`, verificación JWT + OTP + `MailService`, `CryptoService` (AES-256-GCM + Bcrypt), patrón `Observer` multi-idioma, `DVH/DVV` posicional, serialización JSON/XML y catálogo físico / lexer SQL de backups.
 
 ---
 
-## Estructura de Directorios
+## Estructura del Repositorio
 
 ```text
 utell/
-├── api/                         # Backend REST API (PHP 8 + Slim 3)
-│   ├── public/                  # Front Controller (index.php), .htaccess y uploads/
+├── api/
+│   ├── cron/backup_programado.php       # Respaldo periódico GFS (CLI-only)
+│   ├── public/index.php                 # Front Controller Slim 3, CORS y cabeceras
 │   ├── src/
-│   │   ├── config/              # Conexión PDO Singleton (db.php), helpers HTTP y seed CLI
-│   │   ├── middleware/          # Validación de tokens JWT (AuthMiddleware)
-│   │   ├── rutas/               # Controladores HTTP por dominio (10 módulos, 115 endpoints)
-│   │   ├── Services/            # Lógica de negocio (10 Services incl. JWTService y MailService)
-│   │   ├── Facades/             # Orquestación BI (DashboardFacade)
-│   │   ├── Factories/           # Creación polimórfica (PublicacionFactory)
-│   │   ├── Strategies/          # Algoritmos de feed (IFeedStrategy, ParaTi, TuRed)
-│   │   ├── Repositories/        # Persistencia PDO con sentencias preparadas
-│   │   └── Models/              # Entidades de dominio (incl. Composite ComponenteSeguridad)
-│   ├── tests/
-│   │   └── PruebasSoftwareUAI.php  # Suite automatizada T09 (14/14 casos PASS)
-│   └── vendor/                  # Dependencias PHP (Slim 3, firebase/php-jwt)
-├── app/                         # Frontend SPA (Vue 3 + Pinia + Vite)
-│   ├── dist/                    # Build productivo compilado
-│   ├── public/                  # Activos estáticos públicos
-│   ├── src/
-│   │   ├── components/          # Componentes reutilizables
-│   │   ├── views/               # Vistas (Feed, Mensajes, DashboardView, ModeracionView, etc.)
-│   │   ├── store/               # Estado global reactivo (Pinia)
-│   │   ├── utils.js             # Helpers, exportación CSV (UTF-8 BOM) y PDF imprimible
-│   │   ├── api.js               # Cliente Axios e interceptores JWT
-│   │   └── router.js            # Rutas y guardas de navegación por rol
+│   │   ├── config/                      # Singleton PDO (db.php), helpers y ejemplo config
+│   │   ├── middleware/                  # AuthMiddleware (JWT HS256)
+│   │   ├── rutas/                       # 11 módulos REST (129 endpoints)
+│   │   ├── Services/                    # 15 servicios de aplicación y seguridad
+│   │   ├── Facades/                     # DashboardFacade (BI 3 niveles)
+│   │   ├── Factories/                   # PublicacionFactory
+│   │   ├── Strategies/                  # IFeedStrategy (Para Ti / Tu Red)
+│   │   ├── Repositories/                # 13 repositorios PDO (incl. BackupRepository)
+│   │   └── Models/                      # 21 entidades + IObserverIdioma (Composite RBAC)
+│   ├── storage/                         # Directorios protegidos (.htaccess 403)
+│   └── tests/PruebasSoftwareUAI.php     # Suite automatizada (20/20 PASS)
+├── app/
+│   ├── src/                             # SPA Vue 3 (views/, components/, store/, router.js)
 │   ├── .env.example
 │   └── package.json
 ├── database/
-│   ├── 01_schema.sql            # Esquema relacional unificado (20 tablas)
-│   └── 02_seed.sql              # Dataset inicial calibrado
-├── docs/
-│   └── Guia_Estudio_Final_UTell_Arik_Yelin.md
-├── DOCUMENTACION.md             # Resumen técnico de arquitectura y flujos
-└── README.md                    # Guía rápida de instalación y pruebas
+│   ├── 01_schema.sql                    # Esquema relacional (23 tablas en 3FN)
+│   └── 02_seed.sql                      # Datos semilla iniciales
+├── install.php                          # Instalador CLI automatizado
+├── DOCUMENTACION.md                     # Resumen técnico de arquitectura
+└── README.md
 ```

@@ -83,12 +83,6 @@ class AuthService {
     public function login(string $email, string $password) {
         $auditoria = new AuditoriaRepository();
 
-        // Asegurar cuentas institucionales de evaluación solo si aún no existen en la base
-        $emailNorm = strtolower(trim($email));
-        if (in_array($emailNorm, ['admin@uai.edu.ar', 'rectorado@uai.edu.ar', 'docente@uai.edu.ar'], true) && !$this->usuarioRepo->existeEmail($emailNorm)) {
-            $this->usuarioRepo->asegurarCuentasInstitucionalesEvaluacion();
-        }
-
         $user = $this->usuarioRepo->buscarPorEmailRaw($email);
 
         if ($user) {
